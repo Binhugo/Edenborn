@@ -267,7 +267,7 @@ function bindRelease(){
  $('#library').onclick=()=>library()
  $('#importFile').onchange=importFile
  document.addEventListener('keydown',e=>{
- if(scenic||netMode?.keys||dlg.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ if(waterView||pendingDive||scenic||netMode?.keys||dlg.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  if(/^[1-6]$/.test(e.key)&&w.study.pins[+e.key-1])useItem(w.study.pins[+e.key-1])
  })
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('footer'))hideTray()})

@@ -109,9 +109,10 @@ function patchPose(a,t){
  }
  const x=a.x+(fly?.21*Math.cos(phase):0),z=a.z+(fly?.21*Math.sin(phase):0)
  const bed=robotFloor(x,z),stage=lifeStage(a)
- const lift=stage==='卵'||stage==='蛹'?.06:['幼虫','若虫','若蚜'].includes(stage)?.036:.07
- const y=water?Math.max(bed+.025,[6,12,13].includes(k)?bed+.035:-.11):bed+(fly?.45+.09*Math.sin(phase*2):lift*s)
- return {x,y,z,s,phase,fly,bed,grounded:!water&&!fly}
+ const lift=k===8?.095:stage==='卵'||stage==='蛹'?.06:['幼虫','若虫','若蚜'].includes(stage)?.036:.07
+ const bottom=k===6||k===12||k===13
+ const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,-.11):bed+(fly?.45+.09*Math.sin(phase*2):lift*s)
+ return {x,y,z,s,phase,fly,bed,grounded:bottom||!water&&!fly}
 }
 function inspectPatch(a){
  smallGenes(a)
@@ -150,8 +151,22 @@ function drawWebLife(t,d){
   bed=floor;phase+=reaction.dodge*3.6
   reaction.y=y
  }
+ if(hasLake()&&(k===5||k===7||k===11||k===20)){
+  const pos=contact206.swimmer(a,x,k===11?.025:y,z,s)
+  x=pos.x;y=pos.y;z=pos.z;s=pos.s
+  if(reaction){reaction.x=x;reaction.z=z;reaction.y=y}
+ }
+ if(window206.clipped&&following?.a!==a&&window206.outside(x,y,z,(k>=14?.46:.29)*s))continue
  const stage=lifeStage(a)
- if(grounded)support202(x,bed,z,.085*s)
+ if(grounded&&k>=14&&k<=18){
+  const pos=contact206.place(a,x,z,reaction?.dir??dir,s,true)
+  x=pos.x;z=pos.z
+  const floor=robotFloor(x,z)
+  y+=floor-bed;bed=floor
+  pos.y=y
+  if(reaction){reaction.x=x;reaction.z=z;reaction.y=y}
+ }
+ if(grounded)support202(x,bed,z,.085*s,a)
  life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction,dir);life.target(null);inclined202=false
  }
 }
@@ -197,7 +212,7 @@ function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0)
  d('rock',0xffcf77,x+.02,y+.045,z+.064*s,.04*s)
  }else if(k===7||k===5){
  for(let j=0;j<(k===5?5:2);j++){
- const u=x+.105*Math.sin(phase+j*4),v=z+.108*Math.cos(phase+j*4)
+ const u=x+.105*s*Math.sin(phase+j*4),v=z+.108*s*Math.cos(phase+j*4)
  d('rock',k===5?0xf6c383:0x31473e,u,y,v,(k===5?.025:.05)*s)
  if(k===7)d('cube',0x455c4b,u-.055*s,y,v,.134*s,.018*s,.022*s,0,.3*Math.sin(phase*3))
  }
@@ -258,15 +273,23 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  const alert=reaction?.alert||0,tuck=reaction?.tuck||0
  const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)
  const wag=.032*(Math.sin(t*2.4)+.64*alert)
+ const glance=(reaction?.look||0)*.52
  const headMove=.008*twitch+.026*alert
+ const blink=k<19&&!roll&&(t%5.85)<.13
  s*=faunaScale202[k-14]
  function part(c,u,v,h,l,m,n,rx=0,type='cube',paw=false){
+  let face=dir
   if(!paw&&k<=19&&h>=.10&&!(k===15&&roll)){
    v+=headMove-(k===19?.025*tuck:0)
    h-=(k===19?.13*tuck:0)
    u+=.012*Math.sin(t*1.8)
+   if(glance&&k!==19){
+    const side=u*Math.cos(glance)+(h-.068)*Math.sin(glance)
+    h=.068+(h-.068)*Math.cos(glance)-u*Math.sin(glance)
+    u=side;face+=glance
+   }
   }
-  d(type,c,x+s*(u*cs+h*sn),y+s*v,z+s*(h*cs-u*sn),l*s,m*s,n*s,rx,dir,0,paw)
+  d(type,c,x+s*(u*cs+h*sn),y+s*v,z+s*(h*cs-u*sn),l*s,m*s,n*s,rx,face,0,paw)
  }
  if(k===15&&roll){part(0x825436,0,.03,0,.13,.13,.13,0,'rock');return}
  if(k===20||k===21){
@@ -289,13 +312,13 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  const head=bird?.137:turtle?.015:k===15?.01:.081
  part(bird?ink:k===15?cream:coat,0,head,.116,.14,.132,.129)
  for(const j of [-1,1]){
-  part(ink,j*.048,head+.013,.181,.023,.029,.016)
+  part(ink,j*.048,head+.013,.181,.023,blink?.006:.029,.016)
   if(bird){
    part(cream,j*.072,head-.016,.13,.012,.055,.064)
    part(0x4d7082,j*.101,.04,-.03,.052,.104,.19,.55+beat*(reaction?.fly>.03?.93:.53))
   }else if(!turtle&&k!==15){
-   part(coat,j*.049,head+.076,.1,.046,k===14?.085:.054,.038)
-   part(0xffba98,j*.049,head+.075,.12,.025,.037,.009)
+   part(coat,j*.049,head+.076+.008*alert,.1,.046,k===14?.085:.054,.038,-alert*.22)
+   part(0xffba98,j*.049,head+.075+.008*alert,.12,.025,.037,.009,-alert*.22)
   }
   for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*.081,.043,.066,.05,beat*j*r*.55,'cube',k>=14&&k<=18)
  }

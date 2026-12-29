@@ -28,7 +28,7 @@ function suggest20(id,L){
  else if(temp<lo||temp>hi||lowO||a&&!canStock(k)||!t&&!a&&plantStress(algae?2:k)>.33||t&&!water&&(humidity()<taxa[k][4]||humidity()>taxa[k][5])){
   score=-60;label='暂缓投放';why=lowO?'溶氧不足':temp<lo?'温度偏低':temp>hi?'温度偏高':'环境压力较高，核对湿度、光照与水分'
  }else if(!cap||count>=cap){score=-45;label='暂缓投放';why=cap?'已达建议容量，先观察或适量收集':food}
- else if(count>=target&&count>0||a&&root===1&&L.pop[0]+L.pop[5]<6*(1+L.pop[1]+L.pop[6])||w.ctrl.seasons&&season()===2&&lo>8){
+ else if(count>=target&&count>0||a&&root===1&&L.foodStress194[1]<Math.max(2,1+L.pop[1]+L.pop[6])||w.ctrl.seasons&&season()===2&&lo>8){
   score=1;label='谨慎投放';why=count>=target?'接近建议容量，先观察变化':root===1&&a?'兔群可能不足以支撑新增捕食者':'临近冬季，留意低温'
  }else{
   const support=q?.targets?.some(x=>({'a0':['p0','p11'],'a1':['a0','p0'],'a2':['algae','t5'],'t1':['p11','p10'],'t2':['t1','p11']})[x]?.includes(id))
@@ -38,7 +38,7 @@ function suggest20(id,L){
  }
  const hint=stockAdvice201(id,L)
  if(hint&&!blocked){
-  if(score>=0&&!(id==='a1'&&!L.pop[1]&&!L.pop[6]&&L.pop[0]+L.pop[5]>=12)){score=1;label='先观察'}
+  if(score>=0){score=1;label='先观察'}
   why=score===-60?why+'。'+hint:hint
  }
  return {score,label,why:(goal&&score<10?'课题相关，但':'')+why,count,unit,cap,add:score>5?Math.max(0,Math.min(target-count,Math.ceil(cap*.18))):0,temp,water,stock:lots.map(lotSize).join('、')}
@@ -113,11 +113,13 @@ function stockAdvice201(id,q){
   return '锦鲤产卵需要水温达到 18°C，当前 '+w.env.waterTemp.toFixed(1)+'°C。'+(w.ctrl.seasons?'等春夏回暖再判断，暂不补鱼。':'若长期偏冷，可在造景台检查水温设置。')
  if(id==='a2'&&q.pop[2]&&q.pop[2]>=q.animal[2])return '现有 '+q.pop[2]+' 条，当前参考容量 '+q.animal[2]+' 条。先等水藻恢复，保持浅岸，暂不补鱼。'
  if(id==='a1'||id==='a6'){
-  const hint=huntingAdvice205(foxRange205())
+  const f=foxRange205(),hint=huntingAdvice205(f)
   if(hint)return hint
   if(!rabbits)return '球内还没有兔群。先种草、引入兔子，看到幼兔后再考虑狐狸。'
-  if(rabbits<Math.max(12,6*(foxes+1)))return '当前有 '+rabbits+' 只兔和 '+foxes+' 只狐。先让兔群恢复，暂不加狐。'
-  if(!foxes&&rabbits>=12&&id==='a1')return '先观察兔群能否连续繁殖，食物充足时再分次引入两只同种狐狸。'
+  const needed=Math.max(2,foxes+1)
+  if(q.foodStress194[1]<needed||f.available<needed*3&&!f.alternatives)return '可达兔群 '+f.available+' 只，当前食物余量不足。先恢复草场，等兔群回升后再加狐。'
+  if(!foxes&&!f.young)return '当前 '+rabbits+' 只兔，尚未见到幼兔。等兔群开始繁殖后，再分次引入同种狐狸。'
+  if(foxes>=2&&q.breeding[1]<=foxes)return '已有 '+foxes+' 只狐，当前没有多余的育幼空间。保留食物和活动区域，先观察。'
  }
  if(id==='t2'&&webMass(1)<1.65*(1+q.patches[2]))return '先种三叶草或野花，再建立蚜虫群。等蚜虫恢复后再加瓢虫。'
  if(id==='t1'&&!w.plants.some(aphidHost))return '还没有可取食的宿主，先种三叶草、灌木或野花。'

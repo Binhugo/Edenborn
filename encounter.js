@@ -19,7 +19,8 @@ function updateFinder204(a,now){
   label=water?'水生植物':isCanopy(a)?'林冠植物':'地表植物'
   line=(water?'水温 '+w.env.waterTemp.toFixed(1)+' °C':('土水 '+Math.round(site.soil)+' · 光照 '+site.light.toFixed(1)+' h'))
   status='第 '+(a.gen||1)+' 代 · '+(a.b<.25?'幼株':a.pollinated>w.day?'已授粉':(a.risk||0)>.38?'环境受压':'生长中')
-  detail=a.origin||'定植'
+  const gap=wildlife205.gap(a)
+  detail=gap>.05?'再靠近约 '+gap.toFixed(1)+' m':isAquatic(a)?'水草触手可及':'触手可及'
  }else if(patch){
   label=taxa[a.k][1]
   status=(insectStages(a.k)?(a.winter204?'越冬':'')+lifeStage(a)+' · ':'')+'第 '+(a.generation||1)+' 代'
@@ -34,7 +35,7 @@ function updateFinder204(a,now){
  }
  const follow=canWatch204(a)
  const response=wildlife205.state(a)
- const verb=follow?(following?'停止跟随':'跟随'):plant?(wildlife205.reachable(a)?'轻触枝叶':'靠近后轻触'):''
+ const verb=follow?(following?'停止跟随':'跟随'):plant?(wildlife205.reachable(a)?(isAquatic(a)?'轻触水草':'轻触枝叶'):'靠近后轻触'):''
  const values=[label+'  /  '+detail,diveName(a)+'　'+status]
  for(let i=0;i<2;i++)if(finder204.children[i].textContent!==values[i])finder204.children[i].textContent=values[i]
  const metric=finder204.children[2],tools=finder204.children[3]
@@ -56,7 +57,7 @@ function updateFinder204(a,now){
  finder204.hidden=false
 }
 window.addEventListener('keydown',e=>{
- if(!waterView||dlg.open||scenic||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.code!=='KeyF')return
+ if(!waterView||dlg.open||scenic||focus206.stopped||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.code!=='KeyF')return
  e.preventDefault();wildlife205.action()
 })
 // Present the existing models in the tray without making opening the tray wait for WebGL.

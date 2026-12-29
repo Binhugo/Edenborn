@@ -83,28 +83,58 @@ function blocked(x,y,z,extra=.054,ignore=null){
  }
  return false
 }
+// Test the torso as well as the lens. A small pebble can be stepped over,
+// but a trunk or low branch must not pass through the body when jumping.
+function bodyBlocked206(x,y,z,floor){
+ if(blocked(x,y,z))return true
+ const h=y-floor
+ if(h>.138&&blocked(x,y-.083,z,.057))return true
+ return h>.22&&blocked(x,y-.156,z,.054)
+}
 function clearEye(x,y,z){
  return x*x+z*z<19.05&&y>=robotFloor(x,z)+.047&&!blocked(x,y,z)
+}
+// New foliage can occupy a previously valid orbit between two updates.
+// Project the lens just outside the nearest obstacle before a full relocation.
+function clearOrbit206(){
+ if(!following)return false
+ const {x,y,z}=swim
+ for(const r of [.012,.024,.045,.073,.11,.145]){
+  for(let i=-1;i<12;i++){
+   const a=diveYaw+i*Math.PI/6
+   const u=i<0?x:x+r*Math.sin(a),v=i<0?z:z+r*Math.cos(a)
+   const h=i<0?y+r:Math.max(y,robotFloor(u,v)+.048)
+   if(dived&&h>=waterline||Math.hypot(u-x,v-z,h-y)>.15||!clearEye(u,h,v))continue
+   swim.set(u,h,v);return true
+  }
+ }
+ return false
 }
 function findLanding(x,z){
  for(let i=0;i<=120;i++){
  const r=.095*Math.sqrt(i),u=x+r*Math.cos(i*2.4),v=z+r*Math.sin(i*2.4)
  const floor=robotFloor(u,v),y=Math.max(floor+eyeHeight,hasLake()&&floor<waterline?floatEye:-2)
- if(clearEye(u,y,v)){swim.set(u,y,v);return true}
+ if(clearEye(u,y,v)&&!bodyBlocked206(u,y,v,floor)){swim.set(u,y,v);return true}
  }
  return false
 }
 // Low-poly inspection arms share the camera transform and never enter picking.
-const arms=new T.Group()
-function cuff(x,y,z,w,h,d,c){
- const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.58}))
- m.position.set(x,y,z);arms.add(m)
-}
+const arms=new T.Group(),hands206=[]
 for(const side of [-1,1]){
- cuff(side*.162,-.128,-.16,.058,.048,.13,0xe2ebcf)
- cuff(side*.162,-.127,-.218,.06,.052,.022,0x195d5b)
- cuff(side*.162,-.1,-.194,.027,.006,.014,0xffbc54)
- for(const j of [-1,1])cuff(side*.162+.017*j,-.123,-.247,.011,.021,.045,0x387171)
+ const hand=new T.Group()
+ hand.position.set(side*.162,-.128,-.105)
+ function cuff(x,y,z,w,h,d,c){
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.58}))
+  m.position.set(x,y,z)
+  hand.add(m)
+  return m
+ }
+ cuff(0,0,-.055,.058,.048,.13,0xe2ebcf)
+ cuff(0,.001,-.113,.06,.052,.022,0x195d5b)
+ cuff(0,.028,-.089,.027,.006,.014,0xffbc54)
+ const fingers=[-1,1].map(j=>cuff(.017*j,.005,-.142,.011,.021,.045,0x387171))
+ hands206.push({hand,fingers,side})
+ arms.add(hand)
 }
 arms.visible=false;subCam.add(arms);scene.add(subCam)
 // Reuse the water mask and resample only after movement or terrain changes.
@@ -173,6 +203,7 @@ function diveLabel(){
  document.body.classList.toggle('landing',pendingDive)
 }
 function exitDive(){
+ focus206.exit()
  finger205=null;stopSwim()
  endFollow();showTarget(null)
  wildlife205.reset()
@@ -190,17 +221,17 @@ function startDive(x,y){
  if(!hit||hit.point.x**2+hit.point.z**2>=19.2||hit.point.y<robotFloor(hit.point.x,hit.point.z)-.06)return toast('请点选岛内的地面或水面')
  if(!findLanding(hit.point.x,hit.point.z))return toast('这里太拥挤，请选择附近空地')
  const {x:u,z:v}=swim
- deploy205(Math.atan2(-u,-v),-.08)
+ deploy205(Math.atan2(-u,-v),-.08,true)
 }
 const swimKeys=new Set()
-let swimSpeed=0,turnX=0,turnY=0,edgeYaw=0
+let swimSpeed=0,turnX=0,turnY=0
 let precision=false
 function setPrecision(on){
  precision=on;subCam.zoom=on?1.85:1;redraw=true;lastScan=-Infinity
 }
 function stopSwim(){
  setPrecision(false)
- swimKeys.clear();strafe=swimSpeed=turnX=turnY=edgeYaw=0
+ swimKeys.clear();strafe=swimSpeed=turnX=turnY=0
 }
 function swimKey(e){
  e.preventDefault()
@@ -210,7 +241,7 @@ function swimKey(e){
  swimKeys.add(e.code)
 }
 window.addEventListener('keydown',e=>{
- if(!waterView||dlg.open||following||e.altKey||e.ctrlKey||e.metaKey)return
+ if(!waterView||dlg.open||following||focus206.stopped||e.altKey||e.ctrlKey||e.metaKey)return
  if(e.key==='Shift'&&!e.repeat)setPrecision(true)
  if(e.key==='Tab'&&!scenic){e.preventDefault();if(!e.repeat){showTarget(reticleTarget(true));redraw=true}}
 })
@@ -227,7 +258,6 @@ function lookDive(e){
  }
  const sensitivity=.0055*subCam.fov/72*(precision?.23:1)
  turnX-=e.movementX*sensitivity;turnY-=e.movementY*sensitivity
- edgeYaw=e.clientY>innerHeight*.12&&e.clientY<innerHeight*.85?(e.clientX<12?1:e.clientX>innerWidth-12?-1:0):0
 }
 function swimFrame(delta){
  const elapsed=Math.min(.09,delta),steps=Math.max(1,Math.ceil(elapsed/.02))
@@ -240,10 +270,13 @@ function robotStep195(dt){
  if(following)return
  entryDelay=Math.max(0,entryDelay-dt)
  const rising=swimKeys.has('Space')&&afloat
- if(dived&&swim.y>=waterline&&!direction&&!rising&&Math.abs(swimSpeed)<.05){swim.y=floatEye;dived=false;redraw=true}
- if(!direction&&!side&&!jumping&&!rising&&!edgeYaw&&afloat===inWater(swim.x,swim.z)&&Math.abs(strafe)+Math.abs(swimSpeed)+Math.abs(turnX)+Math.abs(turnY)<.0001)return
+ if(dived&&swim.y>=waterline&&!direction&&!rising&&Math.abs(swimSpeed)<.05){
+  swim.y=Math.min(floatEye,swim.y+dt*.59)
+  dived=swim.y<floatEye;redraw=true
+ }
+ if(!direction&&!side&&!jumping&&!rising&&afloat===inWater(swim.x,swim.z)&&(afloat||Math.abs(swim.y-robotFloor(swim.x,swim.z)-eyeHeight)<.001)&&Math.abs(strafe)+Math.abs(swimSpeed)+Math.abs(turnX)+Math.abs(turnY)<.0001)return
  const k=1-Math.exp(-dt*25)
- diveYaw+=turnX*k+edgeYaw*dt*1.6
+ diveYaw+=turnX*k
  divePitch=clamp(divePitch+turnY*k,-1.23,1.1)
  turnX*=1-k;turnY*=1-k
  const pace=(afloat?.56:.72)*(precision?.32:1)/Math.max(1,Math.hypot(direction,side))
@@ -257,8 +290,12 @@ function robotStep195(dt){
  const canMove=(u,v)=>{
  if(u*u+v*v>=19.05)return false
  const floor=robotFloor(u,v),wet=hasLake()&&floor<waterline
- const y=jumping?previous:wet?(dived?Math.max(previous,floor+.069):Math.max(floatEye,floor+eyeHeight)):floor+eyeHeight
- return y-previous<.14&&y>=floor+.047&&!blocked(u,y,v)&&(!jumping||!blocked(u,y-.075,v,.04))
+ const rest=wet?Math.max(floatEye,floor+eyeHeight):floor+eyeHeight
+ // Never put a rising camera over a landing spot occupied by a solid.
+ // On descent this used to leave the robot suspended halfway up a trunk.
+ if(jumping&&bodyBlocked206(u,rest,v,floor))return false
+ const y=jumping?previous:wet&&dived?Math.max(previous,floor+.069):rest
+ return y-previous<.14&&y>=floor+.047&&!bodyBlocked206(u,y,v,floor)
  }
  if(!canMove(x,z)){
  if(canMove(x,swim.z))z=swim.z
@@ -287,10 +324,10 @@ function robotStep195(dt){
  afloat=wetNow
  }
  swim.y=Math.max(swim.y,floor+.06)
- if(blocked(x,swim.y,z)||blocked(x,(swim.y+previous)*.5,z,.043)){
+ if(bodyBlocked206(x,swim.y,z,floor)||blocked(x,(swim.y+previous)*.5,z,.043)){
  if(jumping)lift=Math.min(lift,0)
  swim.y=previous
- if(!clearEye(x,swim.y,z)){x=swim.x;z=swim.z}
+ if(!clearEye(x,swim.y,z)||bodyBlocked206(x,swim.y,z,floor)){x=swim.x;z=swim.z}
  }
  swim.x=x;swim.z=z;redraw=true
 }
@@ -301,11 +338,14 @@ function diveName(a){
  if(a.dna)return speciesOf(a).name+(a.shine?' · 冰蓝变体':'')
  return (a.novel&&w.succ.novel.find(b=>b.id===a.novel)?.name)||(w.plants.includes(a)?plantName(a):webName(a.k))
 }
+const raySpot206=new T.Vector3(),sampleLook206=new T.Quaternion(),sampleEye206=new T.Vector3()
+let sampleZoom206=0
+let rayOwner206=null
 const aimPoint=document.createElement('div')
 aimPoint.id='aimPoint';aimPoint.hidden=true;document.body.append(aimPoint)
 let assistCount=0,manualTarget=null
 function showTarget(a){
- if(!a||following){aimPoint.hidden=true;manualTarget=null;assistCount=0}
+ if(!a||following){rayOwner206=null;aimPoint.hidden=true;manualTarget=null;assistCount=0}
  aimed=a
  if(!a)updateFinder204(null,performance.now())
  const label=a&&!following?diveName(a):''
@@ -322,6 +362,7 @@ function visiblePart(p,o){
  return true
 }
 function reticleTarget(cycle=false){
+ sampleLook206.copy(subCam.quaternion);sampleEye206.copy(subCam.position);sampleZoom206=subCam.zoom/subCam.fov
  diveRay.setFromCamera(centerPoint,subCam)
  diveRay.far=scene.fog?Math.min(3.6,1.85/seaFog.density):6
  const {origin:o,direction:v}=diveRay.ray,hits=[]
@@ -348,7 +389,7 @@ function reticleTarget(cycle=false){
  for(const hit of hits)if(hit.distance<diveRay.far){target=a;diveRay.far=hit.distance}
  }
  }
- if(target&&diveRay.intersectObject(ground,false).length)target=null
+ if(target&&(diveRay.intersectObject(ground,false).length||diveRay.intersectObject(scenery.parts.rock,false).length))target=null
  const choices=[]
  if(target)choices.push({a:target})
  for(const p of [...candidates.values()].sort((a,b)=>a.score-b.score).slice(0,9)){
@@ -383,12 +424,27 @@ function reticleTarget(cycle=false){
  aimPoint.style.left=(screen.x+1)*50+'%'
  aimPoint.style.top=(1-screen.y)*50+'%'
  }
+ rayOwner206=pick?.a
+ if(pick){
+  if(pick.a===target)diveRay.ray.at(diveRay.far,raySpot206)
+  else raySpot206.set(o.x+pick.x,o.y+pick.y,o.z+pick.z)
+ }
  return pick?.a||null
+}
+function activeSubject206(){
+ if(following)return following.a
+ const current=aimed&&(w.plants.includes(aimed)||w.animals.includes(aimed)||w.pond.includes(aimed)||w.web.patches.includes(aimed))
+ // Re-pick after a quick turn rather than touching the last highlighted subject.
+ if(current&&sampleEye206.distanceToSquared(subCam.position)<.0001&&sampleZoom206===subCam.zoom/subCam.fov&&
+    Math.abs(sampleLook206.dot(subCam.quaternion))>.99992&&(paused||performance.now()-lastScan<100))return aimed
+ lastScan=performance.now()
+ const a=reticleTarget()
+ showTarget(a)
+ return a
 }
 function inspectDive(){
  if(!waterView||dlg.open)return
- const valid=aimed&&(w.plants.includes(aimed)||w.animals.includes(aimed)||w.pond.includes(aimed)||w.web.patches.includes(aimed))
- const a=following?.a||(valid&&(paused||performance.now()-lastScan<145)?aimed:reticleTarget())
+ const a=activeSubject206()
  stopSwim()
  showTarget(a)
  if(!a)return toast('将中央准星对准附近的生物，再按左键观察')
@@ -410,7 +466,7 @@ function followPose(now){
  const {a,yaw,range}=following
  if(!w.animals.includes(a)&&!w.pond.includes(a)&&!w.web.patches.includes(a)){endFollow();toast('目标已离开观察范围');return}
  const dt=clamp((now-lastFollow)/1000,.001,.08);lastFollow=now
- const p=poses.get(a),visual=wildlife205.pose(a)
+ const p=poses.get(a),visual=contact206.pose(a)||wildlife205.pose(a)
  let x=visual?.x??p?.sx??a.x,z=visual?.z??p?.sz??a.z,y
  if(!a.dna){const pos=visual||patchPose(a,clock);x=pos.x;y=pos.y;z=pos.z}
  else if(a.wild&&a.k===0){
@@ -485,19 +541,52 @@ function followPose(now){
  divePitch+=(Math.atan2(y-swim.y,distance)-divePitch)*(1-Math.exp(-dt*15))
 }
 // Shorten the arms along the same view rays near banks and solid objects.
-const armProbe=new T.Vector3()
+const armProbe=new T.Vector3(),wrist206=new T.Vector3(),tip206=new T.Vector3()
+let gait206=0
 function fitArms(){
  if(!arms.visible)return
  let scale=1
- for(const side of [-1,1]){
- for(let i=1;i<=8;i++){
- const u=i/8
- armProbe.set(.162*side*u,-.128*u,-.247*u).applyQuaternion(subCam.quaternion).add(swim)
- const {x,y,z}=armProbe
- if(y<robotFloor(x,z)+.055*u||blocked(x,y,z,.05*u)){
- scale=Math.min(scale,Math.max(.17,u-.16));break
+ const motion=nature205.reduced||precision||following?0:Math.min(1,nature205.pace*1.45)
+ gait206+=nature205.delta*motion*(afloat?4.7:9.4)
+ const touching=nature205.reaching
+ for(const {hand,fingers,side} of hands206){
+  const reach=side===1?touching:touching*.13
+  const swing=Math.sin(gait206)*side*motion
+  hand.position.set(side*(.162-reach*.086),-.128+.066*reach+.006*swing,-.105-.069*reach+.012*swing)
+  hand.rotation.set(.16*reach-.04*swing,.245*side*reach,-.055*swing)
+  const pinch=.017-.009*reach
+  fingers[0].position.x=-pinch;fingers[1].position.x=pinch
+  // Check the actual wrist and finger path, including a reach and walking
+  // motion. Retract immediately on impact and ease back out after clearance.
+  wrist206.copy(hand.position).applyQuaternion(subCam.quaternion)
+  tip206.set(0,.005,-.166).applyQuaternion(hand.quaternion).add(hand.position).applyQuaternion(subCam.quaternion)
+  for(let i=1;i<=9;i++){
+   const u=i/9
+   if(i<5)armProbe.copy(wrist206).multiplyScalar(i*.2)
+   else armProbe.copy(wrist206).lerp(tip206,(i-5)*.25)
+   armProbe.add(swim)
+   const {x,y,z}=armProbe,pad=.057*Math.min(1,u*1.7)
+   if(y<robotFloor(x,z)+pad||blocked(x,y,z,pad)){
+    scale=Math.min(scale,Math.max(.10,u-.22));break
+   }
+  }
  }
- }
+ const previous=arms.scale.x
+ if(previous<scale)scale=previous+(scale-previous)*(1-Math.exp(-nature205.delta*15))
+ // The fingers move independently at the end of the reach. Verify their
+ // actual endpoints after shortening, including partially retracted poses.
+ for(const {hand,fingers} of hands206){
+  for(const f of fingers){
+   tip206.copy(f.position);tip206.z-=.0225
+   tip206.applyQuaternion(hand.quaternion).add(hand.position)
+   tip206.applyQuaternion(subCam.quaternion)
+   for(let j=0;j<10;j++){
+    armProbe.copy(tip206).multiplyScalar(scale).add(swim).add(wrist206.copy(arms.position).applyQuaternion(subCam.quaternion))
+    const {x,y,z}=armProbe
+    if(y>robotFloor(x,z)+.011*scale&&!blocked(x,y,z,.014*scale))break
+    scale*=.79
+   }
+  }
  }
  arms.scale.setScalar(scale)
 }
@@ -508,16 +597,16 @@ function renderDive(t){
  followPose(now);afloat=inWater(swim.x,swim.z);dived=afloat&&swim.y<waterline
  }
  if(!clearEye(swim.x,swim.y,swim.z)){
- if(!findLanding(swim.x,swim.z)){exitDive();return}
- afloat=inWater(swim.x,swim.z);dived=jumping=false
+ if(!clearOrbit206()&&!findLanding(swim.x,swim.z)){exitDive();return}
+ afloat=inWater(swim.x,swim.z);dived=afloat&&swim.y<waterline;jumping=false
  }
  const depth=hasLake()?Math.max(0,waterline-swim.y):0
  const under=depth>0&&inWater(swim.x,swim.z)
  const state='观察机器人 · '+(under?'潜水 '+depth.toFixed(2)+' m':jumping?'跳跃':afloat?'水面漂浮':'陆地')
  if(botState.textContent!==state)botState.textContent=state
  robotMix()
- arms.position.y=.002*Math.sin(t*3)+.039*nature205.reaching
- arms.rotation.z=.052*nature205.reaching
+ arms.position.y=nature205.reduced?0:.002*Math.sin(t*3)
+ arms.rotation.z=0
  waves.visible=motes.visible=under
  scene.fog=under?seaFog:null;scene.background=under?seaColor:null
  lake.visible=hasLake()&&!under
@@ -558,7 +647,6 @@ document.getElementById('waterView').onclick=()=>{
  if(waterView||pendingDive)return exitDive()
  select(0);pendingDive=true;diveLabel()
 }
-document.getElementById('view').addEventListener('pointerleave',()=>{edgeYaw=0})
 for(const id of ['swimAhead','swimBack']){
  const b=document.getElementById(id)
  b.onpointerdown=e=>{if(e.button)return;b.setPointerCapture(e.pointerId);swimKeys.add(id)}

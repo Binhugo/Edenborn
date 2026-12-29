@@ -103,7 +103,15 @@ function jumpGlobe(i){
  w=globes[i];buildHabitats();return true
 }
 function packStation(){
- return JSON.stringify({lab:w.lab,papers:w.papers,active:globes.indexOf(w),items:globes.map(({lab,papers,...local})=>local)},function(key,value){return key==="lab"&&this.study?.control?{...value,hold:undefined}:value})
+ // Strip the shared warehouse at its only nested owner. A stringify
+ // replacer used to visit every gene and every sample in every globe.
+ const items=globes.map(({lab,papers,...local})=>{
+  const twin=local.study?.twin
+  if(twin?.study?.control&&twin.lab?.hold!==undefined)
+   local.study={...local.study,twin:{...twin,lab:{...twin.lab,hold:undefined}}}
+  return local
+ })
+ return JSON.stringify({lab:w.lab,papers:w.papers,active:globes.indexOf(w),items})
 }
 function unpackStation(data){
  if(!data?.items?.[data.active]?.edits)return false

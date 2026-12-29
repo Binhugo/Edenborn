@@ -60,31 +60,117 @@ const dummy=new T.Object3D(),color=new T.Color()
 // Rotate each complete land model about its contact point, using the same triangle
 // index as the robot. Sampling across the footprint softens triangle boundaries.
 const paw202=new T.Vector3(),contact202=new T.Vector3(),normal202=new T.Vector3(),up202=new T.Vector3(0,1,0),tilt202=new T.Quaternion()
-let inclined202=false
-function support202(x,y,z,r){
- const dx=robotFloor(x-r,z)-robotFloor(x+r,z),dz=robotFloor(x,z-r)-robotFloor(x,z+r)
+// Feet on idle animals use the same triangle until position or terrain changes.
+let inclined202=false,walker206=null
+const footing206=new WeakMap()
+function support202(x,y,z,r,a=null){
  contact202.set(x,y,z)
+ inclined202=true;walker206=null
+ if(a){
+  let p=footing206.get(a)
+  if(!p){p={rotation:new T.Quaternion(),floor:[],x:NaN};footing206.set(a,p)}
+  walker206=p;p.index=0;p.tailLift=p.rise=0
+  if(p.x===x&&p.z===z&&p.r===r&&p.ground===ground){
+   tilt202.copy(p.rotation)
+   return
+  }
+  p.x=x;p.z=z;p.r=r;p.ground=ground
+ }
+ // Contact projection just sampled the same four triangles. Reuse only
+ // when the last candidate really is this animal's final stance.
+ const sample=a&&contact206.pose(a)
+ const hit=sample&&sample.fx===x&&sample.fz===z&&sample.fd===r
+ const left=hit?sample.left:robotFloor(x-r,z),right=hit?sample.right:robotFloor(x+r,z)
+ const back=hit?sample.back:robotFloor(x,z-r),front=hit?sample.front:robotFloor(x,z+r)
+ const dx=left-right,dz=back-front
+ if(walker206)walker206.rough=Math.max(Math.abs(dx),Math.abs(dz),Math.abs(left+right-2*y)*3,Math.abs(front+back-2*y)*3)>r*.26
  normal202.set(dx,Math.max(2*r,Math.hypot(dx,dz)*.72),dz).normalize()
  tilt202.setFromUnitVectors(up202,normal202)
- inclined202=true
+ if(walker206)walker206.rotation.copy(tilt202)
+}
+function sole206(x,z){
+ const p=walker206
+ if(!p)return robotFloor(x,z)
+ const i=p.index
+ p.index+=3
+ const f=p.floor
+ if(f[i]===x&&f[i+1]===z&&p.form===ground)return f[i+2]
+ if(p.form!==ground){p.form=ground;f.length=0}
+ f[i]=x;f[i+1]=z
+ return f[i+2]=robotFloor(x,z)
+}
+// Model colours repeat on hundreds of ears, paws and leaves. Reuse their
+// linear colour values, including the same colour-management conversion.
+const swatches206=new Map()
+function swatch206(c){
+ if(typeof c!=='number')return color.set(c)
+ let value=swatches206.get(c)
+ if(!value){
+  value=new T.Color(c)
+  if(swatches206.size<384)swatches206.set(c,value)
+ }
+ return value
 }
 function batch(moving=false){
+ // Instance transforms do not need Object3D's two-way conversion between
+ // Euler angles and quaternions, which is expensive on every paw and leaf.
+ const position=new T.Vector3(),rotation=new T.Quaternion(),size=new T.Vector3()
+ const matrix=new T.Matrix4(),angles=new T.Euler()
+ let priorYaw=0,sine=0,cosine=1
  let parts={},owner=null
  for(let k in forms){
  const capacity=moving&&k==='rock'?6200:3500
  let m=new T.InstancedMesh(forms[k],k==='shade'?new T.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false}):mat,capacity)
  m.userData.targets=[];m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.castShadow=!moving&&k!=='shade'&&k!=='rock';scene.add(m);parts[k]=m
  }
- return {parts,target(a){owner=a},clear(){owner=null;for(let m of Object.values(parts)){m.count=0;m.userData.targets.length=0}},
+ return {parts,target(a){owner=a},clear(){owner=null;for(let m of Object.values(parts)){m.count=0}},
  draw(k,c,x,y,z,u,v=u,h=u,rx=0,ry=0,rz=0,paw=false){
- let m=parts[k];if(m.count>=m.instanceMatrix.count)return;dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'YXZ');dummy.scale.set(u,v,h)
+ const m=parts[k]
+ if(m.count>=m.instanceMatrix.count)return
+ position.set(x,y,z);size.set(u,v,h)
+ if(rx===0&&rz===0){
+  if(ry!==priorYaw){priorYaw=ry;sine=Math.sin(ry*.5);cosine=Math.cos(ry*.5)}
+  rotation.set(0,sine,0,cosine)
+ }else rotation.setFromEuler(angles.set(rx,ry,rz,'YXZ'))
  if(moving&&inclined202){
-  dummy.position.sub(contact202).applyQuaternion(tilt202).add(contact202)
-  dummy.quaternion.premultiply(tilt202)
+  position.sub(contact202).applyQuaternion(tilt202).add(contact202)
+  rotation.premultiply(tilt202)
+  // On a convex ridge lift connected parts together with the belly.
+  const rise=walker206?.rise||0
+  if(!paw&&rise)position.y+=rise
   if(paw){
    // Small feet can straddle different triangles, even when the torso is aligned.
-   paw202.set(0,-v*.5,0).applyQuaternion(dummy.quaternion).add(dummy.position)
-   dummy.position.y+=clamp(robotFloor(paw202.x,paw202.z)-paw202.y,-v*.52,v*.52)
+   paw202.set(0,-v*.5,0).applyQuaternion(rotation).add(position)
+   const drop=clamp(sole206(paw202.x,paw202.z)-paw202.y,-v*1.3,v*.95)
+   if(drop<-v*.25||rise>0){
+    // Extend a downhill leg about its ankle rather than detaching the hip.
+    const more=Math.min(v*.81,Math.max(0,-drop-v*.25))+rise
+    position.addScaledVector(paw202.sub(position),-more/v)
+    size.y+=more
+   }
+   position.y+=drop
+  }else if(walker206&&k==='cube'&&owner?.dna&&!owner.wild&&owner.k===1&&Math.abs(u*.11-.15*walker206.r)<1e-6){
+   // A long tail can cross a separate ridge even on a level stance.
+   // Raise its tip together with the base so the two pieces stay connected.
+   let lift=walker206.tailLift
+   for(let i=0;i<8;i++){
+    paw202.set(i&1?u*.5:-u*.5,i&4?v*.5:-v*.5,i&2?h*.5:-h*.5).applyQuaternion(rotation).add(position)
+    lift=Math.max(lift,sole206(paw202.x,paw202.z)-paw202.y)
+   }
+   walker206.tailLift=Math.min(lift,u*1.32)
+   position.y+=walker206.tailLift
+  }else if(walker206&&k==='cube'&&owner?.dna&&!owner.wild&&u>(walker206.rough?.20:.24)*walker206.r/.11){
+   // On a sharp fold, the floor under one corner of the muzzle or belly
+   // can sit above the average plane. Leave the feet on their own triangles.
+   let lift=0
+   for(let i=0;i<4;i++){
+    paw202.set(i&1?u*.5:-u*.5,-v*.5,i&2?h*.5:-h*.5).applyQuaternion(rotation).add(position)
+    lift=Math.max(lift,sole206(paw202.x,paw202.z)-paw202.y)
+   }
+   const belly=u>=.24*walker206.r/.11
+   const correction=Math.min(lift,u*(belly?.38:.21))
+   if(belly)walker206.rise=correction
+   position.y+=correction
   }
  }
  const roots=m.geometry.attributes.anchor205
@@ -92,10 +178,11 @@ function batch(moving=false){
   const p=nature205.root
   roots.setXYZW(m.count,p.x,p.y,p.z,p.w)
  }
- dummy.updateMatrix()
- m.userData.targets[m.count]=owner;m.setColorAt(m.count,color.set(c));m.setMatrixAt(m.count++,dummy.matrix)
+ matrix.compose(position,rotation,size)
+ m.userData.targets[m.count]=owner;m.setColorAt(m.count,swatch206(c));m.setMatrixAt(m.count++,matrix)
  },finish(){
  for(const m of Object.values(parts)){
+ m.userData.targets.length=m.count
  if(!m.count)continue
  for(const buffer of [m.instanceMatrix,m.instanceColor,m.geometry.attributes.anchor205]){
  if(!buffer)continue
@@ -384,7 +471,9 @@ function positionKoi205(a,x,z,r,s,t,low){
  p.x=u;p.z=v;p.y=y;p.rx=x;p.rz=z;p.groundId=ground.id;p.last=now
  return p
 }
+let lastDraw206=0
 function render(t){
+ lastDraw206=t
  redraw=false
  if(shownSurface!==surfaceKey())landscape()
  if(shownSeason!==season()||grassLOD201()!==distantGrass201){shownSeason=season();plants()}
@@ -416,6 +505,7 @@ function render(t){
  }
  const lowOxygen196=hasLake()?clamp((68-wetOxygen())/32,0,1):0
  const worldSize=scaleWorld()
+ contact206.begin();window206.prepare()
  const overview=!waterView&&!watchAnimal&&quality!=='high'&&w.animals.length+w.pond.length>65
  const pixels201=diam*zoom/10.2
  for(const group of [w.animals,w.pond])for(const a of group){
@@ -428,8 +518,18 @@ function render(t){
  }
  let s=(k?1.14:.92)*Math.min(1,.49+.51*(a.age+(a.ageOffset||0))/lifeRules[kind(a)].adult),y=robotFloor(x,z)
  s*=a.dna[0]/worldSize
+ const groundWalker=!a.wild||k===2
+ const center=groundWalker?y+(a.wild?.47:.25)*s:k===1?.19:y*.5
+ const distance=waterView?Math.hypot(x-swim.x,center-swim.y,z-swim.z):0
+ if(!groundWalker&&k===0&&distance>1.82&&following?.a!==a&&window206.outside(x,center,z,.52*s+Math.abs(y)*.5))continue
  const reaction=waterView?wildlife205.observe(a,x,a.wild&&k!==2?k===0?fishHeight196(a,y,t,lowOxygen196):.077:y,z,r,s):null
  if(reaction){x=reaction.x;z=reaction.z;r=reaction.dir;y=robotFloor(x,z)}
+ if(!a.wild||k!==0){
+  const body=contact206.place(a,x,z,r,s)
+  x=body.x;z=body.z;y=robotFloor(x,z)
+  if(reaction){reaction.x=x;reaction.z=z}
+  if(p){p.sx=x;p.sz=z}
+ }
  if(a.wild&&k!==2){
   if(k===0){
    const pose=positionKoi205(a,x,z,r,s,t,lowOxygen196)
@@ -441,12 +541,13 @@ function render(t){
    if(a.speed196>.2)nature205.wake(a,x-.17*s*Math.sin(r),z-.17*s*Math.cos(r),.62)
   }
  }
+ if(window206.clipped&&following?.a!==a&&window206.outside(x,groundWalker?y+(a.wild?.47:.25)*s:y+.055*s,z,(groundWalker?a.wild?.82:.65:k===1?.54:.39)*s))continue
  if(!a.wild||k===2){
-  support202(x,y,z,(a.wild?.18:.11)*s)
+  support202(x,y,z,(a.wild?.18:.11)*s,a)
   y+=(a.wild?.018:-.009)*s
  }
  d('shade',0x173c29,x,y+.023*s,z,.2*s,.16*s,1,-Math.PI/2)
- life.target(a);animalShape(d,a,x,y,z,r,s,t,overview&&pixels201*s<52,reaction);life.target(null);inclined202=false
+ life.target(a);animalShape(d,a,x,y,z,r,s,t,(overview&&pixels201*s<52||waterView&&quality!=='high'&&following?.a!==a&&distance>4&&distance>7.6*s*subCam.zoom*72/subCam.fov),reaction);life.target(null);inclined202=false
  }
  if(!scenic&&w.evo.divider){
  for(let i=-22;i<=22;i++){
@@ -513,15 +614,25 @@ function plantShape(d,p,x,y,z,s,id,genome,forest=w.ctrl.scene===4,quarter=season
 }
 // Keep render-only motion state out of saves, experiments and random draws.
 const posture205=new WeakMap()
-function bodyPose205(a,lie,feed,stride,alert){
+function bodyPose205(a,lie,feed,stride,alert,x,z,dir,size){
  const now=nature205.elapsed
  let p=posture205.get(a)
- if(!p||now-p.seen>.65){
-  p={lie,feed,stride,alert,seen:now};posture205.set(a,p)
+ if(!p||now-p.seen>.65||p.terrain!==ground){
+  p={lie,feed,stride,alert,seen:now,terrain:ground,x,z,dir,step:a.id,bank:0,turn:0};posture205.set(a,p)
  }else{
   const dt=Math.max(0,now-p.seen)
   const ease=1-Math.exp(-dt*(alert>.3?15:8.4))
   p.lie+=(lie-p.lie)*ease;p.feed+=(feed-p.feed)*ease
+  // Footfalls follow distance travelled. A paused camera turn never starts
+  // a walk cycle. Limit the visual turn impulse after an avoided obstacle.
+  const run=Math.hypot(x-p.x,z-p.z)/Math.max(.16,size)
+  const delta=dir-p.dir,turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+  const travel=run<.43?Math.min(run,dt*2.25):0
+  const turning=clamp(turn/Math.max(.04,dt),-3,3)/3
+  p.bank+=(turning-p.bank)*ease
+  p.turn+=(Math.abs(turning)-p.turn)*ease
+  p.step+=(a.wild?a.k===2?7.2:13:a.k===1?9.6:13.2)*travel
+  p.x=x;p.z=z;p.dir=dir
   p.stride+=(stride-p.stride)*Math.min(1,1.65*ease);p.alert=alert;p.seen=now
  }
  return p
@@ -534,19 +645,21 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const alert=reaction?.alert||0,startle=reaction?.dodge||0,blink=!far&&(t+.73*id)%3.76<.114
  const duck=a.wild&&k===1,fish=a.wild&&k===0,deer=a.wild&&k===2
  const resting=rest&&alert<.42&&startle<.1&&!fish
- const stride=(a.pace??.6)>0&&!resting&&!feeding?Math.min(1,a.speed196??a.pace??.6)*(stalk?.63:1):0
- const moving=!far&&d===life.draw?bodyPose205(a,+resting,+feeding,stride,alert):null
+ const stride=(a.pace??0)>0&&!resting&&!feeding?Math.min(1,a.speed196??a.pace??.6)*(stalk?.63:1):0
+ const moving=!far&&d===life.draw?bodyPose205(a,+resting,+feeding,stride,alert,x,z,r,s):null
  const low=moving?.lie??+resting,eating=moving?.feed??+feeding
  const gait=Math.max(startle,moving?.stride??stride)
- const cycle=t*(k===0?8:6)+id+3*startle,stepAngle=.49*gait*Math.sin(cycle)
+ const cycle=moving?moving.step:t*(k===0?8:6)+id
+ const bank=moving?.bank||0
+ const stepAngle=.49*gait*Math.sin(cycle)
  const breathing=far?0:Math.sin(t*(resting?2.65:3.75)+id)
  const sniff=far?0:Math.sin(7*t+id)*Math.max(0,Math.sin(t*1.24+id))
  const pitch=eating*((deer?1.34:duck?1.11:.86)+.073*Math.sin(t*4+id))*(1-alert)
   +(1-eating)*(.18*low+(stalk?.23:0)+.043*sniff)-.24*alert
- const yaw=(reaction?.look||0)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
+ const yaw=(reaction?.look||0)+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
- const ear=far?0:.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
- let jump=a.wild?0:k===1?.014*(1+Math.sin(cycle*2))*gait:Math.max(0,Math.sin(cycle))*.075*gait+.061*startle
+ const ear=far?0:.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
+ let jump=a.wild?0:k===1?.014*(1+Math.sin(cycle*2))*gait:Math.max(0,Math.sin(cycle))*.075*gait+.048*startle
  function part(c,u,v,h,l,m,n,rx=0,rz=0,type='cube',paw=false){
   let face=r
   const head=!fish&&(deer?v>.44&&h>.1:duck?v>.18&&h>.08:v>.18&&h>.09)
@@ -557,7 +670,11 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
    h=neck+forward*cy-u*sy;u=u*cy+forward*sy
    face+=yaw;rx+=pitch
   }
-  v*=1-low*(.33-.018*breathing)-(stalk?.105:0)
+  // Lower the shoulders without pushing a resting animal's belly or muzzle
+  // through the slope. The pelvis is supported by the same feet as before.
+  if(head&&!duck)v-=(deer?.089:.032)*low+(stalk?.025:0)
+  else if(!paw&&!fish&&!duck)v-=Math.max(0,v-(deer?.175:.141))*(low*.55+(stalk?.21:0))
+  else v*=1-low*(.33-.018*breathing)-(stalk?.105:0)
   if(!paw&&!fish)v+=.003*breathing*(1-low)
   d(type,c,x+s*(u*cr+h*sr),y+s*(v+jump),z+s*(h*cr-u*sr),l*s,m*s,n*s,rx,face,rz,paw&&jump<=0)
  }
@@ -568,7 +685,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  jump=.008*Math.sin(t*3+id)
  part(coat,0,.036,0,.077,.055,.155,0,0,'rock')
  if(!far)part(0xfff6c2,0,.04,.036,.079,.059,.03*pattern,0,0,'rock')
- part(0xef6422,.042*Math.sin(t*(a.action==='悬停'?3:9)+id+startle*7),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
+ part(0xef6422,.042*clamp(Math.sin(t*(a.action==='悬停'?3:9)+id+startle*7)*(.75+.25*startle)+.31*bank,-1,1),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
  if(!far)for(let j of [-1,1])part(0x394040,j*.039,.068,.066,.018,.018,.018)
  }else if(k===1){
  jump=.012*Math.sin(t*3+id)
@@ -577,7 +694,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0xffad23,0,.223,.265,.124,.041,.121*length)
  for(let j of [-1,1]){
  part(0x282724,j*.085,.267,.201,.028,blink?.006:.03,.03)
- part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle,j*.4*startle,'rock')
+ part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank,j*(.4*startle+.08*Math.sin(cycle)*gait),'rock')
  }
  }else{
  jump=.023*startle
@@ -608,13 +725,16 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0x252631,j*.074,.29,.257,.036,blink?.009:.05,.022)
  part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear,-j*(.14+ear))
  if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear,-j*(.14+ear))
- for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,.1-.045*low,.092,stepAngle*j*h,0,'cube',true)
+ for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,.1-.045*low,.092,(k?stepAngle*j*h:stepAngle*h),0,'cube',true)
  }
  if(k){
-  const sweep=far?0:(.12+.2*gait)*Math.sin(cycle*.64)
+  const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low
   const sw=Math.sin(sweep),cw=Math.cos(sweep)
-  part(c,-.14*sw,.21,-.2-.14*cw,.15,.15,.35,.44)
-  part(0xffedd3,-.32*sw,.289,-.2-.32*cw,.15,.15,.11,.44)
+  // A resting tail lifts along an uphill bank without moving the feet.
+  const rear=-.39*cw,side=-.23*sw
+  const tilt=d===life.draw?clamp((robotFloor(x+s*(side*cr+rear*sr),z+s*(rear*cr-side*sr))-y)/s-.065,0,.13):0
+  part(c,-.14*sw,.254+.039*low+.66*tilt,-.2-.14*cw,.15,.15,.35,.44)
+  part(0xffedd3,-.32*sw,.333+.039*low+tilt,-.2-.32*cw,.15,.15,.11,.44)
  }
  else part(0xffffff,0,.18,-.17,.081,.081,.08,0,0,far?'cube':'rock')
 }

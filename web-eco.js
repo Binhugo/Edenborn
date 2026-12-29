@@ -120,7 +120,7 @@ function limits(refresh=false){
  const space=[54*landArea,8*landArea,32*water,4*water,6*landArea]
  const targetMass=regional?regional.prey:r+.48*w.web.patches.reduce((n,p)=>n+(smallPrey205(p)?p.b:0),0)
  const alternative=Math.max(0,targetMass-(regional?regional.rabbits:r))
- const meals=[herbs*.46/(1+.12*deer+.1*biomass203[9]),targetMass/2.85*(r+alternative)/(r+alternative+pop[1]+pop[6]+.01),food*.48+Math.min(4,waterLitter()*.14)+bugs*2/(1+.4*biomass203[11])+biomass203[12],food*.12+biomass203[6]*.7+bugs,leaves*.14/(1+r*.025)]
+ const meals=[herbs*.47/(1+.12*deer+.1*biomass203[9]),targetMass/2.35*(r+alternative)/(r+alternative+pop[1]+pop[6]+.01),food*.48+Math.min(4,waterLitter()*.14)+bugs*2/(1+.4*biomass203[11])+biomass203[12],food*.12+biomass203[6]*.7+bugs,leaves*.14/(1+r*.025)]
  // Widely scattered bites cannot support as many dependent young as continuous pasture.
  if(regional)meals[0]*=regional.grazing
  // Net resource trend buffers recruitment before the standing crop is depleted.
@@ -152,16 +152,28 @@ function limits(refresh=false){
  const fishRoom=Math.floor(Math.min(water*9,animal[2])*(history?.length>=5?1:.66))
  animal[2]=Math.max(0,fishRoom)
  const breeding=animal.slice()
+ // Current feeding demand stays unchanged. Estimate the overlap between
+ // cohorts during the next rearing period, not just today's empty spaces.
+ // Rabbits turn over within the breeding season. For seasonal foxes the
+ // next opportunity may be an entire 24-day game year away.
  // Territorial space and food are different constraints. Older foxes range
  // less and can share part of a home range with the next cohort. They still
  // eat: overlap never increases the prey budget or supplies a missing mate.
- let overlap=0,dependents=0,stores=0
+ let overlap=0,dependents=0,stores=0,foxTurnover=0,rabbitTurnover=0
  for(const a of creatures()){
   const k=kind(a),age=a.age+(a.ageOffset||0)
+  if(k===0&&enabledLife(32)){
+   const maturity=lifeRules[0].adult
+   rabbitTurnover+=clamp((age-lifeSpan205(a)+maturity*5)/(maturity*5),0,1)
+  }
   if(k===2&&enabledLife(32)&&(stageOf(a)==='老年'||age>lifeRules[k].old*.65)&&a.risk<.4&&meals[k]>=pop[k]*.85)
    breeding[k]=Math.min(stock[k],Math.ceil(space[k]),breeding[k]+1)
   if(k===1){
-   if(enabledLife(32))overlap+=territoryShare205(a)
+   if(enabledLife(32)){
+    overlap+=territoryShare205(a)
+    const horizon=lifeRules[1].term+lifeRules[1].adult+(w.ctrl.seasons&&enabledLife(4)?24:lifeRules[1].rest)
+    foxTurnover+=clamp(1-(lifeSpan205(a)-age)/horizon,0,1)
+   }
    // Measured body condition can bridge a temporary dip in hunting.
    // Only a reproductive adult's surplus counts, and the litter is paid
    // for directly from the parent's reserve at birth.
@@ -170,20 +182,21 @@ function limits(refresh=false){
    dependents+=1-clamp((age-1)/5,0,1)
   }
  }
+ breeding[0]=Math.min(stock[0],Math.floor(space[0]),Math.floor(breeding[0]+rabbitTurnover*clamp(meals[0]/Math.max(1,r),0,1)))
  breeding[2]=Math.min(breeding[2],animal[2]+Math.ceil(animal[2]*.25))
  // A surplus at the start of a run does not immediately create new territories.
  const sustained=history?.length>=5?Math.min(r,history.reduce((sum,row)=>sum+(row[2]??r),0)/history.length):r
  const territories=Math.ceil(Math.min(landArea*2.2,1+Math.sqrt(Math.max(0,Math.min(sustained+alternative,targetMass)))*.39))
  animal[1]=Math.min(animal[1],territories)
- // The dam provisions her litter and the kits use part of the adults'
+ // Parents provision their litter and the kits use part of the adults'
  // territory until they disperse. Allow only the fraction actually available
  // under BOTH constraints, including the other kits already on the ground.
  const foxes=pop[1]+pop[6]
  const room=territories+overlap-foxes+.55*dependents
  const sustainedFood=meals[1]+Math.min(.26*meals[1],stores)
- const head=sustainedFood*gas*(1-pressure[1]/Math.max(1,foxes))-foxes+.4*dependents
- const kitRoom=Math.floor(Math.min(head/.6,room/.71))
- breeding[1]=Math.min(stock[1],Math.floor(space[1]),Math.max(0,foxes+kitRoom))
+ const head=sustainedFood*gas-foxes+.4*dependents+.84*foxTurnover-.45*pressure[1]
+ const kitRoom=Math.floor(Math.min(head/.56,room/.58))
+ breeding[1]=sustainedFood<=0?0:Math.min(stock[1],Math.floor(space[1]),Math.max(0,foxes+kitRoom))
  const totalPlants=Math.min(650,Math.round(310*landArea+90*water))
  const seedlings=plants.map((n,k)=>{
  const room=(k===7?water:landArea)*([1,9].includes(k)?36:[6,8].includes(k)?58:175)

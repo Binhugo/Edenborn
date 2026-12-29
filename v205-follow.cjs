@@ -28,7 +28,10 @@ const assert=require('node:assert/strict')
       visit205(a)
       if(!waterView){miss++;continue}
       render(0);beginFollow(a)
-      const scale=scaleWorld(),fish=label==='koi',duck=label==='duck',pose=fish&&fishBodies205.get(a)
+      // A pose displaced by a bank or tree need not be at the original simulation coordinates.
+      const scale=scaleWorld(),fish=label==='koi',duck=label==='duck'
+      const pose=fish?fishBodies205.get(a):contact206.pose(a)
+      if(!pose)throw Error('Missing rendered body for '+label)
       const x=pose?.x??a.x,z=pose?.z??a.z,y=fish?pose.y+.036*a.dna[0]/scale:duck?.077+.12*a.dna[0]/scale:robotFloor(x,z)+.24/scale
       for(let j=0;j<150;j++){
        const old=swim.clone()
@@ -97,7 +100,7 @@ const assert=require('node:assert/strict')
       mx=Math.max(mx,speed)
       turn=Math.max(turn,Math.abs(diveYaw-old))
       at.copy(swim)
-      const m=wildlife205.pose(a),v=w.pond.includes(a)&&!a.k?fishBodies205.get(a):m||poses.get(a)
+      const m=contact206.pose(a)||wildlife205.pose(a),v=w.pond.includes(a)&&!a.k?fishBodies205.get(a):m||poses.get(a)
       const x=v?.sx??v?.x??a.x,z=v?.sz??v?.z??a.z
       const g=Math.hypot(x-swim.x,z-swim.z)
       if(g*scaleWorld()<(a.dna?.19:.11))near++

@@ -132,11 +132,12 @@ $('#music').onclick=()=>{started=true;player191()}
 document.addEventListener('click',e=>{if(track.src&&!started&&!e.target.closest('#music'))music()})
 function toast(s){clearTimeout(timer);$('#toast').textContent=s;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,2800)}
 function modal(title,html,actions={}){
+ focus206.modal()
  dlg.classList.remove('wide','evolution')
  $('#content').scrollTop=0
  $('h2').textContent=title;$('#content').innerHTML=html;$('#actions').replaceChildren()
  for(let [label,fn] of Object.entries({...actions,返回:()=>{}})){
- let b=document.createElement('button');b.textContent=label;b.onclick=()=>{dlg.close();fn()};$('#actions').append(b)
+ let b=document.createElement('button');b.textContent=label;b.onclick=()=>{dlg.close();fn();focus206.closed(true)};$('#actions').append(b)
  }
  dlg.showModal()
 }
@@ -178,6 +179,7 @@ function updateMarkup(target,value){
  if(node.lastMarkup!==value){node.innerHTML=value;node.lastMarkup=value}
 }
 function hud(){
+ hudPending206=false
  const simplify=styleIndex()===2&&canEditBall(w)
  document.body.classList.toggle('viewOnlyPanels',simplify&&!w.showResearch)
  const reveal=$('#showResearch')
@@ -189,9 +191,10 @@ function hud(){
  updateMedals()
  stationHUD()
  $('#succession').textContent='演替站 · '+habitats09[w.succ.phase]+(shock()?' · '+shock():'')
- $('#foodWeb').textContent='食物网 · '+bioMetrics().rich+' 种'
+ const richness=bioMetrics().rich
+ $('#foodWeb').textContent='食物网 · '+richness+' 种'
  const discoveries=(w.succ.novel||[]).filter(x=>!x.published).length+w.evo.nodes.filter(s=>s.evidence&&!s.published).length
- $('#evo').textContent='演化树 · '+(discoveries?discoveries+' 项新发现':bioMetrics().rich+' 个物种')
+ $('#evo').textContent='演化树 · '+(discoveries?discoveries+' 项新发现':richness+' 个物种')
  $('#evo').classList.toggle('found',!!discoveries);$('#verifyOpen').hidden=!discoveries
  $('#rank').textContent=ranks[rank()]+' · 声望 '+w.lab.rep
  $('#tree').textContent='科技树　✦ '+w.lab.points+' 点'
@@ -229,8 +232,9 @@ function hud(){
  traceBtn.hidden=!w.trial193&&!w.failed193
  traceBtn.textContent=w.closed?'实验追踪':w.trial193?.reason?'失败复盘':'实验复盘'
  $('#forecast').hidden=!canEditBall(w)
- $('#seal').textContent=w.pending?'选择奖励':w.report?'论文定稿':w.closed?'重新开放':problem()||'封闭生物圈'
- $('#seal').disabled=!w.pending&&!w.closed&&!!problem()
+ const obstacle=!w.pending&&!w.closed&&!w.report?problem():''
+ $('#seal').textContent=w.pending?'选择奖励':w.report?'论文定稿':w.closed?'重新开放':obstacle||'封闭生物圈'
+ $('#seal').disabled=!!obstacle
  $('#funds').parentNode.title='开放时每天恢复 '+income()+' 点经费'
  const mail=w.lab.inbox198||[],todo=mail.filter(j=>!busy198(j)).length
  $('#mail198').hidden=!mail.length
@@ -353,6 +357,11 @@ function setScenic(on){
 }
 $('#scenic').onclick=()=>setScenic(true)
 onkeydown=e=>{
+ if(waterView&&focus206.stopped&&e.key!=='Escape')return
+ if(waterView&&!dlg.open&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[0138]$/.test(e.key)){
+  e.preventDefault();$(e.key==='0'?'#pause':'[data-rate="'+e.key+'"]').click()
+  return
+ }
  if(!dlg.open&&e.code==='KeyP'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!netMode?.keys){
   e.preventDefault();if(!e.repeat)photo194();return
  }
@@ -379,15 +388,16 @@ function zoomBy(f,e){learned20('view');
 $('#home').onclick=()=>{
  if(!waterView)return resetCam()
  // Re-centre the lens without ejecting the observer or cancelling a tracked animal.
- setPrecision(false);subCam.fov=72;turnX=turnY=edgeYaw=0
+ setPrecision(false);subCam.fov=72;turnX=turnY=0
  if(!following)divePitch=0
  lastScan=-Infinity;redraw=true
 }
 $('#plus').onclick=()=>zoomBy(1.15);$('#minus').onclick=()=>zoomBy(1/1.15)
 let view=$('#view'),start,finger205
 view.onwheel=e=>{if(netMode?.drag)return;zoomBy(e.deltaY>0?.91:1.1,e)}
-view.oncontextmenu=e=>{e.preventDefault();if(waterView)return !finger205&&e.pointerType!=='touch'&&wildlife205.action();if(!netMode?.keys&&!scenic)select(0)}
+view.oncontextmenu=e=>{e.preventDefault();if(waterView)return focus206.free&&!finger205&&e.pointerType!=='touch'&&wildlife205.action();if(!netMode?.keys&&!scenic)select(0)}
 view.onpointerdown=e=>{
+ if(waterView&&focus206.click(e))return
  if(waterView&&e.button===0){
   if(e.pointerType==='touch'){
    if(!finger205){finger205={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};view.setPointerCapture(e.pointerId)}
@@ -398,7 +408,7 @@ view.onpointerdown=e=>{
  if(e.button===2&&netMode?.keys)return beginCatch(e);if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
 view.onpointermove=e=>{
  if(waterView){
-  if(e.pointerType!=='touch')return lookDive(e)
+  if(e.pointerType!=='touch')return focus206.free&&lookDive(e)
   const p=finger205
   if(!p||p.id!==e.pointerId)return
   const dx=e.clientX-p.x,dy=e.clientY-p.y
@@ -413,7 +423,7 @@ view.onpointermove=e=>{
  let dx=e.clientX-start[0],dy=e.clientY-start[1]
  if(Math.hypot(dx,dy)>4||start[4]){start[4]=1;learned20('view');az=start[2]-dx*.008;el=clamp(start[3]+dy*.006,-1.56,1.56);camera()}
 }
-view.onpointercancel=()=>{finger205=start=null;edgeYaw=0;clearCatch()}
+view.onpointercancel=()=>{finger205=start=null;clearCatch()}
 view.onpointerup=e=>{
  if(finger205&&finger205.id===e.pointerId){
   const tap=!finger205.moved;finger205=null
@@ -479,7 +489,7 @@ view.onpointerup=e=>{
  note(names[tool]);toast(names[tool]+'  −'+cost[tool]+' ◆')
  if(w.funds<cost[tool])select(0);plants();hud()
 }
-let last=performance.now(),acc=0,dirty=0,slowFrames=0,measured=0,windowTime=0
+let hudPending206=false,last=performance.now(),acc=0,dirty=0,slowFrames=0,measured=0,windowTime=0
 function init(){setLayer(-1);stopWatch();$('#toast').hidden=true;acc=dirty=0;blend=1;initEvolution();prepareGlobe();if(!globes.includes(w))globes=[w];normalizePins();syncProjects();mergeStock();buildHabitats();habitatCache.set(w,habitats);select(0);landscape();plants();resetCam();rate=1;paused=false;hud();render(clock)}
 function save(key){try{localStorage.setItem('habitat.10.'+key,packStation());return true}catch{return false}}
 function loadSave(key){try{
@@ -498,7 +508,7 @@ function loadSave(key){try{
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.5','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。机器人视角用 WASD 移动、空格跳跃或上浮，Tab 切换目标，Shift 精瞄。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ modal('Edenborn　2.0.6','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，右键或 F 跟随动物、轻触枝叶。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
  const fear=document.createElement('button')
  fear.id='gentle195';fear.className='go'
  const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}
@@ -515,7 +525,17 @@ bindRelease()
 bindField()
 if(!loadSave('auto'))fresh()
 init();if(w.lab.honor&&!w.pending&&!w.report)showHonor()
-setInterval(()=>save('auto'),10000);onpagehide=()=>save('auto')
+// Keep periodic saves out of camera motion and simulation bursts. Manual
+// saves, completions and pagehide are synchronous even on a busy device.
+let pendingSave206=false
+setInterval(()=>{
+ if(pendingSave206)return
+ pendingSave206=true
+ const run=()=>{pendingSave206=false;save('auto')}
+ if(window.requestIdleCallback)requestIdleCallback(run,{timeout:1700})
+ else setTimeout(run,30)
+},10000)
+onpagehide=()=>save('auto')
 function tune(delta){
  if(quality!=='auto'||delta<=0)return
  measured++;windowTime+=delta
@@ -530,7 +550,7 @@ function tune(delta){
  measured=windowTime=0
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();redraw=true})
-dlg.addEventListener('close',()=>{last=performance.now();redraw=true})
+dlg.addEventListener('close',()=>{focus206.closed();last=performance.now();redraw=true})
 function frame(now){
  let delta=clamp((now-last)/1000,0,.16);last=now
  if(!netMode?.keys&&!paused&&!dlg.open&&!document.hidden&&!w.report&&!w.pending){
@@ -563,9 +583,17 @@ function frame(now){
  if(acc>=.2&&performance.now()-sliceStart>8){poses=new WeakMap();break}
  }
  blend=clamp(acc/.2,0,1)
- dirty+=delta;if(dirty>(w.plants.length>360?.48:.33)){plants(true);hud();dirty=0}
+ // Split recurring foliage work and panel layout across frames. Keep the
+ // panels current on actions, with a bound on delayed passive updates.
+ if(hudPending206)hud()
+ dirty+=delta
+ if(dirty>(w.plants.length>360?.48:.33)){
+  plants(true);dirty=0
+  if(!w.report&&!w.pending)hudPending206=true
+ }
  }
  if(waterView&&!dlg.open&&!document.hidden){
+  if(paused&&delta<.14&&(swimKeys.size||Math.abs(turnX)+Math.abs(turnY)>.003))tune(delta)
   swimFrame(delta)
   if(wildlife205.animate||following&&performance.now()-lastFollow<1100&&following.settling>performance.now())redraw=true
  }

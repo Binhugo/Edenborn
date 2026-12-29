@@ -902,3 +902,22 @@ body.diving #corner #waterView{transition:box-shadow .16s,transform .12s}
 }
 body.diving #diveTag:not(:empty){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:top .135s ease-out}
 @media(prefers-reduced-motion:reduce){body.diving #diveTag:not(:empty){transition:none}}
+
+/* 2.0.6 · show controls only when the browser has released the mouse */
+body.locked206 #view{cursor:none!important}
+body.released206 #view{cursor:pointer!important}
+body.released206:after,body.released206 #aimPoint{display:none!important}
+body.locked206 #corner,body.locked206 header .row:last-child{visibility:hidden}
+body.locked206 #diveHelp button:not(#act205){visibility:hidden;position:absolute}
+body:not(.locked206) .keys206{display:none}
+body.locked206 .walkHelp205 .keys206{margin-left:7px}
+#pointer206[hidden]{display:none}
+#pointer206{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;position:fixed;left:50%;top:63%;z-index:30;transform:translate(-50%,-50%);padding:9px 10px 9px 18px;max-width:94vw;width:max-content;border:1px solid #f2f8e7aa;background:#123e36f5;color:#f9fae7;border-radius:19px;font-size:14px;box-shadow:0 8px 28px #163c362a}
+#pointer206 span{padding-right:6px}
+#pointer206 button{font-size:14px;min-height:37px;padding:8px 14px;border:1px solid transparent;border-radius:12px;color:#143c32;background:#d7efab;box-shadow:none}
+#pointer206 button:last-child{background:#ffffff12;border-color:#d1e4d488;color:#fff}
+#pointer206 button:is(:focus-visible,:hover){background:#fffde8;color:#173a30}
+#esc206{font-weight:inherit}
+body.released206 #diveTag,body.released206 #finder204,body.released206 #diveHelp{visibility:hidden}
+body.released206 #pointer206{box-shadow:0 16px 48px #123c3742}
+@media(max-width:560px){#pointer206{padding:10px}#pointer206 span{width:100%;text-align:center}}

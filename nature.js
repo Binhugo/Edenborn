@@ -46,7 +46,10 @@ const nature205=(()=>{
  vec2 bend=offset*breeze205;
  if(robot205.z>0.0){
   bend+=delta*robot205.z*(1.0-smoothstep(0.0,0.36,length(delta)))*3.5;
-  bend+=vec2(0.87,0.38)*brush205.z*(1.0-smoothstep(0.02,0.22,length(brush)));
+  if(abs(brush205.z)>0.001){
+   vec2 direction=vec2(sin(brush205.w),cos(brush205.w));
+   bend+=direction*brush205.z*(1.0-smoothstep(0.02,0.22,length(brush)));
+  }
  }
  mvPosition.xz+=amp*bend;
  mvPosition.y-=amp*min(0.22,0.28*dot(bend,bend));
@@ -156,10 +159,14 @@ const nature205=(()=>{
   ring(x,z,size)
   wakeAt.set(a,elapsed+.83+(a.id%9)*.061)
  }
- function brush(p){
+ function brush(p,hit){
   brushAt=elapsed
-  touch.value.set(p.x,p.z,.46,0)
-  if(isAquatic(p))ring(p.x,p.z)
+  const x=hit?.x??p.x,z=hit?.z??p.z
+  // Bend away from the hand and rebound as it withdraws. Keep the stem
+  // anchored to the planted point even when touching an overhanging branch.
+  const angle=Math.atan2(x-swim.x,z-swim.z)
+  touch.value.set(p.x,p.z,0,angle)
+  if(isAquatic(p))ring(x,z)
  }
  function tick(t,sunlight){
   const now=performance.now()/1000,delta=clamp(now-last,0,.075),lakeOn=hasLake()
@@ -180,7 +187,8 @@ const nature205=(()=>{
    pace+=(movement-pace)*(1-Math.exp(-delta*9))
    robot.value.set(swim.x,swim.z,quiet.matches?.08:.55+.48*pace,0)
    const age=elapsed-brushAt
-   touch.value.z=age<1.8?.56*Math.exp(-age*2.85)*Math.cos(age*10.7):0
+   const contact=Math.max(0,age-.09)
+   touch.value.z=contact<1.55?(quiet.matches?.08:.88)*Math.exp(-contact*3.4)*Math.sin(contact*10.6):0
    if(wet&&!wasWet)ring(swim.x,swim.z,1)
    else if(wet&&swim.y>-.1&&pace>.06)wake(robot,swim.x,swim.z,.68)
   }else{
@@ -195,5 +203,5 @@ const nature205=(()=>{
  return {tick,anchor,bed,dive,ring,wake,brush,root,rings,
   get elapsed(){return elapsed},get delta(){return wallDelta},get pace(){return pace},
   get daylight(){return light},get reduced(){return quiet.matches},
-  get reaching(){return waterView?Math.sin(Math.PI*clamp((elapsed-brushAt)/.68,0,1)):0}}
+  get reaching(){return waterView&&!quiet.matches?Math.sin(Math.PI*clamp((elapsed-brushAt)/.68,0,1)):0}}
 })()

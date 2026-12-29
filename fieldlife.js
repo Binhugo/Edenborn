@@ -1,6 +1,8 @@
 // Short-range reactions are visual. Walking a transect must not change the
 // experimental record, consume ecological RNG or turn the robot into a predator.
 const wildlife205=(()=>{
+ const touchPoint=new T.Vector3()
+ let touchedSurface=false
  let memory=new WeakMap(),world=null,litPlant=null,touched=-10,refreshUntil=0
  const clampAngle=a=>Math.atan2(Math.sin(a),Math.cos(a))
  const ease=(a,b,rate)=>a+(b-a)*(1-Math.exp(-rate*nature205.delta))
@@ -93,7 +95,8 @@ const wildlife205=(()=>{
   }
   const turn=clampAngle(Math.atan2(dx,dz)-dir)
   const heading=unrest&&m.extent?clampAngle(m.angle-dir):patch?clamp(turn,-1.18,1.18)*m.alert:water&&id===2?.55*turn*m.alert:0
-  m.turn=ease(m.turn,heading,unrest?11:5.5)
+  // Heading wraps at ±π. Crossing that seam must not spin the animal.
+  m.turn=clampAngle(m.turn+ease(0,clampAngle(heading-m.turn),unrest?11:5.5))
   m.look=ease(m.look,unrest?0:clamp(turn,-.84,.84)*m.alert,8)
   m.dodge=unrest&&!!m.extent?Math.sin(Math.PI*retreat):0
   m.fly=ease(m.fly,high&&active&&!nature205.reduced?(bird?.23:.105):0,8)
@@ -109,23 +112,28 @@ const wildlife205=(()=>{
  function action(){
   if(!waterView||dlg.open||scenic)return
   if(following){endFollow();return}
-  const a=aimed
+  const a=activeSubject206()
   if(!a)return toast('先将准星对准附近的动植物')
   if(canWatch204(a)){beginFollow(a);return}
   if(!w.plants.includes(a))return inspectDive()
-  if(!reachable(a))return toast('离枝叶还有点远，按住 Shift 慢慢靠近')
+  if(!reachable(a))return toast('再靠近约 '+gap(a).toFixed(1)+' m，按住 Shift 可以轻步精瞄')
   const now=nature205.elapsed
   if(now<touched+.53)return
   touched=now;litPlant=a;refreshUntil=now+1.85
-  nature205.brush(a)
+  touchedSurface=rayOwner206===a
+  if(touchedSurface)touchPoint.copy(raySpot206)
+  nature205.brush(a,touchedSurface?touchPoint:null)
   if(typeof soundscape205!=='undefined')soundscape205.touch(isAquatic(a))
   finderTime204=-Infinity;redraw=true
  }
- function reachable(a){
+ function gap(a){
   const y=robotFloor(a.x,a.z)
   const height=Math.max(0,Math.abs(swim.y-(isAquatic(a)?.08:y))-(a.k?1:.29))
-  return Math.hypot(swim.x-a.x,swim.z-a.z,height)<(a.k?1.09:.88)
+  const d=Math.hypot(swim.x-a.x,swim.z-a.z,height)-(a.k?1.09:.88)
+  // A branch can be within reach while its trunk is farther away.
+  return Math.max(0,rayOwner206===a?Math.min(d,swim.distanceTo(raySpot206)-.84):d)
  }
+ function reachable(a){return gap(a)===0}
  // Only visible droplets, bubbles, or a little pollen. These particles
  // cannot become seeds, move nutrients, pollinate or trigger a discovery.
  function glints(d){
@@ -135,13 +143,14 @@ const wildlife205=(()=>{
   const moist=!!w.env.rainfall||humidity()>78
   if(!aquatic&&!petals&&!moist)return
   const size=(.76+.36*Math.sin(a.id*7))/scaleWorld()*(a.k?.58+a.b*.16:.18+a.b*.82)
-  const base=aquatic?.045:robotFloor(a.x,a.z)+size*(a.k?.77:.23)
+  const base=touchedSurface?touchPoint.y:aquatic?.045:robotFloor(a.x,a.z)+size*(a.k?.77:.23)
+  const X=touchedSurface?touchPoint.x:a.x,Z=touchedSurface?touchPoint.z:a.z
   for(let j=0;j<6;j++){
-   const f=clamp((t-j*.042)/.81,0,1),angle=j*2.4+a.id
-   const r=(.054+.086*f)*size,k=.008*Math.sin(f*Math.PI)*Math.min(1,size)
+   const f=clamp((t-.09-j*.042)/.81,0,1),angle=j*2.4+a.id
+   const r=(.039+.068*f)*size,k=.008*Math.sin(f*Math.PI)*Math.min(1,size)
    if(k<.0001)continue
-   const x=a.x+r*Math.sin(angle)+.092*f,z=a.z+r*Math.cos(angle)
-   const y=base+(.39*f-(petals?.27:.57)*f*f)*size
+   const x=X+r*Math.sin(angle)+.092*f,z=Z+r*Math.cos(angle)
+   const y=base+(aquatic?.34*f:.39*f-(petals?.27:.57)*f*f)*size
    if(y>=robotFloor(x,z))d('gem',petals?0xffe394:0xc6f7fa,x,y,z,k,k*(petals?1:1.3),k)
   }
  }
@@ -153,12 +162,12 @@ const wildlife205=(()=>{
   const m=memory.get(a)
   return m&&nature205.elapsed-m.last<.16?m:null
  }
- return {observe,reset,action,reachable,state,pose,glints,get animate(){return nature205.elapsed<refreshUntil}}
+ return {observe,reset,action,reachable,gap,state,pose,glints,get animate(){return nature205.elapsed<refreshUntil}}
 })()
 
 // Use the visible low-poly model, including a swaying insect or a swimming
 // animal, to choose a clear landing. This runs only on an explicit player action.
-function visit205(a){
+function visit205(a,wantsLock=false){
  const plant=w.plants.includes(a),patch=w.web.patches.includes(a)
  if(!plant&&!patch&&!w.animals.includes(a)&&!w.pond.includes(a))return toast('目标已离开这里')
  const pool=plant?flora:life
@@ -187,6 +196,12 @@ function visit205(a){
  }
  // A weighted centroid may fall in a gap between the ears or legs.
  // Use the body of the selected animal, especially in a compact herd.
+ if(!weight&&!plant&&window206.clipped&&!waterView){
+  // An off-screen subject may still be opened from the family tree.
+  const previous=zoom
+  zoom=1;render(lastDraw206);zoom=previous;redraw=true
+  return visit205(a,wantsLock)
+ }
  const average=[x,y,z]
  if(centre&&!blocked(...centre,0,a))[x,y,z]=centre
  if(plant&&!a.k&&!isAquatic(a)){
@@ -204,7 +219,7 @@ function visit205(a){
   if(sub&&!onWater)return
   const eye=sub?Math.max(base+.076,Math.min(.007,y+.066)):
    Math.max(base+eyeHeight,onWater?floatEye:-2)
-  if(sub&&eye>.014||!clearEye(u,eye,v))return
+  if(sub&&eye>.014||!clearEye(u,eye,v)||bodyBlocked206(u,eye,v,base))return
   const rise=y-eye,dist=Math.hypot(d,rise)
   const p={x:x-u,y:rise,z:z-v,t:dist,a}
   if(!visiblePart(p,{x:u,y:eye,z:v}))return
@@ -225,10 +240,11 @@ function visit205(a){
   }
   for(const group of [w.animals,w.pond])for(const other of group){
    if(other===a)continue
-   const front=(other.x-u)*Math.sin(yaw)+(other.z-v)*Math.cos(yaw)
+   const shown=contact206.pose(other)||fishBodies205.get(other)||other
+   const front=(shown.x-u)*Math.sin(yaw)+(shown.z-v)*Math.cos(yaw)
    if(front<-.16||front>d+.09)continue
-   const clearance=Math.abs((other.x-u)*ux+(other.z-v)*uz)
-   if(clearance<.29/scaleWorld()&&Math.abs(robotFloor(other.x,other.z)+.18/scaleWorld()-(eye+rise*(front/d)))<.42/scaleWorld())shade+=1.46
+   const clearance=Math.abs((shown.x-u)*ux+(shown.z-v)*uz)
+   if(clearance<.29/scaleWorld()&&Math.abs((shown.y??(robotFloor(shown.x,shown.z)+.18/scaleWorld()))-(eye+rise*(front/d)))<.42/scaleWorld())shade+=1.46
   }
   const tooFar=plant&&Math.hypot(u-a.x,v-a.z,Math.max(0,Math.abs(eye-(aquatic?.08:robotFloor(a.x,a.z)))-(a.k?1:.29)))>(a.k?1:.83)
   const score=(plant?.12:.67)*Math.cos(yaw-heading)-.49*Math.abs(pitch+.16)-Math.abs(d-reach)-(!aquatic&&onWater?.48:0)-shade-(tooFar?1.8:0)
@@ -261,19 +277,19 @@ function visit205(a){
  $('#toast').hidden=true
  select(0)
  swim.set(best.u,best.eye,best.v)
- deploy205(best.yaw,best.pitch)
+ deploy205(best.yaw,best.pitch,wantsLock)
  manualTarget=a;lastScan=-Infinity;redraw=true
 }
-function deploy205(yaw,pitch){
+function deploy205(yaw,pitch,wantsLock=false){
  afloat=inWater(swim.x,swim.z);dived=afloat&&swim.y<waterline
  jumping=false;lift=0;entryDelay=afloat?.35:0
  diveYaw=yaw;divePitch=pitch;subCam.fov=72;stopSwim()
- pendingDive=false;waterView=true;arms.visible=true;manualTarget=null;lastScan=-Infinity
+ pendingDive=false;waterView=true;arms.visible=true;arms.scale.setScalar(1);gait206=0;manualTarget=null;lastScan=-Infinity
  underwaterSound(true);if(afloat)splash()
- diveLabel();redraw=true
+ diveLabel();redraw=true;focus206.enter(wantsLock)
 }
 function observationActions205(a){
- if(!waterView)return {进入近观:()=>visit205(a)}
+ if(!waterView)return {进入近观:()=>visit205(a,true)}
  if(canWatch204(a))return following?.a===a?{停止跟随:endFollow}:{跟随观察:()=>beginFollow(a)}
  if(w.plants.includes(a)&&wildlife205.reachable(a))return {轻触枝叶:()=>{showTarget(a);wildlife205.action()}}
  return {}

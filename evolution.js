@@ -135,10 +135,14 @@ function meanTraits(group){
 }
 const divergence=(a,b)=>Math.round(Math.sqrt(a.reduce((v,x,i)=>v+(x-b[i])**2,0)/a.length)*100)
 function census(daily=true){
- const evo=w.evo,all=creatures()
+ const evo=w.evo,groups=new Map()
+ for(const a of creatures()){
+  if(!groups.has(a.sid))groups.set(a.sid,[])
+  groups.get(a.sid).push(a)
+ }
  for(let s of [...evo.nodes]){
  if(!s.seen)continue
- let group=all.filter(a=>a.sid===s.id)
+ const group=groups.get(s.id)||[]
  if(!group.length){s.extinct??=Math.floor(w.day)+1;delete evo.tracking[s.id];continue}
  let avg=meanTraits(group);s.original??=avg
  s.peak=Math.max(s.peak,group.length)

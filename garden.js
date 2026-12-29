@@ -32,17 +32,20 @@ function micro(p){
  const {x,z}=p,g=w.garden,e=w.env
  let cache=microCache.get(w),tick=Math.floor(w.day*4)
  if(!cache||cache.tick!==tick||cache.lake!==hasLake()){
- const shade=new Float32Array(1681)
+ const shade=cache?cache.shade.fill(0):new Float32Array(1681)
+ const foliage=w.ctrl.seasons&&w.ctrl.scene!==4?annual20([.78,1,.81,.32]):1
  for(const t of w.plants){
  let r=isCanopy(t)?4:plantType(t)===6?2:0
  if(!r)continue
+ const opacity=(r===4?.78:.35)*Math.min(1,t.b/1.7)*botany(t)[0]*(plantType(t)===6||plantType(t)===1&&t.id%3===0?foliage:1)
  const u=Math.round(t.x*4+20),v=Math.round(t.z*4+20)
  for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
  const n=u+i+(v+j)*41
- shade[n]=Math.min(1,shade[n]+Math.max(0,1-(i*i+j*j)/(r*r))*(r===4?.78:.35)*Math.min(1,t.b/1.7)*botany(t)[0])
+ shade[n]=Math.min(1,shade[n]+Math.max(0,1-(i*i+j*j)/(r*r))*opacity)
  }
  }
- cache={shade,tick,lake:hasLake(),cells:[]};microCache.set(w,cache)
+ if(cache){cache.tick=tick;cache.lake=hasLake();cache.cells.length=0}
+ else{cache={shade,tick,lake:hasLake(),cells:[]};microCache.set(w,cache)}
  }
  let n=gridIndex(x,z),cell=cache.cells[n]
  if(!cell){
@@ -50,7 +53,8 @@ function micro(p){
  const lee=clamp((height(x-.65,z)-h)*2,0,1)
  let bank=0
  if(hasLake())for(const [dx,dz] of [[.45,0],[-.45,0],[0,.45],[0,-.45]])if(wet(x+dx,z+dz))bank=1
- const shadow=cache.shade[n]||0
+ // Seasonal light reaches the understory through gaps in deciduous canopies.
+ const shadow=(cache.shade[n]||0)
  cell=cache.cells[n]={face,lee,bank,shadow,h}
  }
  const {face,lee,bank,shadow,h}=cell,m=media[substrate(x,z)]

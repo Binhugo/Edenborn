@@ -345,13 +345,16 @@ function breedingWindow(a){
  return (!enabledLife(4)||!w.ctrl.seasons||lifeRules[k].seasons.includes(season()))&&(k!==2||!enabledLife(8)||w.env.waterTemp>=18)&&(k!==3||hasLake())
 }
 function partnerOf(a,group){
- return nearest(a,group,b=>b!==a&&b.e>0&&b.sid===a.sid&&!b.brood&&!(b.cooldown>0)&&stageOf(b)==='成年'&&b.strain<.55&&connected(a,b),[5.6,2.2,6][pairingStyle()]*(kind(a)===1?1.4:1))
+ return nearest(a,group,b=>b!==a&&b.e>0&&b.sid===a.sid&&!b.brood&&!(b.cooldown>0)&&stageOf(b)==='成年'&&b.strain<.55&&connected(a,b),[5.6,4.3,6][pairingStyle()]*(kind(a)===1?1.4:1))
 }
 function parentRecord(a){
  const {id,sid,k,wild,dna,v,g,depth,shine,changes,variants,depth09,offspring}=a
  return {id,sid,k,wild,dna,v,g,depth,shine,changes,variants,depth09,offspring}
 }
 // Shared, deterministic conditions. Only reproduction rolls the random chance.
+function breedingReserve203(k,style=pairingStyle()){
+ return [.87,.94,.78][style]*(k===1?.8:k===2?.85:k===0&&style===1?.93:1)
+}
 function barrier194(a,k,limit,count){
  const style=pairingStyle()
  if(stageOf(a)!=='成年')return '年龄'
@@ -363,12 +366,12 @@ function barrier194(a,k,limit,count){
  if(count>=limit)return '承载量'
  if(a.strain>.36||a.risk>.55)return '环境压力'
  if(enabledLife(2)&&a.thirst>.8)return '饮水'
- if(a.e<lifeRules[k].food*a.dna[4]*[.87,1,.78][style]*(k===1?0.8:k===2?.85:1))return '能量'
+ if(a.e<lifeRules[k].food*a.dna[4]*breedingReserve203(k,style))return '能量'
  if(k===2&&style===1&&height(a.x,a.z)<-.55)return '浅水'
  if(k===3&&style===1&&!micro(a).bank&&height(a.x,a.z)<-.4)return '湿岸'
  return ''
 }
-function closeMate194(a,b){return !!b&&dist(a,b)<=[1.12,.62,1.7][pairingStyle()]}
+function closeMate194(a,b){return !!b&&dist(a,b)<=[1.12,.9,1.7][pairingStyle()]}
 function reproduction(a,k,group,limit,counts){
  const r=lifeRules[k],style=pairingStyle()
  if(a.brood){
@@ -410,7 +413,7 @@ function chooseActivity(a,k,group,cells,counts,quota){
  const r=lifeRules[k],juvenile=stageOf(a)==='幼年',hunger=a.e/(r.food*a.dna[4])
  const clock=Math.abs(w.day%1-.5),twilight=Math.abs(clock-lightHours()/48)<.09
  const active=k===0?twilight||!w.env.sun:k===1||k===4?!w.env.sun||twilight:!!w.env.sun
- const danger=k===0&&nearest(a,group,b=>b.k&&b.e>0&&b.e<lifeRules[1].food*b.dna[4]*1.09&&connected(a,b)&&w.day>=(b.restHunt||0),(.88-.25*micro(a).shadow)*detection(a))
+ const danger=k===0&&nearest(a,group,b=>b.k&&b.e>0&&b.e<lifeRules[1].food*b.dna[4]*.93&&connected(a,b)&&w.day>=(b.restHunt||0),(1.00-.34*micro(a).shadow)*detection(a))
  let target,action='漫步',speed=.53
  if(danger){
  const away=Math.atan2(a.x-danger.x,a.z-danger.z)
@@ -425,18 +428,26 @@ function chooseActivity(a,k,group,cells,counts,quota){
  action='警戒逃跑';speed=1.96
  }else if(juvenile&&k!==2&&(target=group.find(b=>b.id===a.mother&&b.sid===a.sid&&b.e>0&&connected(a,b)))&&dist(a,target)>.36&&hunger>.23){
  action='跟随亲代';speed=1.22
- }else if(enabledLife(2)&&k!==2&&k!==3&&a.thirst>.64&&hasLake()&&hunger>.32&&(target=nearest(a,nearShore(),b=>sameSide(a,b),10))){
+ }else if(enabledLife(2)&&k!==2&&k!==3&&a.thirst>(a.action==='接近配偶'?.78:.64)&&hasLake()&&hunger>(k===0?.69:.48)&&(target=nearest(a,nearShore(),b=>sameSide(a,b),10))){
  action='前往水边';speed=.95
- if(micro(a).bank||dist(a,target)<.4){a.thirst=.04;action='饮水';speed=0}
+ if(micro(a).bank||dist(a,target)<.46){a.thirst=.04;action='饮水';speed=0}
  }else if(a.brood&&k===3&&a.brood.site&&hunger>.64&&dist(a,a.brood.site)>.18){
  target=a.brood.site;action='返回巢区';speed=.85
- }else if(!a.brood&&!a.cooldown&&stageOf(a)==='成年'&&hunger>[.87,1,.78][pairingStyle()]*(k===1?0.8:k===2?.85:1)&&breedingWindow(a)&&a.strain<.36&&
+ }else if(!a.brood&&!a.cooldown&&stageOf(a)==='成年'&&hunger>breedingReserve203(k)&&breedingWindow(a)&&a.strain<.36&&
  counts[k]<quota.breeding[k]&&(target=partnerOf(a,group))&&dist(a,target)>.54){
  action='接近配偶';speed=1.14
- }else if(hunger>.55&&(!active&&hunger>.88&&(w.day*3+a.id*.37)%1<.46||detailedNeeds()&&(a.stamina<.19||!active&&hunger>.78&&a.stamina<.96)||a.brood&&k===3&&dist(a,a.brood.site)<.21)){
+  }else if(k===1&&detailedNeeds()&&a.stamina<.88&&(w.day<(a.restHunt||0)||(!active&&hunger>.69&&a.stamina<.66))){
+ action='休息';speed=0
+ }else if(detailedNeeds()&&a.stamina<.13&&hunger>.24&&!(k===1&&a.action==='追逐猎物'&&a.stamina>.04)){
+ // A short recovery between sprints costs time, but allows a full-speed approach.
+ action='休息';speed=0
+ }else if(hunger>.55&&(!active&&hunger>.88&&(w.day*3+a.id*.37)%1<.46||detailedNeeds()&&(a.stamina<.19&&hunger>.7||!active&&hunger>.78&&a.stamina<.88)||a.brood&&k===3&&dist(a,a.brood.site)<.21)){
  action=a.brood&&k===3?'孵卵':k===2?'悬停':'休息';speed=0
  }else if((k===0||k===4)&&hunger<1.16&&(target=localForage(a,cells,k===4))){
  action=dist(a,target)<.28?(target.k?'吃树叶':'吃草'):'寻找嫩叶';speed=k===0?1.36:1.18
+ }else if(k===1&&hunger<.65&&enabledLife(128)&&w.day>=(a.restHunt||0)&&
+  (target=nearest(a,w.web.patches,b=>[9,16,17].includes(b.k)&&b.b>.35&&sameSide(a,b)&&connected(a,b),1.9))){
+ action='搜寻小型猎物';speed=.94
  }else if(k===1&&hunger<0.93&&w.day>=(a.restHunt||0)&&(target=nearest(a,group,b=>!b.k&&b.e>0&&sameSide(a,b)&&visibleTo(a,b)&&connected(a,b),6))){
  action=dist(a,target)>1.6?'潜伏':'追逐猎物';speed=action==='潜伏'?(hunger<.5?1.38:1.05):2.3
  }else if((k===2||k===3)&&hunger<1.12){
@@ -460,8 +471,12 @@ function chooseActivity(a,k,group,cells,counts,quota){
  return target
 }
 // Rebuild the local index once per simulation step. Only steering decisions query it.
+// Reuse bounded spatial buckets within each globe, never cache the membership.
+const neighbourPool203=new WeakMap()
 function neighbours196(group){
- const cells=new Map()
+ let cells=neighbourPool203.get(w)
+ if(!cells){cells=new Map();neighbourPool203.set(w,cells)}
+ for(const row of cells.values())row.length=0
  for(const b of group){
   const key=feedingCell(b)
   if(!cells.has(key))cells.set(key,[])
@@ -470,7 +485,7 @@ function neighbours196(group){
  return cells
 }
 function steer196(a,k,index,scale,cells){
- if(!a.pace||a.pace>1.4||a.action==='接近配偶')return a.dir
+ if(!a.pace||a.pace>1.4||a.action==='接近配偶'||a.action==='前往水边')return a.dir
  let x=Math.sin(a.dir),z=Math.cos(a.dir)
  const key=feedingCell(a),space=[.18,.24,.16,.25,.32][k]/scale
  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
@@ -504,6 +519,7 @@ function moveAnimals(dt){
  const groups=[w.animals,w.pond],counts=[0,0,0,0,0]
  for(const group of groups)for(const a of group){setupAnimal(a);counts[kind(a)]++}
  for(const group of groups){
+ if(!group.length)continue
  const initial=group.length,index=neighbours196(group)
  for(let i=0;i<initial;i++){
  const a=group[i]
@@ -519,8 +535,8 @@ function moveAnimals(dt){
  }
  const stage=stageOf(a)
  a.stamina=!detailedNeeds()?1:clamp(a.stamina+dt*(a.pace===0?1.5:a.pace>1.4?-1.2:-.22),0,1)
- a.thirst=water||!enabledLife(2)?0:clamp(a.thirst+dt*(.16+Math.max(0,w.env.temp-24)*.012)*(hasLake()?1:.35),0,1)
- const cost=r.loss*(k===0?.79:k===2?clamp((w.env.waterTemp+3)/20,.32,1):1)*(.5+.5*a.v*a.v)*(enabledLife(16)?(detailedNeeds()?1:.83):.59)*(stage==='幼年'?.52:stage==='老年'?1.12:1)*(a.pace===0?.66:1)*(a.thirst>.9?1.28:1)
+ a.thirst=water||!enabledLife(2)?0:clamp(a.thirst+dt*((a.pace===0?.075:.12)+Math.max(0,w.env.temp-24)*.012)*(hasLake()?1:.35),0,1)
+ const cost=r.loss*(k===0?.79:k===2?clamp((w.env.waterTemp+3)/20,.32,1):1)*(.5+.5*a.v*a.v)*(enabledLife(16)?(detailedNeeds()?1:.83):.59)*(stage==='幼年'?.52:stage==='老年'?1.12:1)*(a.pace===0?.66:detailedNeeds()&&k===1&&a.pace<=1.14?.82:1)*(a.thirst>.9?1.28:1)
  metabolism(a,dt*cost)
  if(!a.e||enabledLife(32)&&a.age+a.ageOffset>=r.old*(a.longevity196||1)*(detailedNeeds()?1:1.12)){
  if(typeof loss193==='function'&&w.closed){
@@ -541,15 +557,18 @@ function moveAnimals(dt){
  if(target&&dist(a,target)<.28){
  if((k===0||k===4)&&target.b>.12&&a.action!=='前往水边'){
  const bite=Math.min(Math.max(0,1.16*r.food*a.dna[4]-a.e),availablePlant(target),Math.max(0,target.b-(target.k?1.32:.1)),(k===0?.13:.085)*a.dna[4])
- target.b-=bite;a.e+=bite;flow(plantName(target),speciesOf(a).name,bite)
+ target.b-=bite;a.e+=bite;
+ // Succulent forage contributes water in proportion to actual intake and soil moisture.
+ if(bite>0&&enabledLife(2))a.thirst=Math.max(0,a.thirst-bite*.8*clamp(micro(target).soil/48,0,1));
+ flow(plantName(target),speciesOf(a).name,bite)
  setAction(a,target.k?'吃树叶':'吃草');a.pace=0
  }
  if(k===1&&target.k===0&&target.e>0&&a.action==='追逐猎物'){
  const cover=micro(target).shadow
- const scarcity=clamp(counts[0]/Math.max(5*quota.landArea,3.6*counts[1]),0,1)
+ const scarcity=clamp(counts[0]/Math.max(6.8*quota.landArea,4.5*counts[1]),0,1)
  const chance=clamp(scarcity*(1-.65*cover)*(.22+.78*scarcity),.01,1)
  if(!enabledLife(128)){a.restHunt=w.day+.7;setAction(a,'结束追逐')}
- else if(R()<chance){flow(speciesOf(target).name,speciesOf(a).name,target.e);const gain=Math.min(target.e*.78,Math.max(0,r.food*a.dna[4]*1.42-a.e));a.e+=gain;w.waste+=target.e-gain;w.carrion20=(w.carrion20||0)+target.e-gain;if(w.closed&&typeof loss193==='function')loss193('兔子','被狐狸捕食',4);target.e=0;counts[0]--;lifeEvent(a,'捕获兔子 #'+target.id);a.restHunt=w.day+.65+gain*0.23+.55*(1-scarcity)}
+ else if(R()<chance){flow(speciesOf(target).name,speciesOf(a).name,target.e);const gain=Math.min(target.e*.78,Math.max(0,r.food*a.dna[4]*1.42-a.e));a.e+=gain;if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.22*gain);w.waste+=target.e-gain;w.carrion20=(w.carrion20||0)+target.e-gain;if(w.closed&&typeof loss193==='function')loss193('兔子','被狐狸捕食',4);target.e=0;counts[0]--;lifeEvent(a,'捕获兔子 #'+target.id);a.restHunt=w.day+.65+gain*0.23+.55*(1-scarcity)}
  else{a.restHunt=w.day+.43+(1-scarcity)*.55;setAction(a,'追捕落空')}
  }
  }
@@ -562,22 +581,22 @@ function moveAnimals(dt){
  if(bite>0){flow('水藻',speciesOf(a).name,bite);a.e+=bite;w.algae-=bite}
  }
  if(k===1&&a.e<r.food*.65&&decide&&enabledLife(128)){
-  const prey=nearest(a,w.web.patches,b=>[9,16,17].includes(b.k)&&b.b>.15,.6)
+  const prey=nearest(a,w.web.patches,b=>[9,16,17].includes(b.k)&&b.b>.15&&sameSide(a,b)&&connected(a,b),.6)
   if(prey){
-   const meal=Math.min(availablePatch(prey.b),.045)
+   const meal=Math.min(availablePatch(prey.b),.06*prey.b/(prey.b+.4))
    prey.b-=meal;a.e+=meal*.75;w.waste+=meal*.25;flow(prey.k,speciesOf(a).name,meal)
   }
  }
  if(k===1&&a.e<r.food*.93&&w.carrion20>0){
   const bite=Math.min(w.waste,w.carrion20,dt*1.24)
-  w.waste-=bite;w.carrion20-=bite;a.e+=bite;flow('猎物残余',speciesOf(a).name,bite)
+  w.waste-=bite;w.carrion20-=bite;a.e+=bite;if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.16*bite);flow('猎物残余',speciesOf(a).name,bite)
  }
  if(decide&&a.e>r.food*.48&&a.risk>.24&&a.action!=='接近配偶'&&a.action!=='寻找嫩叶'&&a.action!=='潜伏'&&a.pace>0&&a.pace<1.4&&a.action!=='前往水边')findShelter(a)
  if(decide)a.heading196=steer196(a,k,index,scale,cells)
  const delta=a.heading196-heading,turn=Math.atan2(Math.sin(delta),Math.cos(delta))
  const maxTurn=dt*(a.pace>1.4?34:k===4?11:17)
  a.dir=heading+clamp(turn,-maxTurn,maxTurn)
- const pace=a.pace*(a.stamina<.1?.65:1)*(stage==='老年'?.78:1)*clamp(Math.cos(turn),.17,1)
+ const pace=a.pace*(a.stamina<.1?.72:1)*(stage==='老年'?.78:1)*clamp(Math.cos(turn),.17,1)
  a.speed196=pace?(a.speed196||0)+(pace-(a.speed196||0))*Math.min(1,dt*(pace>1.4?23:12)):0
  const stride=dt*a.v*a.speed196/scale
  for(let j=0;stride&&j<7;j++){

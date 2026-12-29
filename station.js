@@ -45,7 +45,7 @@ function applyExpansion(style,ratio){
  w.landCore=(w.landCore||1)*ratio
  w.edits=Array(1681).fill(0)
  for(const a of new Set([...w.animals,...w.pond,...w.plants,...w.web.patches,...w.succ.bank,...w.garden.falls])){
- a.x*=ratio;a.z*=ratio
+ a.x*=ratio;a.z*=ratio;delete a.prev20
  if(Number.isFinite(a.px)){a.px*=ratio;a.pz*=ratio}
  }
  const paint={}

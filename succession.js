@@ -52,7 +52,7 @@ function growPlants(light,dt){
  const a=micro(p),root=p.rootLoad||0
  p.risk=plantStress(plantType(p),p,a)
  const shade=isCanopy(p)?(p.b<1.2?a.shadow*.55:.05):a.shadow
- const shadeLoss=plantType(p)===5?.18:.8
+ const shadeLoss=plantType(p)===5?.18:plantType(p)===0||plantType(p)===11?.62:.8
  p.factor=water?1-gardenShade():a.fertility*clamp(a.soil/43,.1,1.15)*(1-shade*shadeLoss)*(1-root*.77)*genes[0]
  p.cover=shade
  }
@@ -61,8 +61,10 @@ function growPlants(light,dt){
  p.strain=!enabledLife(256)?0:Math.max(0,(p.strain||0)+dt*(stress>.68?stress-.68:-.28))
  // Perennial turf can resprout from living roots. Stagger cohort decline.
  if((plantType(p)===0||plantType(p)===11)&&p.age09>48&&p.b>.31&&p.factor>.3&&p.risk<.25&&sample&&season()===0)p.age09*=.68
- const ageLimit=(isCanopy(p)?135:p.k?82:plantType(p)===0?108:plantType(p)===11?72:36)*(.85+.3*((p.id*.618034)%1))
- const loss=Math.min(availablePlant(p),p.b*dt*((water?.009:turnover)+Math.max(0,crowd-.45)*.62+Math.max(0,p.age09-ageLimit)*.013))
+ // Woody cohorts age over several herb generations. Avoid simultaneous canopy collapse.
+ const cohort=(p.id*.618034)%1
+ const ageLimit=isCanopy(p)?175+165*cohort:(p.k?82:plantType(p)===0?108:plantType(p)===11?72:36)*(.85+.3*cohort)
+ const loss=Math.min(availablePlant(p),p.b*dt*((water?.009:isCanopy(p)?turnover*.68:turnover)+Math.max(0,crowd-.45)*.62+Math.max(0,p.age09-ageLimit)*.013))
  p.b-=loss;depositDetritus(loss,water)
  if(enabledLife(256)&&(p.strain>=1.6||p.b<.012)){
  if(w.closed&&typeof loss193==='function')loss193(plantName(p),p.strain>=1.6?'环境与竞争压力累积':'生物量过低',water?14:12)
@@ -197,9 +199,10 @@ function smallGenes(a){
  }
  return a.traits
 }
-function insectStages(k){
- return [0,2,10].includes(k)?['卵','幼虫','蛹','成虫']:k===9||k===11?['卵','若虫','成虫']:k===1?['若蚜','成蚜']:null
-}
+// Shared read-only stage sequences are queried by both simulation and rendering.
+const complete203=['卵','幼虫','蛹','成虫'],partial203=['卵','若虫','成虫']
+const stages203={0:complete203,1:['若蚜','成蚜'],2:complete203,9:partial203,10:complete203,11:partial203}
+function insectStages(k){return stages203[k]||null}
 function adultStage(k){return (insectStages(k)?.length||1)-1}
 function lifeStage(a){return insectStages(a.k)?.[a.stage??adultStage(a.k)]||webName(a.k)}
 function breedSmall(a,child){
@@ -235,10 +238,11 @@ function evolveSmall(a){
  s.branches.push({id,k,name,day:Math.floor(w.day)+1,why,trait:smallLabels[j],gap:Math.round(best*100),gen:a.generation,family:a.family,traits:a.traits.slice()})
  a.lineage=id;journal('新生态型 · '+name);note('演替站发现 '+name)
 }
-function advanceSmall(a,activity,meal=0){
+function advanceSmall(a,activity,meal=0,coldRest=false){
  const k=a.k,t=smallGenes(a),stage=lifeStage(a),water=aquaticTaxon(k)
  const temp=water?w.env.waterTemp:micro(a).temp
  const pace=clamp((temp-taxa[k][2]+5)/13,.05,1.3)*activity*t[3]
+ if(coldRest)return
  const dormant=stage==='卵'||stage==='蛹'
  a.clock+=.25*pace*(dormant?1:clamp(a.food,.12,1))
  evolveSmall(a)
@@ -248,23 +252,29 @@ function advanceSmall(a,activity,meal=0){
  }
  return
  }
- a.adultDays=enabledLife(512)?(a.adultDays||0)+.25:0
+ a.adultDays=enabledLife(512)?(a.adultDays||0)+.25*(insectStages(k)?clamp(pace,.35,1.2):1):0
+ if(k===2&&(!(a.prey203>0)||a.prey203<a.b*.021))return
+ if((k===0||k===10)&&w.env.sun<=0)return
  if(k>=14&&!breedSeason20(a))return
- if(k===7||k===8||a.risk>.38||a.food<.4||a.clock<(k===1?2:3.5))return
+ if(k===7||k===8||a.risk>.38||a.food<(k===2?.32:.4)||a.clock<(k===1?2:3.5))return
  const peers=w.web.patches.filter(b=>b.k===k)
  const capacity=limits().tiny[k]
  // A patch can replace adults locally even when there is no room to disperse.
  if(a.b<.6||peers.length>=capacity||w.web.patches.length>=patchCapacity()){
-  if(meal>0&&a.food>=.48&&activity>.72&&a.adultDays>2){
-   const fraction=Math.min(.55,meal/a.b*8)
+  if(meal>0&&a.food>=(k===2?.34:.48)&&activity>.72&&a.adultDays>2){
+   const fraction=Math.min(.55,meal/a.b*(k===2?13:8))
    const investment=a.b*fraction*.13
    a.b-=investment;depositDetritus(investment,water)
    a.adultDays*=1-fraction;a.clock=0
   }
   return
  }
+ // Lay eggs near prey. New aphid colonies disperse onto host shoots.
+ const nursery=k===2?nearest(a,w.web.patches,b=>b.k===1&&b.b>.1,3.8):k===1?nearest(a,w.plants,aphidHost,1.6):null
+ if((k===1||k===2)&&!nursery)return
+ const centre=nursery||a,spread=nursery?.42:1.7
  for(let i=0;i<5;i++){
- const x=a.x+(R()-.5)*1.7,z=a.z+(R()-.5)*1.7
+ const x=centre.x+(R()-.5)*spread,z=centre.z+(R()-.5)*spread
  if(!(water?wet:land)(x,z)||!sameSide(a,{x}))continue
  const mass=a.b*.32
  a.b-=mass;a.clock=0

@@ -50,7 +50,7 @@ function library(tab=0){
  }).join('')+'</div><p>本球数值为相对生物量，发育阶段分条展示。演化分支请在演化树与演替站查看。</p>'
  }
  if(tab===2)html='<h3>科研里程碑 · '+lab.badges.length+' / '+medalList.length+'</h3><div class="offerGrid">'+medalList.map(([n,d],i)=>'<section class="offer '+(lab.badges.includes(i)?'earned':'')+'"><strong>'+(lab.badges.includes(i)?'✦ ':'○ ')+n+'</strong><span>'+d+'</span></section>').join('')+'</div>'
- if(tab===3)html='<button id="album194">研究相册 · P 拍照</button><section class="box"><h3>本地研究档案</h3><p>已建设 '+globes.length+' 个球，发表 '+w.papers.length+' 篇。导出包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><p>只导入你信任的 V1.0 至 V2.0.2 档案。确认后会先备份当前进度，不覆盖手动存档。</p><button id="restoreImport">恢复导入前备份</button> <button id="manualLoad">读取手动存档</button><p id="importStatus"></p>'
+ if(tab===3)html='<button id="album194">研究相册 · P 拍照</button><section class="box"><h3>本地研究档案</h3><p>已建设 '+globes.length+' 个球，发表 '+w.papers.length+' 篇。导出包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><p>只导入你信任的 V1.0 至 V2.0.3 档案。确认后会先备份当前进度，不覆盖手动存档。</p><button id="restoreImport">恢复导入前备份</button> <button id="manualLoad">读取手动存档</button><p id="importStatus"></p>'
  wide('科研手册',career()+'<div class="gTabs">'+['入门','图鉴','成就','存档'].map((n,i)=>'<button data-book="'+i+'" class="'+(tab===i?'chosen':'')+'">'+n+'</button>').join('')+'</div>'+html,{观测数据:()=>analytics(),本球课题:()=>proposal()})
  all('[data-book]').forEach(b=>b.onclick=()=>library(+b.dataset.book))
  all('[data-guide]').forEach(b=>b.onclick=()=>runTask(b.dataset.guide))
@@ -67,7 +67,7 @@ function library(tab=0){
  }
  if(tab===3){
  $('#album194').onclick=album194
- $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.0.2-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
+ $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.0.3-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
  $('#uploadSave').onclick=()=>$('#importFile').click()
  for(const [id,key] of [['restoreImport','backup'],['manualLoad','manual']])$('#'+id).onclick=()=>{
  const raw=localStorage.getItem('habitat.10.'+key)
@@ -145,7 +145,7 @@ async function importFile(e){
  const obj=JSON.parse(await file.text())
  if(obj.format!=='biosphere-1')throw Error()
  validateStation(obj.data);previewImport(obj.data)
- }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.0.2 JSON 存档，当前进度未改变。'}
+ }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.0.3 JSON 存档，当前进度未改变。'}
 }
 function previewImport(data){
  modal('确认载入存档？','将替换当前进度。档案内有 '+data.items.length+' 个球和 '+data.papers.length+' 篇论文，当前球为 '+escapeText(data.items[data.active].name)+'。',{确认载入:()=>{

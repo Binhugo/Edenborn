@@ -77,9 +77,9 @@ function patchPose(a,t){
   const prev=a.prev20,f=prev?clamp((w.day-prev[2]+blend*.025)*4,0,1):1
   const x=prev?prev[0]+(a.x-prev[0])*f:a.x,z=prev?prev[1]+(a.z-prev[1])*f:a.z
   const bed=robotFloor(x,z),bask=k===19&&w.env.sun>.3&&bed>-.3
-  const up=k===18?(a.rest20?.48:.62+.16*Math.sin(phase)):0
-  const y=water?bask?.078:Math.max(bed+.04,k===21?bed+.05:-.12+.018*Math.sin(phase)):bed+s*(up||((k===15&&a.curl20?.1:.087)*faunaScale202[k-14]))
-  return {x,y,z,s,phase,fly:false,bed,grounded:!water&&k!==18}
+  const up=k===18&&!a.rest20?.62+.16*Math.sin(phase):0
+  const y=k===21?bed+.083*s*faunaScale202[7]:water?bask?.078:Math.max(bed+.04,-.12+.018*Math.sin(phase)):bed+s*(up||((k===15&&a.curl20?.1:.087)*faunaScale202[k-14]))
+  return {x,y,z,s,phase,fly:false,bed,grounded:!water&&!up||k===21}
  }
  const x=a.x+(fly?.21*Math.cos(phase):0),z=a.z+(fly?.21*Math.sin(phase):0)
  const bed=robotFloor(x,z),stage=lifeStage(a)
@@ -217,7 +217,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
    if(fish)for(let r=-1;r<=1;r++)part(0x244460,j*(.054-.01*Math.abs(r)),r*.024,0,.009,.012,.2)
    else{
     part(0xffb095,j*.025,.03,.2,.008,.009,.18,-.31)
-    for(let r=-1;r<=1;r++)part(coat,j*.045,-.043,r*.06,.014,.08,.014,.3*beat)
+    for(let r=-1;r<=1;r++)part(coat,j*.045,-.043,r*.06,.014,.08,.014,.3*beat,'cube',true)
    }
   }
   return
@@ -236,7 +236,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
    part(coat,j*.049,head+.076,.1,.046,k===14?.085:.054,.038)
    part(0xffba98,j*.049,head+.075,.12,.025,.037,.009)
   }
-  for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*.081,.043,.066,.05,beat*j*r*.55,'cube',k>=14&&k<=17)
+  for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*.081,.043,.066,.05,beat*j*r*.55,'cube',k>=14&&k<=18)
  }
  part(bird?0xe28923:ink,0,head-.017,.19,.035,.026,bird?.068:.024)
  if(k===14){

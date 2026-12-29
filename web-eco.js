@@ -110,13 +110,14 @@ function limits(refresh=false){
  for(const a of creatures()){
  const k=rootType(a);pop[k]++;pressure[k>=5?k-5:k]+=clamp(a.risk||0,0,1)
  }
- for(const p of w.web.patches){patches[p.k]++;microRisk[p.k]+=clamp(p.risk||0,0,1)}
+ const biomass203=taxa.map(()=>0)
+ for(const p of w.web.patches){biomass203[p.k]+=p.b;patches[p.k]++;microRisk[p.k]+=clamp(p.risk||0,0,1)}
  const r=pop[0]+pop[5],fish=pop[2],deer=pop[4]
  const gas=clamp(oxygen()/17,.1,1),do2=clamp(wetOxygen()/70,0,1)
  const larvae=w.web.patches.reduce((n,a)=>n+(a.k===7&&a.age<2?a.b:0),0)
- const algae=w.algae,bugs=webMass(5)+webMass(7),food=algae/(1+.15*(webMass(5)+webMass(6)+webMass(7)))
+ const algae=w.algae,bugs=biomass203[5]+biomass203[7],food=algae/(1+.15*(biomass203[5]+biomass203[6]+biomass203[7]))
  const space=[54*landArea,8*landArea,32*water,4*water,6*landArea]
- const meals=[herbs*0.49/(1+.12*deer+.1*webMass(9)),r/2.9*r/(r+pop[1]+pop[6]+.01)/Math.max(1,scaleWorld()),food*.48+Math.min(4,waterLitter()*.14)+bugs*2/(1+.4*webMass(11))+webMass(12),food*.12+webMass(6)*.7+bugs,leaves*.14/(1+r*.025)]
+ const meals=[herbs*0.49/(1+.12*deer+.1*biomass203[9]),r/2.9*r/(r+pop[1]+pop[6]+.01)/Math.max(1,scaleWorld()),food*.48+Math.min(4,waterLitter()*.14)+bugs*2/(1+.4*biomass203[11])+biomass203[12],food*.12+biomass203[6]*.7+bugs,leaves*.14/(1+r*.025)]
  // Net resource trend buffers recruitment before the standing crop is depleted.
  const history=w.resources20
  if(history?.length>=3)for(const k of [0,2,3,4]){
@@ -137,8 +138,8 @@ function limits(refresh=false){
  foodStress194[i]=Math.max(0,Math.floor(Math.min(n,meals[i]*.8,stock[i])*fit*(i===2?do2:gas)))
  return Math.max(0,Math.floor(Math.min(n,meals[i],stock[i])*fit*(i===2?do2:gas)))
  })
- const supply=[flowers/3,hosts*.42,webMass(1)/1.65,w.waste/2,w.waste/1.8,food/3,food/5,food/4,(webMass(9)+webMass(3)+webMass(1)+webMass(10))*.55,(plants[0]+hosts)/9,Math.min(flowers/3,1+webMass(1)),(webMass(5)+larvae)/(2.2+.25*fish),waterLitter()/(1.8+webMass(13)*.15),waterLitter()/(1.6+webMass(12)*.15)]
- supply.push(canopy*.35+plants[6]*.3,(webMass(3)+webMass(9)+webMass(10))*.85,herbs*.18,Math.min(herbs*.25,canopy+plants[6]),canopy*.28+webMass(1)+webMass(9),webMass(6)+webMass(12)+webMass(21),bugs*1.4+food*.13,food*.21+waterLitter()*.8)
+ const supply=[flowers/3,hosts*.42,biomass203[1]/1.65,w.waste/2,w.waste/1.8,food/3,food/5,food/4,(biomass203[9]+biomass203[3]+biomass203[1]+biomass203[10])*.55,(plants[0]+hosts)/9,Math.min(flowers/3,1+biomass203[1]),(biomass203[5]+larvae)/(2.2+.25*fish),waterLitter()/(1.8+biomass203[13]*.15),waterLitter()/(1.6+biomass203[12]*.15)]
+ supply.push(canopy*.35+plants[6]*.3,(biomass203[3]+biomass203[9]+biomass203[10])*.85,herbs*.18,Math.min(herbs*.25,canopy+plants[6]),canopy*.28+biomass203[1]+biomass203[9],biomass203[6]+biomass203[12]+biomass203[21],bugs*1.4+food*.13,food*.21+waterLitter()*.8)
  const smallSpace=supply.map((_,k)=>k===8?Math.min(water*6,landArea*6):aquaticTaxon(k)?10*water:landArea*(k===1?17:10))
  const limit=smallSpace.map((v,k)=>Math.min(k===1?24:18,Math.ceil(v*1.35)))
  const tiny=supply.map((v,k)=>Math.floor(Math.min(v,smallSpace[k],limit[k])*(aquaticTaxon(k)?do2:gas)*(1-microRisk[k]/Math.max(1,patches[k]))))
@@ -225,6 +226,7 @@ function webEat(a,ask){
  take('水藻',availableAlgae(),Math.min(w.algae*.19,ask*w.algae/(w.algae+refuge)),n=>w.algae-=n)
  }
  if(k===2){
+ a.prey203=0
  // Adults relocate to reachable colonies. Sparse prey and competing predators limit capture.
  let best,score=0,prey=0,rivals=0
  for(const b of w.web.patches){
@@ -235,23 +237,26 @@ function webEat(a,ask){
  if(d<=3.8)prey+=b.b
  if(value>score){score=value;best=b}
  }
- if(best&&stage==='成虫'&&(prey<a.b||a.hungry>=.5)&&dist(a,best)>.5){
+ if(best&&stage==='成虫'&&(prey<a.b*2||a.hungry>=.5)&&dist(a,best)>.5){
  const f=Math.min(1,.52/dist(a,best)),x=a.x+(best.x-a.x)*f,z=a.z+(best.z-a.z)*f
  if(land(x,z)){a.x=x;a.z=z}
  else if(prey===0&&land(best.x,best.z)){a.x=best.x;a.z=best.z}
  }
  if(prey>0){
- const amount=ask*prey/(prey+.43+.55*rivals)
+ // Encounter rate saturates. Unreachable/sparse colonies stay hard to exploit.
+ const encounter=prey*prey/(prey*prey+.86+.4*rivals)
+ const amount=ask*encounter*prey/(prey+.12+.28*rivals)
  for(const b of w.web.patches)if(b.k===1&&sameSide(a,b)&&dist(a,b)<=3.8)
- take(1,availablePatch(b.b),Math.min(.14*b.b,amount*b.b/prey),n=>b.b-=n)
+ take(1,availablePatch(b.b),Math.min(.074*b.b,amount*b.b/prey),n=>b.b-=n)
  }
  }
  // Adult ladybirds can supplement a lean meal at flowers. Larvae still need prey.
- if(k===2&&stage==='成虫'&&eaten>0&&eaten<ask*.72&&w.env.sun>.1){
+ if(k===2)a.prey203=eaten
+ if(k===2&&stage==='成虫'&&eaten<ask*.55&&w.env.sun>.1){
   for(const p of w.plants){
-   if(eaten>=ask*.72)break
+   if(eaten>=ask*.55)break
    if(flower(p)&&p.b>.32&&sameSide(a,p)&&dist(a,p)<1.6)
-    take(plantName(p),availablePlant(p),Math.min(.005,ask*.72-eaten),n=>p.b-=n)
+    take(plantName(p),availablePlant(p),Math.min(.006,ask*.55-eaten),n=>p.b-=n)
   }
  }
  if(k===8||k===10&&stage==='幼虫'){
@@ -270,7 +275,7 @@ function webEat(a,ask){
  if(eaten>=ask||!sameSide(a,p)||p.b<.14||dist(p,a)>(nectar?4:2.6))continue
  const type=plantType(p)
  if( nectar?!flower(p):k===1?!aphidHost(p):![0,4,10,11,12].includes(type))continue
- take(plantName(p),Math.min(availablePlant(p),Math.max(0,p.b-.13)),nectar?.006:.027,n=>{
+ take(plantName(p),Math.min(availablePlant(p),Math.max(0,p.b-.13)),nectar?.011:k===1?Math.min(.036,p.b*.063):.027,n=>{
  p.b-=n
  if(nectar&&stage==='成虫'){p.pollinated=w.day+2;flow(k,plantName(p),1,'传粉')}
  })
@@ -307,41 +312,45 @@ function webTick(){
  if(a.b<.025)continue
  const k=a.k,water=aquaticTaxon(k)
  if((water?!wet(a.x,a.z):!land(a.x,a.z))){
- const p=webSpot(k,a);if(p){a.x=p.x;a.z=p.z}
+ const p=webSpot(k,a);if(p){delete a.prev20;a.x=p.x;a.z=p.z}
  }
  const traits=smallGenes(a),stage=lifeStage(a)
  if(k>=14)move20(a)
- const resting=stage==='卵'||stage==='蛹'
+ const resting=stage==='卵'||stage==='蛹'||(stage==='成虫'&&(k===0||k===10)&&w.env.sun<=0)
  const [why,exposure]=webSite(k,a)
  const winter=why==='温度'&&(water?w.env.waterTemp:micro(a).temp)<taxa[k][2]
  const shelter=winter?(water?clamp(w.env.lake/140,0,1):clamp(micro(a).shadow+(w.waste/(w.waste+16))*.6,0,1)):0
- const metabolic=winter&&k!==18?clamp(1-exposure*1.4,.22,1):1
+ const insect203=insectStages(k)&&!water
+ const coldRest=insect203&&winter&&shelter>.15&&stage!=='幼虫'
+ const metabolic=coldRest?.19:winter&&k!==18?clamp(1-exposure*1.4,.22,1):1
  // Short dry spells are less damaging than prolonged desiccation to sheltered colonies.
  const protectedSite=why==='空气湿度'&&[0,1,2,9,10,14,17,18].includes(k)
  const cover201=protectedSite?clamp(micro(a).shadow+(k===1&&aphidHostNear201(a)?.48:.12),0,.8):0
  const risk=exposure*(1-.55*shelter)*(1-cover201)
+ const refuge=k>=14&&k<=18&&winter?micro(a).shadow:0
+ const burden=insect203?risk*(coldRest?.24:.67):risk*(1-.45*refuge)
  
  a.risk=risk
  const activity=clamp(1-risk*.65,.04,1)
- if(k<14&&!resting&&a.hungry>=.5&&k!==2&&k!==3&&k!==4&&!water){
+ if(k<14&&!coldRest&&!resting&&a.hungry>=.5&&k!==2&&k!==3&&k!==4&&!water){
  const prey=k===8||k===10&&stage==='幼虫'
  const target=nearest(a,prey?net.patches:w.plants,b=>sameSide(a,b)&&b.b>.14&&(prey?(k===8?[1,3,9,10]:[1]).includes(b.k):k===1?aphidHost(b):k===9?[0,4,10,11,12].includes(plantType(b)):flower(b)),9)
  if(target){const f=Math.min(1,.35/Math.max(.01,dist(a,target))),x=a.x+(target.x-a.x)*f,z=a.z+(target.z-a.z)*f
  if(land(x,z)){a.x=x;a.z=z}}
  }
  const req=a.b*dt*metabolic*[.55,.44,.32,.52,.5,.56,.29,.44,.31,.34,.33,.32,.45,.5,.26,.28,.34,.32,.29,.19,.35,.32][k]*(a.rest20?.4:1)
- const meal=resting?0:webEat(a,req*activity*traits[2])
- a.food=resting?1:clamp(meal/Math.max(.0001,req*activity),0,1)
- if(!(k===0&&w.env.sun<=0))a.hungry=clamp((a.hungry||0)+dt*(a.food<.25?1:-1),0,5)
+ const meal=resting||coldRest?0:webEat(a,req*activity*traits[2])
+ a.food=resting||coldRest?1:clamp(meal/Math.max(.0001,req*activity),0,1)
+ if(!coldRest&&!resting)a.hungry=clamp((a.hungry||0)+dt*(a.food<.25?1:-1),0,5)
  a.reason=risk>.42?why:resting?stage:k===0&&w.env.sun<=0?'夜间休息':(a.hungry||0)>=1?'食物不足':'适宜'
- const ageCost=Math.max(0,(a.adultDays||0)-(k>=14?adult20[k-14]:k===2?16:insectStages(k)?8:16))*.045
+ const ageCost=Math.max(0,(a.adultDays||0)-(k>=14?adult20[k-14]:k===2?22:insectStages(k)?10:16))*.045
  const cap=Math.max(1.6,.8*limits().tiny[k])
  // During cold spells sheltered cohorts consume reserves instead of foraging at summer rates.
  const crowd=Math.max(0,webMass(k)/cap-.65)
- const rate=(resting||a.rest20?.021:.064)*traits[3]+.045*(a.hungry||0)
- const cost=Math.min(availablePatch(a.b),a.b*dt*(rate*metabolic+ageCost+risk*(why==='温度'?.31:.4)+crowd*.34))
+ const rate=(resting||a.rest20?.021:k===2?.081:.064)*traits[3]+.045*(a.hungry||0)
+ const cost=Math.min(availablePatch(a.b),a.b*dt*(rate*metabolic+ageCost*(coldRest?.19:1)+burden*(why==='温度'?.31:.4)+crowd*.34))
  a.b-=cost;depositDetritus(cost-respire(cost*.77,water),water)
- advanceSmall(a,activity,meal)
+ advanceSmall(a,activity,meal,coldRest)
  a.age+=dt*activity*clamp(a.food,.12,1)
  if(k===7&&a.age>=5&&a.b>.22&&a.risk<.45){
  const shore=webSpot(8,a)
@@ -416,7 +425,7 @@ function move20(a){
  a.rest20=(k===1&&(day||w.env.temp<7))||([0,4,5,6].includes(k)&&!day)||(k===2&&day&&w.env.temp>28)
  if(a.rest20)return
  let target=prey20[k].length&&nearest(a,w.web.patches,p=>prey20[k].includes(p.k)&&p.b>.09&&(!wetland||zone(a,true)===zone(p,true)),2.6)
- if(!target&&leaves20[k].length)target=nearest(a,w.plants,p=>p.b>.28&&leaves20[k].includes(plantType(p)),3)
+ if(!target&&leaves20[k].length)target=nearest(a,w.plants,p=>p.b>(p.k?1.33:.28)&&leaves20[k].includes(plantType(p)),3)
  if(k===6&&!target)target=nearest(a,w.web.patches,p=>p!==a&&p.k===20&&dist(a,p)>.26,1.7)
  if(k===5&&day&&!target)target=nearest(a,nearShore(),p=>zone(a,true)===zone(p,true),2)
  if(k===7&&!target)target=nearest(a,w.plants,isAquatic,1)
@@ -428,6 +437,7 @@ function move20(a){
  for(let i=0;i<4;i++,angle+=1.53){
   const x=a.x+stride*Math.sin(angle),z=a.z+stride*Math.cos(angle)
   if(!(wetland?wet:land)(x,z)||!sameSide(a,{x}))continue
+  if(k!==4&&!(wetland?wet:land)((a.x+x)*.5,(a.z+z)*.5))continue
   a.prev20=[a.x,a.z,w.day];a.dir20=angle;a.x=x;a.z=z;break
  }
 }

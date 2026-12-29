@@ -467,7 +467,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false){
  const gait=(a.pace??.6)>0&&!resting&&!feeding?Math.min(1,a.pace??.6):0
  const cycle=t*(k===0?8:6)+id,stepAngle=.49*gait*Math.sin(cycle)
  let jump=a.wild?0:k===1?.018*Math.sin(cycle*2)*gait:Math.max(0,Math.sin(cycle))*.075*gait
- function part(c,u,v,h,l,m,n,rx=0,rz=0,type='cube'){
+ function part(c,u,v,h,l,m,n,rx=0,rz=0,type='cube',paw=false){
  if(resting)v*=.62+.014*Math.sin(t*2+id)
  if(feeding){
  const slope=.86+.09*Math.sin(t*4+id)
@@ -479,7 +479,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false){
  rx+=slope
  }
  }
- d(type,c,x+s*(u*cr+h*sr),y+s*(v+jump),z+s*(h*cr-u*sr),l*s,m*s,n*s,rx,r,rz)
+ d(type,c,x+s*(u*cr+h*sr),y+s*(v+jump),z+s*(h*cr-u*sr),l*s,m*s,n*s,rx,r,rz,paw&&jump<=0)
  }
  let coat=pigment(a),length=a.dna[7],pattern=a.dna[8]
  if(a.shine)part(0x7ceeff,0,a.wild&&k===0?.26:.86,0,.05,.085,.05,0,0,'gem')
@@ -511,7 +511,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false){
  part(0x75432a,j*.153,.895,.238,.105,.029,.032)}
  part(0xedb379,j*.143,.75,.266,.14*length,.07,.055,0,j*.4)
  for(let q of [-1,1]){
- part(0x713b26,j*.099,.132,q*.18,.055,.3,.063,stepAngle*j*q)
+ part(0x713b26,j*.099,.132,q*.18,.055,.3,.063,stepAngle*j*q,0,'cube',true)
  part(0xffefce,j*.147,.386,q*.1,.02,.049*pattern,.052*pattern)
  }
  }
@@ -528,7 +528,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false){
  part(0x252631,j*.074,.29,.257,.036,.05,.022)
  part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2,-j*.14)
  if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2,-j*.14)
- for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,resting?.055:.1,.092,stepAngle*j*h)
+ for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,resting?.055:.1,.092,stepAngle*j*h,0,'cube',true)
  }
  if(k){part(c,0,.21,-.34,.15,.15,.35,.44);part(0xffedd3,0,.289,-.5,.15,.15,.11,.44)}
  else part(0xffffff,0,.18,-.17,.081,.081,.08,0,0,far?'cube':'rock')

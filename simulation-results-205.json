@@ -1,0 +1,2929 @@
+{
+  "description": "Edenborn 2.0.4 vs 2.0.5. Matched start seeds per scenario, 40 ticks/day, closed with support power set to 0. Simulation continued in the closed state after the initial experiment met its goal. No restocking.",
+  "units": "Counts are runs except for births, deaths, winter observations, means and errors. Same-lineage pair = two connected adults, not a pregnancy. Late = last 120 days. Paired = neither, new only, old only, both versions have rabbits and foxes on the final day.",
+  "limitations": "Exploratory game scenarios. Reused seeds across habitats are not independent measurements. Only the 720-day panel uses seeds outside the development set. This is not a prediction of real-world persistence.",
+  "versions": [
+    "2.0.4",
+    "2.0.5"
+  ],
+  "panels": [
+    {
+      "days": 480,
+      "seedStart": 50,
+      "perVersion": 280,
+      "largestLedgerError": 1.6410126590926666e-8,
+      "expandedCases": [
+        "range",
+        "rim",
+        "large",
+        "sparse",
+        "max",
+        "big",
+        "bridge",
+        "thicket",
+        "refuge",
+        "shore",
+        "islands"
+      ],
+      "expanded": {
+        "n": 152,
+        "paired": [
+          40,
+          109,
+          0,
+          3
+        ],
+        "before": {
+          "coexist": {
+            "24": 152,
+            "72": 144,
+            "120": 98,
+            "240": 27,
+            "360": 5,
+            "480": 3
+          },
+          "rabbitsEnd": 74,
+          "foxesEnd": 3,
+          "sameLineageAdultsEnd": 3,
+          "lateBirth": 4,
+          "coexistWithLateBirth": 3,
+          "coexistWithPairAndLateBirth": 3,
+          "meanLast120PairDays": 2.493,
+          "meanHighestFoxGeneration": 2.816,
+          "births": [
+            11496,
+            365
+          ],
+          "foxLoss": {
+            "age": 445,
+            "hunger": 214,
+            "stress": 0
+          },
+          "bothInsectsEnd": 0,
+          "wintersWithBothAtStart": 0,
+          "wintersWithBothAtBothChecks": 0,
+          "largestLedgerError": 5.7583520174375735e-9
+        },
+        "after": {
+          "coexist": {
+            "24": 152,
+            "72": 152,
+            "120": 143,
+            "240": 131,
+            "360": 118,
+            "480": 112
+          },
+          "rabbitsEnd": 149,
+          "foxesEnd": 112,
+          "sameLineageAdultsEnd": 111,
+          "lateBirth": 112,
+          "coexistWithLateBirth": 112,
+          "coexistWithPairAndLateBirth": 111,
+          "meanLast120PairDays": 89.026,
+          "meanHighestFoxGeneration": 8.829,
+          "births": [
+            35417,
+            1787
+          ],
+          "foxLoss": {
+            "age": 1548,
+            "hunger": 82,
+            "stress": 0
+          },
+          "bothInsectsEnd": 0,
+          "wintersWithBothAtStart": 0,
+          "wintersWithBothAtBothChecks": 0,
+          "largestLedgerError": 3.339778231747914e-9
+        }
+      },
+      "scenarios": {
+        "range": {
+          "n": 20,
+          "paired": [
+            4,
+            16,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 18,
+              "240": 1,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.4,
+            "births": [
+              1387,
+              35
+            ],
+            "foxLoss": {
+              "age": 50,
+              "hunger": 25,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.2912551028421149e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 20,
+              "240": 17,
+              "360": 16,
+              "480": 16
+            },
+            "rabbitsEnd": 20,
+            "foxesEnd": 16,
+            "sameLineageAdultsEnd": 16,
+            "lateBirth": 16,
+            "coexistWithLateBirth": 16,
+            "coexistWithPairAndLateBirth": 16,
+            "meanLast120PairDays": 95.95,
+            "meanHighestFoxGeneration": 9.1,
+            "births": [
+              4502,
+              217
+            ],
+            "foxLoss": {
+              "age": 190,
+              "hunger": 9,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 5.77642822463531e-10
+          }
+        },
+        "rim": {
+          "n": 20,
+          "paired": [
+            1,
+            19,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 17,
+              "240": 4,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.8,
+            "births": [
+              1686,
+              50
+            ],
+            "foxLoss": {
+              "age": 67,
+              "hunger": 23,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.1350493878126144e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 20,
+              "240": 20,
+              "360": 20,
+              "480": 19
+            },
+            "rabbitsEnd": 20,
+            "foxesEnd": 19,
+            "sameLineageAdultsEnd": 19,
+            "lateBirth": 19,
+            "coexistWithLateBirth": 19,
+            "coexistWithPairAndLateBirth": 19,
+            "meanLast120PairDays": 113.9,
+            "meanHighestFoxGeneration": 9.6,
+            "births": [
+              4001,
+              259
+            ],
+            "foxLoss": {
+              "age": 210,
+              "hunger": 8,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 7.080416253302246e-10
+          }
+        },
+        "large": {
+          "n": 20,
+          "paired": [
+            7,
+            12,
+            0,
+            1
+          ],
+          "before": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 18,
+              "240": 7,
+              "360": 1,
+              "480": 1
+            },
+            "rabbitsEnd": 16,
+            "foxesEnd": 1,
+            "sameLineageAdultsEnd": 1,
+            "lateBirth": 1,
+            "coexistWithLateBirth": 1,
+            "coexistWithPairAndLateBirth": 1,
+            "meanLast120PairDays": 6,
+            "meanHighestFoxGeneration": 3.35,
+            "births": [
+              1940,
+              67
+            ],
+            "foxLoss": {
+              "age": 88,
+              "hunger": 15,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.5001903597731143e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 20,
+              "240": 20,
+              "360": 14,
+              "480": 13
+            },
+            "rabbitsEnd": 19,
+            "foxesEnd": 13,
+            "sameLineageAdultsEnd": 12,
+            "lateBirth": 13,
+            "coexistWithLateBirth": 13,
+            "coexistWithPairAndLateBirth": 12,
+            "meanLast120PairDays": 80.7,
+            "meanHighestFoxGeneration": 8.15,
+            "births": [
+              3180,
+              185
+            ],
+            "foxLoss": {
+              "age": 167,
+              "hunger": 18,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.1921096049482003e-9
+          }
+        },
+        "sparse": {
+          "n": 12,
+          "paired": [
+            11,
+            1,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 5,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1.917,
+            "births": [
+              83,
+              11
+            ],
+            "foxLoss": {
+              "age": 3,
+              "hunger": 32,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 7.266862667165697e-10
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 11,
+              "240": 6,
+              "360": 2,
+              "480": 1
+            },
+            "rabbitsEnd": 10,
+            "foxesEnd": 1,
+            "sameLineageAdultsEnd": 1,
+            "lateBirth": 1,
+            "coexistWithLateBirth": 1,
+            "coexistWithPairAndLateBirth": 1,
+            "meanLast120PairDays": 9.917,
+            "meanHighestFoxGeneration": 4,
+            "births": [
+              1624,
+              51
+            ],
+            "foxLoss": {
+              "age": 60,
+              "hunger": 11,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 8.024585440580267e-10
+          }
+        },
+        "max": {
+          "n": 12,
+          "paired": [
+            0,
+            11,
+            0,
+            1
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 10,
+              "240": 7,
+              "360": 2,
+              "480": 1
+            },
+            "rabbitsEnd": 10,
+            "foxesEnd": 1,
+            "sameLineageAdultsEnd": 1,
+            "lateBirth": 2,
+            "coexistWithLateBirth": 1,
+            "coexistWithPairAndLateBirth": 1,
+            "meanLast120PairDays": 11.583,
+            "meanHighestFoxGeneration": 4.167,
+            "births": [
+              1828,
+              48
+            ],
+            "foxLoss": {
+              "age": 55,
+              "hunger": 14,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.7121026252862066e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 12,
+              "360": 12,
+              "480": 12
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 12,
+            "sameLineageAdultsEnd": 12,
+            "lateBirth": 12,
+            "coexistWithLateBirth": 12,
+            "coexistWithPairAndLateBirth": 12,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 12.083,
+            "births": [
+              5022,
+              208
+            ],
+            "foxLoss": {
+              "age": 177,
+              "hunger": 1,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.339778231747914e-9
+          }
+        },
+        "big": {
+          "n": 12,
+          "paired": [
+            4,
+            8,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 11,
+              "120": 8,
+              "240": 1,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 4,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.417,
+            "births": [
+              781,
+              27
+            ],
+            "foxLoss": {
+              "age": 27,
+              "hunger": 24,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 5.7583520174375735e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 11,
+              "360": 10,
+              "480": 8
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 83.833,
+            "meanHighestFoxGeneration": 9.75,
+            "births": [
+              3580,
+              160
+            ],
+            "foxLoss": {
+              "age": 136,
+              "hunger": 9,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.0644392861868255e-9
+          }
+        },
+        "bridge": {
+          "n": 12,
+          "paired": [
+            2,
+            9,
+            0,
+            1
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 11,
+              "240": 4,
+              "360": 1,
+              "480": 1
+            },
+            "rabbitsEnd": 11,
+            "foxesEnd": 1,
+            "sameLineageAdultsEnd": 1,
+            "lateBirth": 1,
+            "coexistWithLateBirth": 1,
+            "coexistWithPairAndLateBirth": 1,
+            "meanLast120PairDays": 10,
+            "meanHighestFoxGeneration": 4.583,
+            "births": [
+              1710,
+              54
+            ],
+            "foxLoss": {
+              "age": 48,
+              "hunger": 27,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.3731096260016784e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 11,
+              "360": 10,
+              "480": 10
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 10,
+            "sameLineageAdultsEnd": 10,
+            "lateBirth": 10,
+            "coexistWithLateBirth": 10,
+            "coexistWithPairAndLateBirth": 10,
+            "meanLast120PairDays": 100,
+            "meanHighestFoxGeneration": 10.417,
+            "births": [
+              3415,
+              191
+            ],
+            "foxLoss": {
+              "age": 159,
+              "hunger": 12,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.272837835131213e-9
+          }
+        },
+        "thicket": {
+          "n": 12,
+          "paired": [
+            1,
+            11,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 1,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1.917,
+            "births": [
+              145,
+              13
+            ],
+            "foxLoss": {
+              "age": 20,
+              "hunger": 17,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.993147063534707e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 11,
+              "360": 11,
+              "480": 11
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 11,
+            "sameLineageAdultsEnd": 11,
+            "lateBirth": 11,
+            "coexistWithLateBirth": 11,
+            "coexistWithPairAndLateBirth": 11,
+            "meanLast120PairDays": 110,
+            "meanHighestFoxGeneration": 10.25,
+            "births": [
+              3166,
+              178
+            ],
+            "foxLoss": {
+              "age": 148,
+              "hunger": 4,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 8.508322935085744e-10
+          }
+        },
+        "refuge": {
+          "n": 12,
+          "paired": [
+            2,
+            10,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 3,
+              "240": 1,
+              "360": 1,
+              "480": 0
+            },
+            "rabbitsEnd": 2,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 3,
+            "births": [
+              411,
+              30
+            ],
+            "foxLoss": {
+              "age": 30,
+              "hunger": 24,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.3335360310738906e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 11,
+              "360": 11,
+              "480": 10
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 10,
+            "sameLineageAdultsEnd": 10,
+            "lateBirth": 10,
+            "coexistWithLateBirth": 10,
+            "coexistWithPairAndLateBirth": 10,
+            "meanLast120PairDays": 99.667,
+            "meanHighestFoxGeneration": 10,
+            "births": [
+              3184,
+              185
+            ],
+            "foxLoss": {
+              "age": 156,
+              "hunger": 7,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 6.328946255962364e-10
+          }
+        },
+        "shore": {
+          "n": 12,
+          "paired": [
+            0,
+            12,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 2,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 7,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.75,
+            "births": [
+              977,
+              30
+            ],
+            "foxLoss": {
+              "age": 41,
+              "hunger": 13,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.1452812032075599e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 12,
+              "360": 12,
+              "480": 12
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 12,
+            "sameLineageAdultsEnd": 12,
+            "lateBirth": 12,
+            "coexistWithLateBirth": 12,
+            "coexistWithPairAndLateBirth": 12,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 9.917,
+            "births": [
+              2324,
+              153
+            ],
+            "foxLoss": {
+              "age": 130,
+              "hunger": 2,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.70391717297025e-10
+          }
+        },
+        "islands": {
+          "n": 8,
+          "paired": [
+            8,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 4,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              548,
+              0
+            ],
+            "foxLoss": {
+              "age": 16,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.3499175111064687e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              1419,
+              0
+            ],
+            "foxLoss": {
+              "age": 15,
+              "hunger": 1,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 6.928075890755281e-10
+          }
+        },
+        "hard": {
+          "n": 20,
+          "paired": [
+            13,
+            2,
+            4,
+            1
+          ],
+          "before": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 20,
+              "240": 15,
+              "360": 5,
+              "480": 5
+            },
+            "rabbitsEnd": 15,
+            "foxesEnd": 5,
+            "sameLineageAdultsEnd": 5,
+            "lateBirth": 5,
+            "coexistWithLateBirth": 5,
+            "coexistWithPairAndLateBirth": 5,
+            "meanLast120PairDays": 30,
+            "meanHighestFoxGeneration": 6.65,
+            "births": [
+              2693,
+              142
+            ],
+            "foxLoss": {
+              "age": 142,
+              "hunger": 20,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.280029189540073e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 19,
+              "240": 6,
+              "360": 4,
+              "480": 3
+            },
+            "rabbitsEnd": 18,
+            "foxesEnd": 3,
+            "sameLineageAdultsEnd": 3,
+            "lateBirth": 3,
+            "coexistWithLateBirth": 3,
+            "coexistWithPairAndLateBirth": 3,
+            "meanLast120PairDays": 20.35,
+            "meanHighestFoxGeneration": 4.65,
+            "births": [
+              2728,
+              78
+            ],
+            "foxLoss": {
+              "age": 96,
+              "hunger": 11,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.142354429059196e-9
+          }
+        },
+        "grass": {
+          "n": 20,
+          "paired": [
+            7,
+            9,
+            0,
+            4
+          ],
+          "before": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 20,
+              "240": 13,
+              "360": 4,
+              "480": 4
+            },
+            "rabbitsEnd": 19,
+            "foxesEnd": 4,
+            "sameLineageAdultsEnd": 3,
+            "lateBirth": 3,
+            "coexistWithLateBirth": 3,
+            "coexistWithPairAndLateBirth": 3,
+            "meanLast120PairDays": 20.15,
+            "meanHighestFoxGeneration": 4.65,
+            "births": [
+              2493,
+              98
+            ],
+            "foxLoss": {
+              "age": 119,
+              "hunger": 6,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.0114945325767621e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 20,
+              "72": 20,
+              "120": 20,
+              "240": 15,
+              "360": 14,
+              "480": 13
+            },
+            "rabbitsEnd": 18,
+            "foxesEnd": 13,
+            "sameLineageAdultsEnd": 13,
+            "lateBirth": 13,
+            "coexistWithLateBirth": 13,
+            "coexistWithPairAndLateBirth": 13,
+            "meanLast120PairDays": 77.75,
+            "meanHighestFoxGeneration": 7.55,
+            "births": [
+              2779,
+              170
+            ],
+            "foxLoss": {
+              "age": 155,
+              "hunger": 12,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.32834609557176e-9
+          }
+        },
+        "wild": {
+          "n": 16,
+          "paired": [
+            1,
+            7,
+            2,
+            6
+          ],
+          "before": {
+            "coexist": {
+              "24": 16,
+              "72": 16,
+              "120": 16,
+              "240": 15,
+              "360": 12,
+              "480": 8
+            },
+            "rabbitsEnd": 15,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 7,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 7,
+            "meanLast120PairDays": 56.875,
+            "meanHighestFoxGeneration": 8.563,
+            "births": [
+              3004,
+              157
+            ],
+            "foxLoss": {
+              "age": 158,
+              "hunger": 2,
+              "stress": 0
+            },
+            "bothInsectsEnd": 7,
+            "wintersWithBothAtStart": 210,
+            "wintersWithBothAtBothChecks": 207,
+            "largestLedgerError": 1.2148120731581002e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 16,
+              "72": 16,
+              "120": 16,
+              "240": 15,
+              "360": 14,
+              "480": 13
+            },
+            "rabbitsEnd": 14,
+            "foxesEnd": 13,
+            "sameLineageAdultsEnd": 13,
+            "lateBirth": 14,
+            "coexistWithLateBirth": 13,
+            "coexistWithPairAndLateBirth": 13,
+            "meanLast120PairDays": 101.875,
+            "meanHighestFoxGeneration": 9.813,
+            "births": [
+              2928,
+              177
+            ],
+            "foxLoss": {
+              "age": 159,
+              "hunger": 7,
+              "stress": 0
+            },
+            "bothInsectsEnd": 12,
+            "wintersWithBothAtStart": 269,
+            "wintersWithBothAtBothChecks": 268,
+            "largestLedgerError": 1.522005277365679e-8
+          }
+        },
+        "flowers": {
+          "n": 16,
+          "paired": [
+            0,
+            10,
+            0,
+            6
+          ],
+          "before": {
+            "coexist": {
+              "24": 16,
+              "72": 16,
+              "120": 15,
+              "240": 12,
+              "360": 7,
+              "480": 6
+            },
+            "rabbitsEnd": 14,
+            "foxesEnd": 6,
+            "sameLineageAdultsEnd": 5,
+            "lateBirth": 6,
+            "coexistWithLateBirth": 6,
+            "coexistWithPairAndLateBirth": 5,
+            "meanLast120PairDays": 41.188,
+            "meanHighestFoxGeneration": 6.375,
+            "births": [
+              2489,
+              112
+            ],
+            "foxLoss": {
+              "age": 120,
+              "hunger": 3,
+              "stress": 0
+            },
+            "bothInsectsEnd": 6,
+            "wintersWithBothAtStart": 180,
+            "wintersWithBothAtBothChecks": 178,
+            "largestLedgerError": 1.5536443243036047e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 16,
+              "72": 16,
+              "120": 16,
+              "240": 16,
+              "360": 16,
+              "480": 16
+            },
+            "rabbitsEnd": 16,
+            "foxesEnd": 16,
+            "sameLineageAdultsEnd": 16,
+            "lateBirth": 16,
+            "coexistWithLateBirth": 16,
+            "coexistWithPairAndLateBirth": 16,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 9.563,
+            "births": [
+              2727,
+              184
+            ],
+            "foxLoss": {
+              "age": 159,
+              "hunger": 2,
+              "stress": 0
+            },
+            "bothInsectsEnd": 5,
+            "wintersWithBothAtStart": 166,
+            "wintersWithBothAtBothChecks": 163,
+            "largestLedgerError": 3.2636080504744314e-9
+          }
+        },
+        "garden": {
+          "n": 12,
+          "paired": [
+            0,
+            3,
+            0,
+            9
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 11,
+              "240": 10,
+              "360": 9,
+              "480": 9
+            },
+            "rabbitsEnd": 11,
+            "foxesEnd": 9,
+            "sameLineageAdultsEnd": 6,
+            "lateBirth": 6,
+            "coexistWithLateBirth": 6,
+            "coexistWithPairAndLateBirth": 6,
+            "meanLast120PairDays": 73.083,
+            "meanHighestFoxGeneration": 9.083,
+            "births": [
+              1730,
+              118
+            ],
+            "foxLoss": {
+              "age": 115,
+              "hunger": 2,
+              "stress": 0
+            },
+            "bothInsectsEnd": 1,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.6410126590926666e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 12,
+              "360": 12,
+              "480": 12
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 12,
+            "sameLineageAdultsEnd": 12,
+            "lateBirth": 12,
+            "coexistWithLateBirth": 12,
+            "coexistWithPairAndLateBirth": 12,
+            "meanLast120PairDays": 119.75,
+            "meanHighestFoxGeneration": 9.75,
+            "births": [
+              1933,
+              139
+            ],
+            "foxLoss": {
+              "age": 118,
+              "hunger": 2,
+              "stress": 0
+            },
+            "bothInsectsEnd": 1,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 5.958554538665339e-9
+          }
+        },
+        "forest": {
+          "n": 12,
+          "paired": [
+            5,
+            5,
+            0,
+            2
+          ],
+          "before": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 7,
+              "360": 3,
+              "480": 2
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 2,
+            "sameLineageAdultsEnd": 2,
+            "lateBirth": 2,
+            "coexistWithLateBirth": 2,
+            "coexistWithPairAndLateBirth": 2,
+            "meanLast120PairDays": 23.417,
+            "meanHighestFoxGeneration": 4.75,
+            "births": [
+              1567,
+              61
+            ],
+            "foxLoss": {
+              "age": 74,
+              "hunger": 3,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.1807409211760387e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 12,
+              "72": 12,
+              "120": 12,
+              "240": 9,
+              "360": 7,
+              "480": 7
+            },
+            "rabbitsEnd": 12,
+            "foxesEnd": 7,
+            "sameLineageAdultsEnd": 7,
+            "lateBirth": 7,
+            "coexistWithLateBirth": 7,
+            "coexistWithPairAndLateBirth": 7,
+            "meanLast120PairDays": 69.75,
+            "meanHighestFoxGeneration": 7.167,
+            "births": [
+              1763,
+              93
+            ],
+            "foxLoss": {
+              "age": 82,
+              "hunger": 11,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.407773536106106e-9
+          }
+        },
+        "wet": {
+          "n": 8,
+          "paired": [
+            0,
+            5,
+            0,
+            3
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 7,
+              "360": 3,
+              "480": 3
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 3,
+            "sameLineageAdultsEnd": 2,
+            "lateBirth": 3,
+            "coexistWithLateBirth": 3,
+            "coexistWithPairAndLateBirth": 2,
+            "meanLast120PairDays": 37.375,
+            "meanHighestFoxGeneration": 6.125,
+            "births": [
+              1192,
+              56
+            ],
+            "foxLoss": {
+              "age": 63,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.663796294655185e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 8,
+              "480": 8
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 9.5,
+            "births": [
+              1362,
+              93
+            ],
+            "foxLoss": {
+              "age": 77,
+              "hunger": 3,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.2796484699938446e-9
+          }
+        },
+        "barrier": {
+          "n": 8,
+          "paired": [
+            8,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 4,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 3,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              418,
+              0
+            ],
+            "foxLoss": {
+              "age": 16,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.0810708772623911e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 5,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              982,
+              0
+            ],
+            "foxLoss": {
+              "age": 15,
+              "hunger": 1,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.549189386831131e-9
+          }
+        },
+        "starve": {
+          "n": 6,
+          "paired": [
+            6,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 0,
+              "72": 0,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              0,
+              0
+            ],
+            "foxLoss": {
+              "age": 0,
+              "hunger": 12,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 8.429424269706942e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 0,
+              "72": 0,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              0,
+              0
+            ],
+            "foxLoss": {
+              "age": 0,
+              "hunger": 12,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 8.578354027122259e-9
+          }
+        },
+        "single": {
+          "n": 6,
+          "paired": [
+            6,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 6,
+              "72": 6,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              78,
+              0
+            ],
+            "foxLoss": {
+              "age": 6,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.384166332893074e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 6,
+              "72": 6,
+              "120": 1,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 3,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              339,
+              0
+            ],
+            "foxLoss": {
+              "age": 6,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.388031685375609e-9
+          }
+        },
+        "plant": {
+          "n": 4,
+          "paired": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 0,
+              "72": 0,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              0,
+              0
+            ],
+            "foxLoss": {
+              "age": 0,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 7.0001533458707854e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 0,
+              "72": 0,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              0,
+              0
+            ],
+            "foxLoss": {
+              "age": 0,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 7.0001533458707854e-9
+          }
+        }
+      }
+    },
+    {
+      "days": 720,
+      "seedStart": 800,
+      "perVersion": 116,
+      "largestLedgerError": 1.9825506569759455e-8,
+      "expandedCases": [
+        "large",
+        "range",
+        "rim",
+        "sparse",
+        "big",
+        "max",
+        "thicket",
+        "bridge",
+        "refuge",
+        "shore",
+        "islands"
+      ],
+      "expanded": {
+        "n": 88,
+        "paired": [
+          21,
+          62,
+          0,
+          5
+        ],
+        "before": {
+          "coexist": {
+            "24": 88,
+            "72": 84,
+            "120": 57,
+            "240": 19,
+            "360": 6,
+            "480": 5,
+            "720": 5
+          },
+          "rabbitsEnd": 41,
+          "foxesEnd": 5,
+          "sameLineageAdultsEnd": 5,
+          "lateBirth": 5,
+          "coexistWithLateBirth": 5,
+          "coexistWithPairAndLateBirth": 5,
+          "meanLast120PairDays": 6.727,
+          "meanHighestFoxGeneration": 3.398,
+          "births": [
+            10444,
+            274
+          ],
+          "foxLoss": {
+            "age": 317,
+            "hunger": 116,
+            "stress": 0
+          },
+          "bothInsectsEnd": 0,
+          "wintersWithBothAtStart": 0,
+          "wintersWithBothAtBothChecks": 0,
+          "largestLedgerError": 1.533976501377765e-8
+        },
+        "after": {
+          "coexist": {
+            "24": 88,
+            "72": 88,
+            "120": 82,
+            "240": 72,
+            "360": 70,
+            "480": 67,
+            "720": 67
+          },
+          "rabbitsEnd": 85,
+          "foxesEnd": 67,
+          "sameLineageAdultsEnd": 67,
+          "lateBirth": 67,
+          "coexistWithLateBirth": 67,
+          "coexistWithPairAndLateBirth": 67,
+          "meanLast120PairDays": 91.364,
+          "meanHighestFoxGeneration": 12.659,
+          "births": [
+            31705,
+            1581
+          ],
+          "foxLoss": {
+            "age": 1427,
+            "hunger": 39,
+            "stress": 0
+          },
+          "bothInsectsEnd": 0,
+          "wintersWithBothAtStart": 0,
+          "wintersWithBothAtBothChecks": 0,
+          "largestLedgerError": 1.5242108020174783e-8
+        }
+      },
+      "scenarios": {
+        "large": {
+          "n": 8,
+          "paired": [
+            0,
+            7,
+            0,
+            1
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 6,
+              "360": 2,
+              "480": 1,
+              "720": 1
+            },
+            "rabbitsEnd": 7,
+            "foxesEnd": 1,
+            "sameLineageAdultsEnd": 1,
+            "lateBirth": 1,
+            "coexistWithLateBirth": 1,
+            "coexistWithPairAndLateBirth": 1,
+            "meanLast120PairDays": 15,
+            "meanHighestFoxGeneration": 5.25,
+            "births": [
+              1395,
+              50
+            ],
+            "foxLoss": {
+              "age": 50,
+              "hunger": 12,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 5.627384780382272e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 8,
+              "480": 8,
+              "720": 8
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 13,
+            "births": [
+              1997,
+              137
+            ],
+            "foxLoss": {
+              "age": 125,
+              "hunger": 3,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.0802523320307955e-9
+          }
+        },
+        "range": {
+          "n": 8,
+          "paired": [
+            3,
+            5,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 7,
+              "240": 1,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 6,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.25,
+            "births": [
+              1267,
+              11
+            ],
+            "foxLoss": {
+              "age": 24,
+              "hunger": 3,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.6200374375330284e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 5,
+              "360": 5,
+              "480": 5,
+              "720": 5
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 5,
+            "sameLineageAdultsEnd": 5,
+            "lateBirth": 5,
+            "coexistWithLateBirth": 5,
+            "coexistWithPairAndLateBirth": 5,
+            "meanLast120PairDays": 75,
+            "meanHighestFoxGeneration": 10.875,
+            "births": [
+              2466,
+              104
+            ],
+            "foxLoss": {
+              "age": 100,
+              "hunger": 3,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 6.606342140003107e-10
+          }
+        },
+        "rim": {
+          "n": 8,
+          "paired": [
+            0,
+            8,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 1,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 5,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.75,
+            "births": [
+              997,
+              19
+            ],
+            "foxLoss": {
+              "age": 23,
+              "hunger": 12,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.6640342437312938e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 8,
+              "480": 8,
+              "720": 8
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 14.375,
+            "births": [
+              2591,
+              165
+            ],
+            "foxLoss": {
+              "age": 141,
+              "hunger": 4,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 7.247535904753022e-10
+          }
+        },
+        "sparse": {
+          "n": 8,
+          "paired": [
+            6,
+            2,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 4,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1.875,
+            "births": [
+              51,
+              8
+            ],
+            "foxLoss": {
+              "age": 2,
+              "hunger": 22,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.91576598607935e-10
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 4,
+              "360": 3,
+              "480": 2,
+              "720": 2
+            },
+            "rabbitsEnd": 7,
+            "foxesEnd": 2,
+            "sameLineageAdultsEnd": 2,
+            "lateBirth": 2,
+            "coexistWithLateBirth": 2,
+            "coexistWithPairAndLateBirth": 2,
+            "meanLast120PairDays": 30,
+            "meanHighestFoxGeneration": 6.625,
+            "births": [
+              1824,
+              57
+            ],
+            "foxLoss": {
+              "age": 62,
+              "hunger": 4,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 7.863718565204181e-10
+          }
+        },
+        "big": {
+          "n": 8,
+          "paired": [
+            3,
+            5,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 6,
+              "240": 2,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 3,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.625,
+            "births": [
+              852,
+              19
+            ],
+            "foxLoss": {
+              "age": 26,
+              "hunger": 9,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.533976501377765e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 7,
+              "360": 7,
+              "480": 5,
+              "720": 5
+            },
+            "rabbitsEnd": 6,
+            "foxesEnd": 5,
+            "sameLineageAdultsEnd": 5,
+            "lateBirth": 5,
+            "coexistWithLateBirth": 5,
+            "coexistWithPairAndLateBirth": 5,
+            "meanLast120PairDays": 75,
+            "meanHighestFoxGeneration": 12.5,
+            "births": [
+              3294,
+              149
+            ],
+            "foxLoss": {
+              "age": 138,
+              "hunger": 4,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.5242108020174783e-8
+          }
+        },
+        "max": {
+          "n": 8,
+          "paired": [
+            0,
+            6,
+            0,
+            2
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 4,
+              "360": 2,
+              "480": 2,
+              "720": 2
+            },
+            "rabbitsEnd": 5,
+            "foxesEnd": 2,
+            "sameLineageAdultsEnd": 2,
+            "lateBirth": 2,
+            "coexistWithLateBirth": 2,
+            "coexistWithPairAndLateBirth": 2,
+            "meanLast120PairDays": 29,
+            "meanHighestFoxGeneration": 7,
+            "births": [
+              1418,
+              56
+            ],
+            "foxLoss": {
+              "age": 57,
+              "hunger": 9,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.917471288645174e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 8,
+              "480": 8,
+              "720": 8
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 18.125,
+            "births": [
+              4960,
+              211
+            ],
+            "foxLoss": {
+              "age": 188,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 6.4662799559300765e-9
+          }
+        },
+        "thicket": {
+          "n": 8,
+          "paired": [
+            1,
+            7,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 1,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1.875,
+            "births": [
+              80,
+              9
+            ],
+            "foxLoss": {
+              "age": 8,
+              "hunger": 17,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 4.429466571309604e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 7,
+              "480": 7,
+              "720": 7
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 7,
+            "sameLineageAdultsEnd": 7,
+            "lateBirth": 7,
+            "coexistWithLateBirth": 7,
+            "coexistWithPairAndLateBirth": 7,
+            "meanLast120PairDays": 105,
+            "meanHighestFoxGeneration": 14.375,
+            "births": [
+              3333,
+              176
+            ],
+            "foxLoss": {
+              "age": 154,
+              "hunger": 6,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 9.117684385273606e-10
+          }
+        },
+        "bridge": {
+          "n": 8,
+          "paired": [
+            0,
+            6,
+            0,
+            2
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 7,
+              "240": 5,
+              "360": 2,
+              "480": 2,
+              "720": 2
+            },
+            "rabbitsEnd": 7,
+            "foxesEnd": 2,
+            "sameLineageAdultsEnd": 2,
+            "lateBirth": 2,
+            "coexistWithLateBirth": 2,
+            "coexistWithPairAndLateBirth": 2,
+            "meanLast120PairDays": 30,
+            "meanHighestFoxGeneration": 7.25,
+            "births": [
+              1896,
+              64
+            ],
+            "foxLoss": {
+              "age": 58,
+              "hunger": 15,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.8427288018283434e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 8,
+              "480": 8,
+              "720": 8
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 16.5,
+            "births": [
+              3317,
+              210
+            ],
+            "foxLoss": {
+              "age": 184,
+              "hunger": 4,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.136641003540717e-9
+          }
+        },
+        "refuge": {
+          "n": 8,
+          "paired": [
+            0,
+            8,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 3,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 2,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.75,
+            "births": [
+              958,
+              19
+            ],
+            "foxLoss": {
+              "age": 28,
+              "hunger": 7,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 6.396248863893561e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 8,
+              "480": 8,
+              "720": 8
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 18,
+            "births": [
+              3251,
+              212
+            ],
+            "foxLoss": {
+              "age": 183,
+              "hunger": 5,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.441321728634648e-9
+          }
+        },
+        "shore": {
+          "n": 8,
+          "paired": [
+            0,
+            8,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 7,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 4,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 2.75,
+            "births": [
+              887,
+              19
+            ],
+            "foxLoss": {
+              "age": 25,
+              "hunger": 10,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.739181243465282e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 8,
+              "480": 8,
+              "720": 8
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 8,
+            "sameLineageAdultsEnd": 8,
+            "lateBirth": 8,
+            "coexistWithLateBirth": 8,
+            "coexistWithPairAndLateBirth": 8,
+            "meanLast120PairDays": 120,
+            "meanHighestFoxGeneration": 13.875,
+            "births": [
+              2491,
+              160
+            ],
+            "foxLoss": {
+              "age": 137,
+              "hunger": 5,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 6.676827979390509e-10
+          }
+        },
+        "islands": {
+          "n": 8,
+          "paired": [
+            8,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 2,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 2,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              643,
+              0
+            ],
+            "foxLoss": {
+              "age": 16,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.1921096049482003e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 2,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              2181,
+              0
+            ],
+            "foxLoss": {
+              "age": 15,
+              "hunger": 1,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.138459992944263e-9
+          }
+        },
+        "hard": {
+          "n": 8,
+          "paired": [
+            5,
+            1,
+            1,
+            1
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 4,
+              "360": 2,
+              "480": 2,
+              "720": 2
+            },
+            "rabbitsEnd": 6,
+            "foxesEnd": 2,
+            "sameLineageAdultsEnd": 2,
+            "lateBirth": 2,
+            "coexistWithLateBirth": 2,
+            "coexistWithPairAndLateBirth": 2,
+            "meanLast120PairDays": 30,
+            "meanHighestFoxGeneration": 7.375,
+            "births": [
+              1429,
+              67
+            ],
+            "foxLoss": {
+              "age": 67,
+              "hunger": 8,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.825071649363963e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 5,
+              "360": 3,
+              "480": 2,
+              "720": 2
+            },
+            "rabbitsEnd": 7,
+            "foxesEnd": 2,
+            "sameLineageAdultsEnd": 2,
+            "lateBirth": 2,
+            "coexistWithLateBirth": 2,
+            "coexistWithPairAndLateBirth": 2,
+            "meanLast120PairDays": 30,
+            "meanHighestFoxGeneration": 6.75,
+            "births": [
+              1712,
+              58
+            ],
+            "foxLoss": {
+              "age": 60,
+              "hunger": 7,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.7256866158277262e-8
+          }
+        },
+        "grass": {
+          "n": 8,
+          "paired": [
+            4,
+            3,
+            0,
+            1
+          ],
+          "before": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 7,
+              "240": 4,
+              "360": 1,
+              "480": 1,
+              "720": 1
+            },
+            "rabbitsEnd": 6,
+            "foxesEnd": 1,
+            "sameLineageAdultsEnd": 1,
+            "lateBirth": 1,
+            "coexistWithLateBirth": 1,
+            "coexistWithPairAndLateBirth": 1,
+            "meanLast120PairDays": 15,
+            "meanHighestFoxGeneration": 4,
+            "births": [
+              1199,
+              37
+            ],
+            "foxLoss": {
+              "age": 44,
+              "hunger": 5,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.6186845641641412e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 8,
+              "72": 8,
+              "120": 8,
+              "240": 8,
+              "360": 7,
+              "480": 4,
+              "720": 4
+            },
+            "rabbitsEnd": 8,
+            "foxesEnd": 4,
+            "sameLineageAdultsEnd": 3,
+            "lateBirth": 4,
+            "coexistWithLateBirth": 4,
+            "coexistWithPairAndLateBirth": 3,
+            "meanLast120PairDays": 55.25,
+            "meanHighestFoxGeneration": 9.25,
+            "births": [
+              1803,
+              92
+            ],
+            "foxLoss": {
+              "age": 90,
+              "hunger": 8,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.3878677641041577e-9
+          }
+        },
+        "starve": {
+          "n": 4,
+          "paired": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 0,
+              "72": 0,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              0,
+              0
+            ],
+            "foxLoss": {
+              "age": 0,
+              "hunger": 8,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.473472366342321e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 0,
+              "72": 0,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              0,
+              0
+            ],
+            "foxLoss": {
+              "age": 0,
+              "hunger": 8,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.5251202967192512e-8
+          }
+        },
+        "single": {
+          "n": 4,
+          "paired": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 4,
+              "72": 4,
+              "120": 0,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 0,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              50,
+              0
+            ],
+            "foxLoss": {
+              "age": 4,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 1.9825506569759455e-8
+          },
+          "after": {
+            "coexist": {
+              "24": 4,
+              "72": 4,
+              "120": 4,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 4,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              672,
+              0
+            ],
+            "foxLoss": {
+              "age": 4,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 2.214051164628472e-9
+          }
+        },
+        "separated": {
+          "n": 4,
+          "paired": [
+            4,
+            0,
+            0,
+            0
+          ],
+          "before": {
+            "coexist": {
+              "24": 4,
+              "72": 4,
+              "120": 4,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 4,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              718,
+              0
+            ],
+            "foxLoss": {
+              "age": 8,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 4.5752130972687155e-9
+          },
+          "after": {
+            "coexist": {
+              "24": 4,
+              "72": 4,
+              "120": 4,
+              "240": 0,
+              "360": 0,
+              "480": 0,
+              "720": 0
+            },
+            "rabbitsEnd": 4,
+            "foxesEnd": 0,
+            "sameLineageAdultsEnd": 0,
+            "lateBirth": 0,
+            "coexistWithLateBirth": 0,
+            "coexistWithPairAndLateBirth": 0,
+            "meanLast120PairDays": 0,
+            "meanHighestFoxGeneration": 1,
+            "births": [
+              677,
+              0
+            ],
+            "foxLoss": {
+              "age": 8,
+              "hunger": 0,
+              "stress": 0
+            },
+            "bothInsectsEnd": 0,
+            "wintersWithBothAtStart": 0,
+            "wintersWithBothAtBothChecks": 0,
+            "largestLedgerError": 3.359673428349197e-9
+          }
+        }
+      }
+    }
+  ],
+  "runs": 792,
+  "simulatedDays": 435840
+}

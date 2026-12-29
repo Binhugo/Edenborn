@@ -136,7 +136,15 @@ function runTask(id){
  toggleTray(group,true)
  guideButton($('[data-use="'+id+'"]'),'点击高亮项继续 · '+itemInfo(id)[0])
 }
-function setFold(id,fold){
+function sideKey205(id){
+ const narrow=(id==='monitor'||id==='task')&&innerWidth<=760
+ return 'habitat.fold.'+(narrow?'narrow.':'')+id
+}
+function setFold(id,fold,remember=true){
+ if(!fold&&innerWidth<=760&&(id==='monitor'||id==='task')){
+  const other=id==='monitor'?'task':'monitor'
+  if($('#fold-'+other))setFold(other,true,false)
+ }
  const panel=$('#'+id),b=$('#fold-'+id)
  panel.hidden=fold
  if(id==='base')$('#log').hidden=fold
@@ -144,7 +152,7 @@ function setFold(id,fold){
  b.title=(fold?'展开':'收起')+b.dataset.name
  b.setAttribute('aria-label',b.title)
  b.textContent=fold?b.dataset.name+' ›':b.dataset.arrow
- try{localStorage.setItem('habitat.fold.'+id,fold?'1':'0')}catch{}
+ if(remember)try{localStorage.setItem(sideKey205(id),fold?'1':'0')}catch{}
 }
 function bindFolds(){
  for(const [id,name,arrow] of [['monitor','监测','‹'],['task','实验','›'],['base','球站','‹'],['corner','视角','›'],['quickBar','工具','⌄']]){
@@ -154,10 +162,17 @@ function bindFolds(){
  const el=$('#'+id);el.dataset.foldable=''
  document.body.appendChild(btn)
  btn.onclick=()=>setFold(id,!el.hidden)
- let folded=false
- try{folded=localStorage.getItem('habitat.fold.'+id)==='1'}catch{}
- setFold(id,folded)
+ let folded=innerWidth<=760&&(id==='monitor'||id==='task')
+ try{const stored=localStorage.getItem(sideKey205(id));if(stored!=null)folded=stored==='1'}catch{}
+ setFold(id,folded,false)
  }
+ matchMedia('(max-width:760px)').addEventListener('change',e=>{
+  for(const id of ['monitor','task']){
+   let hidden=e.matches
+   try{const saved=localStorage.getItem(sideKey205(id));if(saved!=null)hidden=saved==='1'}catch{}
+   setFold(id,hidden,false)
+  }
+ })
  document.addEventListener('click',e=>{
  const last=document.querySelector('.guided')
  if(last&&last.contains(e.target))last.classList.remove('guided')

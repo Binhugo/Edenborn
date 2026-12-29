@@ -44,7 +44,7 @@ function applyExpansion(style,ratio){
  w.rims.unshift({ratio,edits:w.edits.some(Boolean)?w.edits:null})
  w.landCore=(w.landCore||1)*ratio
  w.edits=Array(1681).fill(0)
- for(const a of new Set([...w.animals,...w.pond,...w.plants,...w.web.patches,...w.succ.bank,...w.garden.falls])){
+ for(const a of new Set([...w.animals,...w.pond,...w.plants,...w.web.patches,...w.succ.bank,...w.garden.falls,...(w.remains205||[])])){
  a.x*=ratio;a.z*=ratio;delete a.prev20;delete a.range204
  if(Number.isFinite(a.px)){a.px*=ratio;a.pz*=ratio}
  }

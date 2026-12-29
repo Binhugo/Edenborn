@@ -25,12 +25,12 @@ function botany(p){
  return p.genes
 }
 function soilCompetition(){
- const map=new Float32Array(1681)
+ const map=new Float32Array(1681),footprint=Math.max(1,area())
  for(const p of w.plants){
  if(isAquatic(p))continue
  const n=gridIndex(p.x,p.z),power=botany(p)[1]*p.b*(p.k?.78:.55)
  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
- const d=i*i+j*j
+ const d=(i*i+j*j)*footprint
  if(d<6)map[n+i+41*j]+=power*(1-d/6)
  }
  }
@@ -142,7 +142,7 @@ function disperse(p,grid){
  if(!runner)w.succ.route[route]++;w.succ.dispersed++
 }
 function recruitment(){
- const quota=limits(true),counts=quota.plants.slice()
+ const quota=limits(true),counts=quota.plants.slice(),footprint=Math.max(1,area())
  const g=w.succ,byType=new Map(),grid=new Map()
  function insert(p){
  const k=plantType(p)
@@ -166,7 +166,7 @@ function recruitment(){
  let occupied=false,neighbours=0
  const index=Math.floor(x)+12*Math.floor(z)
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of grid.get(index+i+j*12)||[]){
- const d=(b.x-x)**2+(b.z-z)**2
+ const d=((b.x-x)**2+(b.z-z)**2)*footprint
  if(d<(wood&&b.k?.29:.044))occupied=true
  if(d<.49)neighbours+=b.b
  }

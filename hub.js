@@ -28,11 +28,11 @@ function noticesForBall(){
  return rows.sort((a,b)=>b.risk-a.risk)
 }
 function drawMini(){
- const key=[Math.floor(w.day),w.ctrl.scene,w.plants.length,w.waterArea,hasLake(),w.animals.length,w.pond.length,w.editsVersion].join('/')
+ const key=[Math.floor(w.day),w.ctrl.scene,w.plants.length,w.waterArea,hasLake(),w.animals.length,w.pond.length,w.editsVersion,w.web.patches.length].join('/')
  if(miniWorld===w&&miniKey===key)return
  miniWorld=w;miniKey=key
  const ctx=$('#mini').getContext('2d')
- ctx.clearRect(0,0,330,110);ctx.save();ctx.translate(58,55)
+ ctx.clearRect(0,0,110,110);ctx.save();ctx.translate(55,55)
  ctx.beginPath();ctx.arc(0,0,50,0,7);ctx.clip()
  ctx.fillStyle='#'+(climates[w.ctrl.scene]?.[6]||0xa78462).toString(16).padStart(6,'0');ctx.fillRect(-51,-51,102,102)
  for(let x=-48;x<=48;x+=5)for(let z=-48;z<=48;z+=5){
@@ -44,7 +44,15 @@ function drawMini(){
  if(hasLake())for(const p of w.cells)dot(p,'#50bed0',3)
  for(const p of w.plants)dot(p,isCanopy(p)?'#135345':'#669638',isCanopy(p)?6:3)
  for(const a of creatures())dot(a,'#ffcc77',4)
- ctx.strokeStyle='#fffffdac';ctx.lineWidth=4;ctx.stroke();ctx.restore();ctx.fillStyle='#19564a';ctx.font='bold 23px sans-serif';ctx.fillText(sceneName(),124,45,198);ctx.font='21px sans-serif';ctx.fillText('第 '+(1+Math.floor(w.day))+' 天 · '+bioMetrics().rich+' 种',124,80,198)
+ ctx.strokeStyle='#fffffdac';ctx.lineWidth=4;ctx.stroke();ctx.restore()
+ $('#miniScene205').textContent=sceneName()
+ $('#miniInfo205').textContent='第 '+(1+Math.floor(w.day))+' 天 · '+bioMetrics().rich+' 种'
+}
+function noticeText205(row,compact=false){
+ const percent=row.label.endsWith(' %')
+ let name=percent?row.label.slice(0,-2):row.label
+ if(compact)name=name.replace('环境压力','压力').replace('溶氧饱和度','溶氧')
+ return name+(row.x!==''&&row.x!=null?' '+row.x+(percent?'%':''):'')
 }
 function stationHUD(){
  if(!globes.includes(w))return
@@ -59,7 +67,7 @@ function stationHUD(){
  noticeRisk=noticeRows[0].risk
  const top=noticeRows[ix];currentNotice=top.label
  $('#health').className='risk'+top.risk
- $('#health').textContent=['建议','警告','危机'][top.risk]+' · '+top.label+' '+top.x
+ $('#health').textContent=['建议','警告','危机'][top.risk]+' · '+noticeText205(top,true)
  $('#prevAlert').disabled=$('#nextAlert').disabled=noticeRows.length<2
  $('#moreAdvice').textContent='详细建议　'+(ix+1)+' / '+noticeRows.length+'　↗'
  $('#hideGear').textContent=w.hideGear?'显示科研设备':'隐藏科研设备'
@@ -161,7 +169,7 @@ function health(selected){
  if(selected)rows=rows.filter(r=>r.label===selected)
  wide('生态诊断 · '+w.name,'<div class="career"><strong>'+rows.length+' 个异常指标</strong><b>'+weatherText()+' · '+w.env.temp.toFixed(1)+' °C</b></div>'+
  (w.closed?'<p>封闭期间可观察和记录。若要干预，请先重新开放，实验进度会清零。</p>':'')+
- (rows.map(r=>'<section class="box risk'+r.risk+'"><b>'+['建议','警告','危机'][r.risk]+'　'+r.label+' '+r.x+'</b><br>'+r.tip+detailedAdvice(r)+'</section>').join('')||'<p>目前没有越过预警线的指标。</p>')+
+ (rows.map(r=>'<section class="box risk'+r.risk+'"><b>'+['建议','警告','危机'][r.risk]+'　'+escapeText(noticeText205(r))+'</b><br>'+r.tip+detailedAdvice(r)+'</section>').join('')||'<p>目前没有越过预警线的指标。</p>')+
  '<h3>最近记录</h3>'+w.events.map(escapeText).join('<br>'),{物质循环:cycles,管理设备:()=>station(1)})
  if(selected&&$('#content details'))$('#content details').open=true
  all('[data-fix]').forEach(b=>b.onclick=()=>{dlg.close();if(b.dataset.fix==='cycles')cycles();else runTask(b.dataset.fix)})

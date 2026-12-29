@@ -655,3 +655,250 @@ body.diving #diveHelp span{margin-right:7px}
 body.diving #diveHelp #leaveFish{background:#ffedbf;color:#654d22}
 @media(max-width:1180px){body.diving #diveHelp{bottom:82px}body.diving #finder204{bottom:154px}}
 @media(max-height:555px){body.diving #finder204{bottom:16px;max-width:32vw}body.diving #diveHelp span{display:none}body.diving #diveHelp{bottom:12px;left:50%}}
+
+/* 2.0.5 • compact field controls and instrument labels */
+:root{--ink205:#174e45;--rim205:#e0f3e4;--key205:#1a6556}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #d59223;outline-offset:3px}
+#monitor button,#task button,#base button,#corner button,header button,nav button,#actions button{font-weight:650}
+#monitor button:not(:disabled):hover,#task button:not(:disabled):hover,#corner button:not(:disabled):hover,#base button:not(:disabled):hover,#actions button:not(:disabled):hover{
+ box-shadow:inset 0 0 0 1.5px #40887380,0 3px 7px #123b2e0f;filter:brightness(1.025)
+}
+#monitor #nextGo{background:linear-gradient(116deg,#fff5d7,#ffeabc);border-color:#f0d09a;color:#6c4a20}
+#monitor #nextGo small{font-size:11px;color:#886b37;letter-spacing:.06em}
+#monitor #season{font-variant-numeric:tabular-nums;background:linear-gradient(117deg,#d9eee2,#d4eceb)}
+#monitor :is(#studio,#harvest,#animalIndex,#storeRoom,#showResearch){background:#e6f0e7;color:var(--ink205)}
+#monitor :is(#analytics,#layers18){background:#e0eff0;color:#205864}
+#monitor #foodWeb{background:#fff0cf;color:#855020}
+#monitor #succession,#monitor #evo:not(.found){background:#daebdd;color:#205e49}
+#monitor #verifyOpen{background:#1a6556;color:white}
+#monitor #hideGear{background:transparent;box-shadow:none;border:1px solid #28674c24;color:#3e6c60}
+#task #seal:not(:disabled){background:linear-gradient(110deg,#14594c,#237359);box-shadow:0 3px 7px #13524022,inset 0 1px #ffffff36}
+#task #seal:disabled{background:#c8d9cf;color:#4a675f;opacity:1}
+#task #forecast{background:#dceee9;color:#195846}
+#task :is(#proposal,#seal,#forecast,#tree,#papers),#monitor :is(#season,#cycles){border-radius:12px}
+#task #rank{font-size:12px;font-weight:600;letter-spacing:.02em}
+#task #autonomy{background:linear-gradient(155deg,#e9f3e9,#e4f0eb);border-color:#bbd8cd}
+#task select,#task input{cursor:pointer}
+#dock{border-radius:24px;padding:6px;gap:3px}
+#dock button{border-radius:18px}
+#dock button.chosen{color:#125b4f;background:linear-gradient(160deg,#e5f5df,#cce9e1);box-shadow:inset 0 0 0 1.25px #6cad8b,0 2px 5px #3479660f}
+#corner button.round,header button,nav button{box-shadow:0 3px 9px #17453a12,inset 0 0 0 1px #ffffff5c}
+#corner #waterView:not([aria-pressed=true]){background:linear-gradient(145deg,#155950,#1d7768);color:#f3fff5;border-color:#abcdba;box-shadow:0 3px 13px #10483c28}
+#corner #waterView::before{border-radius:5px;border-width:2px;margin-right:8px}
+#corner #waterView{font-size:13px;letter-spacing:.025em}
+.fold:not([aria-expanded=false]){color:#286954;background:#fffef3e8;border:1px solid #feffedcf}
+#monitor,#task,#base{scrollbar-color:#80af9b #1f64500a}
+#monitor #systems button,#monitor .controlRow button{min-width:0;padding-inline:3px}
+#monitor #stats{font-variant-numeric:tabular-nums}
+#health{font-variant-numeric:tabular-nums}
+.controls191 output{font-size:13px;min-width:3.4em;text-align:right;color:#206253;font-variant-numeric:tabular-nums}
+.controls191 input{min-width:70px}
+#studio{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%2018%208%207l5%208%204-6%205%209H2zm13-14v3m-1.5-1.5h3%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#harvest{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%204h14v5a7%207%200%200%201-14%200zm2%201%2010%209m-1-9L6%2013m10-1%206%209%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#foodWeb{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M10.5%206.5%206%2015m7.5-8.5%204.5%208.5M8%2018h8%20M12%202a3%203%200%201%201-.01%206%203%203%200%200%201%20.01-6%20M5%2015a3%203%200%201%201-.01%206%203%203%200%200%201%20.01-6%20M19%2015a3%203%200%201%201-.01%206%203%203%200%200%201%20.01-6%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#storeRoom{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%207.5%2012%203l9%204.5V17l-9%204.5L3%2017z%20M3%207.5l9%204.7%209-4.7m-9%205v9m-5-16%2010%205%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#analytics{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%203v17h18M6%2014l5-6%204%204%206-7%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#layers18{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%207l10-5%2010%205-10%205zM2%2012l10%205%2010-5M2%2017l10%205%2010-5%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#animalIndex{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M6.7%2015.1C9%2012%2010%2010%2012%2010s3%202%205.3%205c2.6%204.1.3%206-2.9%205l-2.4-.7-2.4.7C6.4%2021%204%2019.2%206.7%2015.1%20M3.5%209v1.5M8.5%204v2M15.5%204v2M20.5%209v1.5%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#succession{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2021V9m0%205Q12%204%2021%204q0%2010-9%2010m0%204Q12%208%203%208q0%2010%209%2010%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#forecast{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M20.5%2015.5a9%209%200%201%200-17%200M12%2011v-5m0%205%204%202m-9%206h10m-9-2%202%202-2%202m6-4%202%202-2%202%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#seal{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8%203h8m-7%200v7L4%2018q-1%203%202%203h12q3%200%202-3l-5-8V3m-8%2011h10%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#papers{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%204h14v16H5q-2-2.2%200-4h14%20M4%204v14m4-10h7m-7%204h5%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#tree{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M9%202h6v6H9z%20M12%208v4m-7%204v-4h14v4%20M2%2016h6v6H2z%20M16%2016h6v6h-6z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#library{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%206Q8%203%202%205v14q6-2%2010%201%204-3%2010-1V5q-6-2-10%201v14%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#hideGear{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%2012q10-16%2020%200-10%2016-20%200zM12%209a3%203%200%201%201%200%206%203%203%200%200%201%200-6%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#evo{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M6%203q0%208%206%209t6%209M18%203q0%208-6%209T6%2021M7%206h10M7%2018h10%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+#proposal{--i205:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%205h9%20M5%205v15h15v-9M10%2012l8-9%203%203-9%208-4%201z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%221.95%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+:is(#studio,#harvest,#foodWeb,#storeRoom,#analytics,#layers18,#animalIndex,#succession,#forecast,#seal,#papers,#tree,#library,#hideGear,#evo,#proposal)::before{content:"";display:inline-block;width:1.15em;height:1.15em;flex:none;margin-right:.36em;vertical-align:-.17em;background:currentColor;mask:var(--i205) center/contain no-repeat;-webkit-mask:var(--i205) center/contain no-repeat}
+@media(max-width:1470px){#monitor :is(#succession,#storeRoom,#foodWeb)::before,#monitor .branchActions:has(#verifyOpen:not([hidden])) #evo::before{display:none}}
+@media(max-width:1190px){#monitor .controlRow button::before,#monitor #systems button::before,#task #proposal::before{display:none}}
+@media(min-width:761px) and (max-height:930px){
+ #monitor,#task{padding:11px 12px}
+ #monitor{max-height:calc(100vh - 264px)}
+ #monitor .cardhead{height:21px;margin:3px 0 5px;padding:0;font-size:14px;border:0}
+ #monitor #nextGo{padding:6px 10px;line-height:1.35;margin-bottom:4px;gap:2px}
+ #monitor #stats{padding-block:4px}
+ #monitor #soil{line-height:1.36;margin:4px 0 6px}
+ #monitor #soil p{line-height:inherit;margin:1px 0}
+ #monitor :is(.controlRow,#systems){margin:0 0 5px;gap:5px}
+ #monitor .controlRow.observe192{margin-top:5px}
+ #monitor .controlRow button,#monitor #systems button,#monitor .controlRow :is(#animalIndex,#succession,#layers18,#analytics){min-height:29px;height:29px;padding-block:3px}
+ #monitor #cycles{margin-top:5px;padding:5px;line-height:1.38;min-height:39px}
+ #monitor .branchActions button,#monitor .branchActions #evo,#monitor #hideGear{height:29px;min-height:29px;padding-block:4px;margin-top:0;font-size:12px}
+ #monitor #hideGear{margin-top:5px}
+ #base{padding:8px;gap:4px}
+ #base #mini{height:42px;width:42px}
+ #base #moreAdvice{height:24px}
+ #base #station,#base #log,#base #health{height:29px}
+ #task #detail{line-height:1.5;margin:8px 0}
+ #task #rank{margin:9px 0 6px}
+ #task #goal{margin:8px 0;font-size:16px}
+ #task #autonomy{padding:8px;margin:9px 0}
+ #task button:not(#stopTracking,#powerRead){height:auto;min-height:34px;padding-block:7px}
+}
+@media(min-width:761px) and (max-height:770px){
+ #monitor{max-height:calc(100vh - 248px);padding:9px 10px}
+ #monitor .cardhead{display:none}
+ #monitor #nextGo{flex-direction:row;align-items:center;justify-content:flex-start;padding:5px 8px;gap:6px;font-size:11px;min-height:32px}
+ #monitor #nextGo small{font-size:10px;white-space:nowrap;letter-spacing:0}
+ #monitor #stats:not(:empty){gap:1px 9px}
+ #monitor #cycles{display:flex;flex-direction:row;min-height:28px;line-height:1.3;font-size:11px;gap:3px}
+ #monitor #cycles b{white-space:nowrap}
+ #monitor #cycles span{font-size:11px}
+ #monitor #soil{font-size:11px}
+ #base{gap:3px}
+ #base #mini{height:36px;width:36px}
+ #task #autonomy{margin:5px 0}
+ #task #detail{font-size:12px}
+ #task button:not(#stopTracking,#powerRead){min-height:30px;padding-block:6px;margin-top:5px}
+ #task #proposal{margin-top:0!important}
+ #task #goal{font-size:15px}
+}
+@media(max-width:760px){
+ #monitor,#task{top:113px;max-height:calc(100vh - 365px);width:min(81vw,290px);z-index:14;box-shadow:0 9px 36px #10291e47}
+ #monitor{left:25px}
+ #task{right:25px}
+ #fold-monitor,#fold-task{z-index:16}
+ #monitor .controlRow button{font-size:12px}
+ #monitor .controlRow #succession{min-height:29px}
+ #monitor #systems{display:flex}
+ #monitor #nextGo small{display:block}
+ #task #tree,#task #papers,#task #seal,#task #proposal{font-size:12px}
+ #dock{padding:4px;gap:0}
+ #library::before{display:none}
+}
+/* Robot HUD • reserve the centre of the view for the animal, not the shortcut card */
+body.diving #botState{top:25px;left:clamp(18px,2.4vw,42px);padding:10px 15px;border-radius:15px;background:#0e403be8;box-shadow:0 3px 18px #032b2c25;font-size:13px}
+body.diving #finder204{
+ left:clamp(18px,2.4vw,42px);top:78px;bottom:auto;max-width:min(32vw,342px);
+ border:1px solid #e5fff24d;border-radius:19px;padding:15px 17px 12px;box-shadow:0 7px 23px #042a3026;
+ background:linear-gradient(130deg,#103d38ef,#0d3a3ee6);font-variant-numeric:tabular-nums
+}
+#finder204 small{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.08em;color:#bde6ca}
+#finder204 small:before{content:"";width:6px;height:6px;border-radius:50%;background:#b9e798;box-shadow:0 0 0 3px #b9e79826}
+#finder204 strong{font-size:16px;line-height:1.5;color:white}
+#finder204 p{line-height:1.7;color:#d5eee4;font-size:13px}
+#finder204 p em{display:block;font-style:normal;color:#ffda87;margin-top:3px}
+#finder204 div{font-size:12px;display:flex;align-items:center;gap:5px;padding-top:9px}
+#finder204 kbd,#diveHelp kbd{font-family:inherit;display:inline-block;font-size:11px;font-weight:650;text-align:center;padding:2px 6px;background:#d8efe51c;color:#fafff7;border:1px solid #d8efe546;border-bottom-width:2px;border-radius:6px;line-height:1.25;white-space:nowrap}
+#finder204 kbd:not(:first-child){margin-left:4px}
+body.diving #diveTag:not(:empty){font-weight:600;font-size:12px;letter-spacing:.02em;background:#0c3c37d9;top:calc(50% - 28px);border-color:#ddffde61;max-width:min(40vw,310px);pointer-events:none}
+body.diving:has(#diveTag:not(:empty)):after{border-color:#ffefa9;background:radial-gradient(circle,#ffefa9 1.5px,transparent 2px);box-shadow:0 0 0 3px #10432d4a,0 0 0 5px #ffe3991a}
+body.diving #diveHelp{padding:10px 14px;background:#103d37e8;border-radius:18px;line-height:1.55;font-size:12px;bottom:25px;box-shadow:0 6px 24px #102e281a}
+body.diving #diveHelp span{margin:0}
+body.diving #diveHelp kbd:not(:first-child){margin-left:9px}
+body.diving #diveHelp button{min-height:30px;font-size:12px;padding:5px 11px;border-radius:11px}
+body.diving #diveHelp #leaveFish{margin-right:6px}
+body.diving #diveHelp:has(#leaveFish:not([hidden])) .walkHelp205,body.diving #diveHelp:has(#leaveFish[hidden]) .orbitHelp205{display:none}
+body.diving:has(#leaveFish:not([hidden])) #view{cursor:grab}
+@media(hover:hover) and (pointer:fine){#swimBack,#swimAhead{display:none}}
+@media(max-width:1160px){body.diving #diveHelp{bottom:76px}body.diving #finder204{max-width:34vw}#finder204 div{flex-wrap:wrap}}
+@media(max-width:910px){
+ body.diving #botState{font-size:11px;top:12px;left:12px}
+ body.diving #finder204{left:12px;top:65px;max-width:34vw;padding:11px 13px}
+ body.diving #finder204 strong{font-size:14px}body.diving #finder204 p{font-size:12px}
+ body.diving #finder204 div{font-size:11px;gap:3px}
+}
+@media(max-width:760px){
+ body.diving #corner{position:fixed;right:10px;bottom:12px;flex-direction:row;display:flex}
+ body.diving #botState{left:12px;top:8px;padding:9px}
+ body.diving header .row:first-child,body.diving header #library{display:none}
+ body.diving header .row:last-child{margin-left:auto}
+ body.diving #finder204{top:116px;max-width:calc(50vw - 16px)}
+ body.diving #finder204 small{display:none}
+ body.diving #diveHelp{padding:6px 11px;bottom:68px}
+ body.diving #diveHelp span{display:none}
+}
+@media(max-height:555px),(max-width:550px){
+ body.diving #finder204{top:auto;bottom:130px;max-width:90vw}
+ body.diving #finder204 strong{font-size:13px;margin-top:0}
+ body.diving #finder204 p{margin:0}
+ body.diving #finder204 p em{display:inline;margin-left:6px}
+ body.diving #finder204 div,body.diving #finder204 small{display:none}
+ body.diving #diveHelp span{display:none}
+}
+@media(hover:hover) and (pointer:fine) and (max-width:760px),(hover:hover) and (pointer:fine) and (max-height:555px){
+ body.diving #diveHelp:has(#leaveFish[hidden]){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #monitor button,#task button,#dock button,#corner button,header button{transition:none}
+}
+
+
+#base .mini205{display:flex;justify-content:center;align-items:center;gap:9px;flex:1;min-width:0;color:#185548}
+#base .mini205>div{min-width:0;font-size:12px}
+#base .mini205 #mini{height:51px;width:51px;flex:none}
+#miniScene205,#miniInfo205{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+#miniInfo205{font-size:11px;color:#40645d;font-variant-numeric:tabular-nums}
+#base #health{font-size:12px!important;padding:0 3px;line-height:1.2}
+body.diving #corner #waterView{transition:box-shadow .16s,transform .12s}
+@media(min-width:761px) and (max-height:930px){
+ #base .mini205 #mini{height:43px;width:43px}
+ #task #goal{padding:0;border:0;margin:6px 0}
+ #task #detail{margin:7px 0}
+ #task progress{margin:3px 0 6px}
+ #task #mode{margin:2px 0}
+}
+@media(min-width:761px) and (max-height:770px){
+ #base .mini205 #mini{height:35px;width:35px}
+ #base .mini205{gap:5px}
+ #monitor .controlRow,#monitor #systems{margin-bottom:4px}
+ #monitor #soil{margin:4px 0;line-height:1.24}
+ #monitor #cycles{margin-top:3px;padding:4px}
+ #monitor #cycles b{font-size:0}
+ #monitor #cycles b::before{content:'循环';font-size:11px}
+ #task #proposal{margin-bottom:4px}
+ #task #detail{margin:5px 0}
+ #task #autonomy{margin:2px 0;padding:6px}
+ #task #rank{margin:6px 0 3px}
+ #task #assistRatio{margin-block:4px}
+ #task #goal{margin:4px 0}
+ #task #mode{font-size:12px}
+}
+@media(max-width:1140px){
+ #base .mini205{gap:3px}
+ #base .mini205 #mini{height:31px;width:31px}
+ #base .mini205>div{font-size:11px}
+ #miniInfo205,#base #health{font-size:10.5px!important}
+}
+@media(max-width:760px){
+ #base .mini205 #mini{height:29px;width:29px}
+ #base #moreAdvice{font-size:11px}
+ #base #station{font-size:10px!important}
+ #fold-monitor[aria-expanded=false],#fold-task[aria-expanded=false]{height:37px;padding:0 8px;border-radius:10px}
+}
+/* Same actions on touch screens. One gesture either aims or inspects. */
+#rise205,#act205{display:none}
+@media(pointer:coarse),(hover:none){
+ body.diving #diveHelp{display:flex;align-items:center;gap:5px;max-width:97vw;padding:6px 7px;flex-wrap:wrap;justify-content:center;bottom:74px}
+ body.diving #diveHelp span,body.diving #finder204 div{display:none}
+ body.diving #diveHelp button{min-height:38px;font-weight:750;padding:7px 12px}
+ body.diving #diveHelp #act205:not([hidden]),body.diving #diveHelp #rise205{display:inline-block}
+ body.diving #diveHelp #act205{background:#ffe7a1;color:#66461b}
+ body.diving #diveHelp:has(#leaveFish:not([hidden])) button:not(#leaveFish){display:none!important}
+}
+
+@media(max-width:1040px){
+ body.diving header .pill{display:none}
+}
+@media(min-width:761px) and (max-width:975px){
+ header #library{width:38px;height:38px;overflow:hidden;padding:0;gap:0;font-size:0}
+ header #library:before{display:inline-block;margin:0;vertical-align:middle;flex-shrink:0;width:18px;height:18px;font-size:15px}
+ header .pill{padding:0 10px;font-size:12px}
+ header>.row:last-child{gap:5px}
+ body:not(.diving) nav{left:46%}
+}
+@media(max-width:840px) and (max-height:530px){
+ body.diving #botState{font-size:11px;padding:8px 10px}
+ body.diving #finder204{bottom:116px}
+}
+@media(pointer:coarse) and (max-height:530px){
+ body.diving #diveHelp{bottom:17px}
+ body.diving #finder204{bottom:71px;max-width:31vw}
+ body.diving #waterView{bottom:70px}
+}
+@media(pointer:coarse) and (max-width:550px){
+ body.diving #finder204{max-width:calc(100vw - 24px);bottom:138px}
+}
+body.diving #diveTag:not(:empty){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:top .135s ease-out}
+@media(prefers-reduced-motion:reduce){body.diving #diveTag:not(:empty){transition:none}}

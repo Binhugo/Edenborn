@@ -23,7 +23,7 @@ function individual(a){
  '<div class="box">年龄 '+(a.age+(a.ageOffset||0)).toFixed(1)+' 天　'+(protectedAnimals()?'': '能量 '+a.e.toFixed(1))+'　'+(kind(a)===2?'水温':'当地气温')+' '+localTemp(a).toFixed(1)+' °C　'+(kind(a)===2?'水质压力 '+Math.round(waterStress()*100):'当地湿度 '+Math.round(micro(a).rh))+'%　'+habitatFit(a).reason+(protectedAnimals()?'':' · 累积压力 '+Math.round((a.strain||0)*100)+'%')+'　后代 '+a.offspring+'<br>亲代 '+(a.parents.map(i=>'#'+i).join(' × ')||'无记录')+(a.variant?'　稀有变异 · '+traits[a.variant-1]:'')+'</div>'+
  profile18(a)+animalTraitBars(a.dna,s.original??a.dna)+
  '<p class="muted">100% 为基础值，金线为这一物种首次记录的均值。体型、视野、速度、食量和繁殖力提高都会带来能耗。耐寒使适温下降，浅色兔在雪季较难被发现。</p>',
- {跟随观察:()=>waterView?beginFollow(a):watchFromAbove(a),动物名册:animalRoster,查看谱系:()=>evolutionPanel(s.id)})
+ {...observationActions205(a),...(waterView?{}:{俯视跟随:()=>watchFromAbove(a)}),动物名册:animalRoster,查看谱系:()=>evolutionPanel(s.id)})
 }
 function evolutionPanel(selected){
  const unfiled=w.succ.novel?.find(b=>!b.published)

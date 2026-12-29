@@ -1,3 +1,27 @@
+// Field recommendations use the same land regions as mate search and feeding.
+// Store only a short snapshot when the existing age summary is sampled.
+function foxRange205(sid=null){
+ const foxes=w.animals.filter(a=>a.k===1&&a.e>0&&(sid==null||a.sid===sid))
+ const adults=foxes.filter(a=>stageOf(a)==='成年')
+ const pair=adults.some((a,i)=>adults.some((b,j)=>j>i&&b.sid===a.sid&&connected(a,b)))
+ let total=0,available=0,alternatives=false
+ if(foxes.length){
+  const regions=new Set(foxes.map(a=>zone(a,false)))
+  regions.delete(0)
+  for(const a of w.animals)if(!a.k&&a.e>0){total++;if(regions.has(zone(a,false)))available++}
+  alternatives=w.web.patches.some(a=>smallPrey205(a)&&a.b>.15&&regions.has(zone(a,false)))
+ }
+ const empty=!!w.landCore&&w.landCore<.83&&!w.plants.some(a=>!a.k&&!isAquatic(a)&&a.b>.15&&a.x*a.x+a.z*a.z>(4.38*w.landCore)**2)
+ return {total,available,alternatives,empty,split:adults.length>=2&&!pair}
+}
+function huntingAdvice205(f){
+ if(!f)return ''
+ if(f.split)return '现有成狐没有可相遇的同分支配偶。打开生态图层，检查隔离带或水道是否切断活动区。'
+ if(f.total>f.available&&f.available<Math.max(6,f.total*.66))return '全球有 '+f.total+' 只兔，只有 '+f.available+' 只与狐狸在连通陆地上。先疏通草地，暂缓加狐。'
+ if(f.empty)return '扩建区还缺可食地被。沿原草场向外分片种草，等幼兔出现后再考虑加狐。'
+ if(!f.available&&f.alternatives)return '可取食小型猎物，但没有可达的兔群。先恢复草地和兔群，观察能量能否回升。'
+ return ''
+}
 // Counts are per lineage. Capacity is shared by lineages of the same animal type.
 function population194(){
  const groups=new Map(),all=creatures(),counts=[0,0,0,0,0],quota=limits(),caps=quota.breeding
@@ -11,7 +35,7 @@ function population194(){
   const temp=(k===2?w.env.waterTemp:localTemp(a))+shift
   if(temp>=lo&&temp<=hi&&(temp-2<lo||temp+2>hi))g.sensitive++
   if(a.brood)g.brood++
-  if(enabledLife(32)&&a.age+(a.ageOffset||0)+3>=lifeRules[k].old*(a.longevity196||1)*(detailedNeeds()?1:1.12))g.loss++
+  if(enabledLife(32)&&a.age+(a.ageOffset||0)+3>=lifeSpan205(a))g.loss++
  }
  for(const a of all){
   const g=groups.get(a.sid),k=g.k
@@ -26,22 +50,25 @@ function population194(){
   if(why)g.blocks[why]=(g.blocks[why]||0)+1
   else g.ready++
  }
+ for(const g of groups.values())if(g.k===1)g.hunt205=foxRange205(g.id)
  return [...groups.values()]
 }
 function advice194(g){
  const k=g.k,r=lifeRules[k],young=g.ages[0]+g.ages[1],foods=['草丛','兔群','藻类和小型水生动物','藻类与水生无脊椎动物','草丛和嫩叶']
  const messages=[]
  if(g.loss)messages.push('未来 3 天内有 '+g.loss+' 只将达到寿命上限，优先保留年轻个体。')
- if(g.total>=g.cap){
+ const habitat=k===1?huntingAdvice205(g.hunt205):''
+ if(habitat)messages.push(habitat)
+ if(g.total>=g.cap&&!habitat){
   if(young||g.brood)messages.push('已有幼体或正在繁殖，先暂停投放，观察'+foods[k]+'能否恢复。')
-  else if(g.total===g.cap&&!g.loss)messages.push('当前数量已合适，无需加放。')
+  else if(g.total===g.cap&&!g.loss&&g.ages[2]>=2)messages.push('当前数量已合适，无需加放。')
   else messages.push('当前 '+g.total+' 只，繁殖参考容量 '+g.cap+' 只。先恢复'+foods[k]+'，避免继续加放。')
  }
  if(g.brood)messages.push((k===2||k===3?'孵化中':'孕育中')+' '+g.brood+' 只，预留食物和幼体空间。')
  if(g.ages[2]<2){
   const need=(2-g.ages[2])+' 只同分支成体'
   messages.push('缺少'+need+'。'+(young?'保留幼体，等幼体成熟后再观察。':g.total<g.cap?'从仓库补入'+need+'。':'腾出空间后补充同分支配偶。'))
- }else if(!g.ready){
+ }else if(!g.ready&&!habitat){
   const reason=Object.keys(g.blocks).sort((a,b)=>g.blocks[b]-g.blocks[a])[0]
   const hint={'季节':'等待'+r.seasons.map(i=>seasons[i].name).join('、')+'季繁殖窗口。','水温':'锦鲤繁殖需水温至少 18 °C，先观察昼夜水温。','水面':'恢复湖面，再布置湿岸。','压力':'','环境压力':'查看个体主要限制，调整局部温湿度或溶氧。','能量':'能量不足，在活动区恢复'+foods[k]+'。','饮水':'疏通通往湖岸的路线。','浅水':'保留连通浅水区供锦鲤产卵。','湿岸':'为绿头鸭保留可达的浅水湿岸。','恢复期':'等待产后恢复，避免立即补投。','距离':'有可达配偶，尚未靠近，先观察求偶移动。','连通':'检查隔离带、地形连通性与同伴的环境压力。'}[reason]
   if(hint)messages.push(hint)

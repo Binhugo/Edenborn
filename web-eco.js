@@ -113,13 +113,16 @@ function limits(refresh=false){
  const biomass203=taxa.map(()=>0)
  for(const p of w.web.patches){biomass203[p.k]+=p.b;patches[p.k]++;microRisk[p.k]+=clamp(p.risk||0,0,1)}
  const r=pop[0]+pop[5],fish=pop[2],deer=pop[4]
+ const regional=scaleWorld()>1.05||w.evo.divider?localSupply205(herbs):null
  const gas=clamp(oxygen()/17,.1,1),do2=clamp(wetOxygen()/70,0,1)
  const larvae=w.web.patches.reduce((n,a)=>n+(a.k===7&&a.age<2?a.b:0),0)
  const algae=w.algae,bugs=biomass203[5]+biomass203[7],food=algae/(1+.15*(biomass203[5]+biomass203[6]+biomass203[7]))
  const space=[54*landArea,8*landArea,32*water,4*water,6*landArea]
- const meals=[herbs*.46/(1+.12*deer+.1*biomass203[9]),(r+.48*(biomass203[9]+biomass203[16]+biomass203[17]))/2.85*r/(r+pop[1]+pop[6]+.01)/Math.pow(Math.max(1,scaleWorld()),.5),food*.48+Math.min(4,waterLitter()*.14)+bugs*2/(1+.4*biomass203[11])+biomass203[12],food*.12+biomass203[6]*.7+bugs,leaves*.14/(1+r*.025)]
+ const targetMass=regional?regional.prey:r+.48*w.web.patches.reduce((n,p)=>n+(smallPrey205(p)?p.b:0),0)
+ const alternative=Math.max(0,targetMass-(regional?regional.rabbits:r))
+ const meals=[herbs*.46/(1+.12*deer+.1*biomass203[9]),targetMass/2.85*(r+alternative)/(r+alternative+pop[1]+pop[6]+.01),food*.48+Math.min(4,waterLitter()*.14)+bugs*2/(1+.4*biomass203[11])+biomass203[12],food*.12+biomass203[6]*.7+bugs,leaves*.14/(1+r*.025)]
  // Widely scattered bites cannot support as many dependent young as continuous pasture.
- if(scaleWorld()>1.05)meals[0]*=.62+.38*clamp(herbs/(landArea*53),0,1)
+ if(regional)meals[0]*=regional.grazing
  // Net resource trend buffers recruitment before the standing crop is depleted.
  const history=w.resources20
  if(history?.length>=3)for(const k of [0,2,3,4]){
@@ -129,7 +132,7 @@ function limits(refresh=false){
  // Avoid expanding a predator cohort on a brief prey boom. Recent intake matters while gestating.
  if(history?.length>=3){
   const prey=history.reduce((sum,row)=>sum+(row[2]??r),0)/history.length
-  meals[1]*=r?clamp((prey/r)**.65,.62,1.22):0
+  meals[1]*=r+alternative>0?clamp(((prey+alternative)/(r+alternative))**.65,.62,1.22):0
  }
  const stock=space.map((n,i)=>Math.min([115,24,72,16,21][i],Math.ceil(n*1.35)))
  const foodStress194=[]
@@ -149,22 +152,38 @@ function limits(refresh=false){
  const fishRoom=Math.floor(Math.min(water*9,animal[2])*(history?.length>=5?1:.66))
  animal[2]=Math.max(0,fishRoom)
  const breeding=animal.slice()
- // Recruitment headroom for cohorts close to senescence, bounded by habitat and food.
+ // Territorial space and food are different constraints. Older foxes range
+ // less and can share part of a home range with the next cohort. They still
+ // eat: overlap never increases the prey budget or supplies a missing mate.
+ let overlap=0,dependents=0,stores=0
  for(const a of creatures()){
-  const k=kind(a)
-  if((k===1||k===2)&&(stageOf(a)==='老年'||a.age+(a.ageOffset||0)>lifeRules[k].old*(k===1?.6:.65))&&enabledLife(32)&&a.risk<.4&&meals[k]>=pop[k]*.85)
+  const k=kind(a),age=a.age+(a.ageOffset||0)
+  if(k===2&&enabledLife(32)&&(stageOf(a)==='老年'||age>lifeRules[k].old*.65)&&a.risk<.4&&meals[k]>=pop[k]*.85)
    breeding[k]=Math.min(stock[k],Math.ceil(space[k]),breeding[k]+1)
+  if(k===1){
+   if(enabledLife(32))overlap+=territoryShare205(a)
+   // Measured body condition can bridge a temporary dip in hunting.
+   // Only a reproductive adult's surplus counts, and the litter is paid
+   // for directly from the parent's reserve at birth.
+   if(stageOf(a)==='成年'&&!a.brood&&a.strain<.36)
+    stores+=clamp(a.e/(lifeRules[1].food*a.dna[4])-.73,0,.42)
+   dependents+=1-clamp((age-1)/5,0,1)
+  }
  }
- // Breeding territories overlap briefly when a cohort is approaching retirement.
- const retiring=w.animals.filter(a=>a.k===1&&a.age+(a.ageOffset||0)>lifeRules[1].old*0.6).length
- const relief=Math.min(1,retiring,Math.floor(r/6))
  breeding[2]=Math.min(breeding[2],animal[2]+Math.ceil(animal[2]*.25))
- // A territory is shared by the breeding adults and dependent young.
- // Limit litters by actual prey supply, not all the newly added space.
- const territories=Math.ceil(Math.min(landArea*2.2,1+Math.sqrt(Math.max(0,r)/Math.max(1,scaleWorld()))*.4))
+ // A surplus at the start of a run does not immediately create new territories.
+ const sustained=history?.length>=5?Math.min(r,history.reduce((sum,row)=>sum+(row[2]??r),0)/history.length):r
+ const territories=Math.ceil(Math.min(landArea*2.2,1+Math.sqrt(Math.max(0,Math.min(sustained+alternative,targetMass)))*.39))
  animal[1]=Math.min(animal[1],territories)
- const pupRoom=w.ctrl.seasons&&meals[1]>=pop[1]+pop[6]+.6&&r>=4.7*(pop[1]+pop[6])?1:0
- breeding[1]=Math.min(breeding[1],territories+Math.max(relief,pupRoom))
+ // The dam provisions her litter and the kits use part of the adults'
+ // territory until they disperse. Allow only the fraction actually available
+ // under BOTH constraints, including the other kits already on the ground.
+ const foxes=pop[1]+pop[6]
+ const room=territories+overlap-foxes+.55*dependents
+ const sustainedFood=meals[1]+Math.min(.26*meals[1],stores)
+ const head=sustainedFood*gas*(1-pressure[1]/Math.max(1,foxes))-foxes+.4*dependents
+ const kitRoom=Math.floor(Math.min(head/.6,room/.71))
+ breeding[1]=Math.min(stock[1],Math.floor(space[1]),Math.max(0,foxes+kitRoom))
  const totalPlants=Math.min(650,Math.round(310*landArea+90*water))
  const seedlings=plants.map((n,k)=>{
  const room=(k===7?water:landArea)*([1,9].includes(k)?36:[6,8].includes(k)?58:175)

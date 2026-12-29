@@ -6,7 +6,7 @@ function plantCard(p){
  wide(plantName(p)+' · #'+p.id,'<div class="career"><strong>第 '+p.gen+' 代 · '+p.origin+'</strong><span>生物量 '+p.b.toFixed(2)+' · 已观测 '+Math.floor(p.age09)+' 天</span></div>'+
  '<p>亲本 '+(p.parent?'#'+p.parent+(p.donor?' × #'+p.donor:''):'初始种源')+'　根系竞争 '+Math.round(100*(p.rootLoad||0))+'%　遮阴 '+Math.round(100*a.shadow)+'%　环境压力 '+Math.round(100*(p.risk||0))+'%</p>'+
  traitBars(traitLabels,genes)+'<p>100% 为性状基准。叶面积影响光能获取与遮阴，根系影响邻株竞争，耐寒和耐旱改变适生范围。花色在野花和三叶草上可见。</p>'+
- '<div class="box">'+(isAquatic(p)?waterLabel():'当地 '+a.temp.toFixed(1)+' °C · 土水 '+Math.round(a.soil)+' · 有效日照 '+a.light.toFixed(1)+' h')+'</div>',{种子库:()=>successionPanel(1),演替记录:()=>successionPanel()})
+ '<div class="box">'+(isAquatic(p)?waterLabel():'当地 '+a.temp.toFixed(1)+' °C · 土水 '+Math.round(a.soil)+' · 有效日照 '+a.light.toFixed(1)+' h')+'</div>',{...observationActions205(p),种子库:()=>successionPanel(1),演替记录:()=>successionPanel()})
 }
 function curve09(records){
  if(records.length<2)return '<div class="box">运行满两天后显示群落曲线。</div>'

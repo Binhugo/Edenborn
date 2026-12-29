@@ -113,6 +113,8 @@ function stockAdvice201(id,q){
   return '锦鲤产卵需要水温达到 18°C，当前 '+w.env.waterTemp.toFixed(1)+'°C。'+(w.ctrl.seasons?'等春夏回暖再判断，暂不补鱼。':'若长期偏冷，可在造景台检查水温设置。')
  if(id==='a2'&&q.pop[2]&&q.pop[2]>=q.animal[2])return '现有 '+q.pop[2]+' 条，当前参考容量 '+q.animal[2]+' 条。先等水藻恢复，保持浅岸，暂不补鱼。'
  if(id==='a1'||id==='a6'){
+  const hint=huntingAdvice205(foxRange205())
+  if(hint)return hint
   if(!rabbits)return '球内还没有兔群。先种草、引入兔子，看到幼兔后再考虑狐狸。'
   if(rabbits<Math.max(12,6*(foxes+1)))return '当前有 '+rabbits+' 只兔和 '+foxes+' 只狐。先让兔群恢复，暂不加狐。'
   if(!foxes&&rabbits>=12&&id==='a1')return '先观察兔群能否连续繁殖，食物充足时再分次引入两只同种狐狸。'

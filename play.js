@@ -48,12 +48,12 @@ function playSong(i){
 }
 function nextSong(){
  const count=scores191.length
- return repeat191==='random'?(song191+1+Math.floor(Math.random()*(count-1)))%count:(song191+1)%count
+ return repeat191==='random'?(song191+1+Math.floor((.5+.5*soundscape205.noise())*(count-1)))%count:(song191+1)%count
 }
 track.onended=()=>playSong(repeat191==='one'?song191:nextSong())
 track.onplay=track.onpause=()=>{musicIcon();syncPlayer()}
 function player191(){
- modal('生境配乐','<div class="songs191">'+scores191.map(([n],i)=>'<button data-song="'+i+'"><small>0'+(i+1)+'</small> '+escapeText(n)+'</button>').join('')+'</div><div class="controls191"><button id="prev191">上一首</button><button id="toggle191" class="go"></button><button id="next191">下一首</button></div><label class="controls191">播放顺序<select id="order191"><option value="list">列表循环</option><option value="one">单曲循环</option><option value="random">随机播放</option></select></label><label class="controls191">音量<input id="vol191" type="range" min="0" max="1" step=".01" value="'+track.volume+'"></label><label class="controls191">投放音效<input id="effects204" aria-label="投放音效音量" type="range" min="0" max="1" step=".01" value="'+fxAmount204+'"></label><p>投放音效可单独调到静音。潜水时配乐随深度变得低沉。</p><div class="controls191"><button class="go" id="addMusic">＋ 加入本地音乐</button><button id="clearMusic" '+(scores191.length===3?'disabled':'')+'>移除本地曲目</button></div><p class="muted">支持多选，仅保存在本机。移除不会删除原文件。</p>')
+ modal('生境配乐','<div class="songs191">'+scores191.map(([n],i)=>'<button data-song="'+i+'"><small>0'+(i+1)+'</small> '+escapeText(n)+'</button>').join('')+'</div><div class="controls191"><button id="prev191">上一首</button><button id="toggle191" class="go"></button><button id="next191">下一首</button></div><label class="controls191">播放顺序<select id="order191"><option value="list">列表循环</option><option value="one">单曲循环</option><option value="random">随机播放</option></select></label><label class="controls191">配乐音量<input id="vol191" type="range" min="0" max="1" step=".01" value="'+track.volume+'"></label><label class="controls191">投放音效<input id="effects204" aria-label="投放音效音量" type="range" min="0" max="1" step=".01" value="'+fxAmount204+'"></label><label class="controls191">环境音效<input id="ambient205" aria-label="环境音量" type="range" min="0" max="1" step=".01" value="'+soundscape205.volume+'"></label><p class="muted">环境音控制风雨、脚步、生物鸣叫和水声。各音量都可调至静音。</p><div class="controls191"><button class="go" id="addMusic">＋ 加入本地音乐</button><button id="clearMusic" '+(scores191.length===3?'disabled':'')+'>移除本地曲目</button></div><p class="muted">支持多选，仅保存在本机。移除不会删除原文件。</p>')
  all('[data-song]').forEach(b=>b.onclick=()=>playSong(+b.dataset.song))
  $('#addMusic').onclick=()=>chooseAudio.click()
  $('#clearMusic').onclick=()=>{
@@ -68,6 +68,13 @@ function player191(){
  $('#order191').onchange=e=>{repeat191=e.target.value;rememberMusic()}
  $('#effects204').oninput=e=>{fxAmount204=+e.target.value;try{localStorage.setItem('edenborn.effects',String(fxAmount204))}catch{}}
  $('#effects204').onchange=()=>dropAudio204('leaf')
+ $('#ambient205').oninput=e=>soundscape205.setLevel(e.target.valueAsNumber)
+ $('#ambient205').onchange=()=>soundscape205.touch(afloat)
+ for(const slider of all('.controls191 input[type=range]')){
+  const out=document.createElement('output')
+  const change=()=>{out.textContent=Math.round(slider.valueAsNumber*100)+'%';slider.setAttribute('aria-valuetext',out.textContent)}
+  slider.after(out);change();slider.addEventListener('input',change)
+ }
  $('#vol191').oninput=e=>{track.volume=+e.target.value;rememberMusic()}
  syncPlayer()
 }
@@ -202,6 +209,8 @@ function hud(){
  $('#ecoDate').textContent='生态历 '+(Math.floor(w.day/24)+1)+' 年 · '+(w.ctrl.seasons?seasons[season()].name+'季':'四季关')+' ›'
  $('#day').textContent=(sunlight(w.day)>0?'☀':'☾')+' 第 '+(1+Math.floor(w.day))+' 天'
  $('#pause').textContent=paused?'▶':'Ⅱ'
+ $('#pause').setAttribute('aria-label',paused?'继续模拟':'暂停模拟')
+ $('#pause').title=paused?'继续模拟':'暂停模拟'
  all('[data-rate]').forEach(b=>b.classList.toggle('active',!paused&&+b.dataset.rate===rate))
  all('#tools button,#more button').forEach((b,i)=>{
  b.disabled=i>0&&i!==7&&(w.pending||w.closed||(!locked(i)&&w.funds<cost[i]))
@@ -212,7 +221,7 @@ function hud(){
  updateMarkup('#soil','水藻 '+Math.floor(w.algae)+'　土壤养分　<b>'+Math.ceil(w.soil)+'</b><p class="muted">待分解 '+Math.ceil(w.waste)+'　乔木 '+w.plants.filter(isCanopy).length+'</p><p class="muted">栖息面积 '+Math.round(100*area())+'% · 水域 '+(hasLake()?Math.round(w.waterArea/60*100):0)+'%</p>')
  $('#goal').textContent=w.pending?'✓ 已发表 · 待选奖励':w.report?'✓ 研究成果待发表':w.closed?'封闭中 · '+modes[w.mode]:'封闭实验'
  let desc=['草量 ≥ 10，兔子和狐狸存活。','草量 ≥ 10，兔狐存活，锦鲤 ≥ 3，水藻 ≥ 3。','跨越四季，草量 ≥ 20，兔、狐、鱼都存活。','维持植物或水藻存活，按目标气候评估真实度。','维持生产者与至少 3 种小型生物，含初级消费者及蚯蚓、水虱或真菌。','维持植被或种子库，第 8 天进行扰动。','第 8、55 天进行扰动，记录群落变化。','在 100 天内观测到同一谱系新增 4 代。'][w.mode]
- $('#detail').textContent=w.pending?'请从已抽取的三项奖励中保留一项。':w.report?'成功！为论文命名并发表，按评级抽取三张奖励。':desc+(w.closed?' 重新开放会清零进度。':problem()?' 还需满足条件。':' 成功后可发表论文。')
+ $('#detail').textContent=w.pending?'请从已抽取的三项奖励中保留一项。':w.report?'成功！为论文命名并发表，按评级抽取三张奖励。':desc+(w.closed?' 重新开放会清零进度。':problem()?' 还需满足条件。':'')
  $('#elapsed').textContent=w.streak.toFixed(1)+' 天'
  $('#target').textContent=w.mode===7?'新增 '+(w.closed?w.review.long.advance:0)+' / 4 代':'目标 '+duration()+' 天'
  $('progress').max=duration();$('progress').value=w.streak
@@ -350,6 +359,7 @@ onkeydown=e=>{
  if(!dlg.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.code==='KeyH'||scenic&&e.key==='Escape')){
  e.preventDefault();if(!e.repeat)setScenic(!scenic);return
  }
+ if(!dlg.open&&following&&e.key==='Escape'){e.preventDefault();endFollow();return}
  if(dlg.open||netMode?.keys&&e.key!=="Escape")return;if(waterView&&['KeyW','KeyS','KeyA','KeyD','Space'].includes(e.code))return swimKey(e);if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('#pause').click()}if(e.key==='Escape')select(0)}
 function resetCam(){stopWatch();exitDive();panX=panZ=0;az=0;el=.49;zoom=1+Math.min(.38,(moduleScale(w)-1)*.58);fit()}
 function zoomBy(f,e){learned20('view');
@@ -374,20 +384,42 @@ $('#home').onclick=()=>{
  lastScan=-Infinity;redraw=true
 }
 $('#plus').onclick=()=>zoomBy(1.15);$('#minus').onclick=()=>zoomBy(1/1.15)
-let view=$('#view'),start
+let view=$('#view'),start,finger205
 view.onwheel=e=>{if(netMode?.drag)return;zoomBy(e.deltaY>0?.91:1.1,e)}
-view.oncontextmenu=e=>{e.preventDefault();if(!netMode?.keys&&!scenic)select(0)}
-view.onpointerdown=e=>{if(waterView&&e.button===0)return scenic?setScenic(false):inspectDive();if(e.button===2&&netMode?.keys)return beginCatch(e);if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
+view.oncontextmenu=e=>{e.preventDefault();if(waterView)return !finger205&&e.pointerType!=='touch'&&wildlife205.action();if(!netMode?.keys&&!scenic)select(0)}
+view.onpointerdown=e=>{
+ if(waterView&&e.button===0){
+  if(e.pointerType==='touch'){
+   if(!finger205){finger205={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};view.setPointerCapture(e.pointerId)}
+   return
+  }
+  return scenic?setScenic(false):inspectDive()
+ }
+ if(e.button===2&&netMode?.keys)return beginCatch(e);if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
 view.onpointermove=e=>{
- if(waterView)return lookDive(e)
+ if(waterView){
+  if(e.pointerType!=='touch')return lookDive(e)
+  const p=finger205
+  if(!p||p.id!==e.pointerId)return
+  const dx=e.clientX-p.x,dy=e.clientY-p.y
+  if(!p.moved&&Math.hypot(dx,dy)<6)return
+  p.moved=true;p.x=e.clientX;p.y=e.clientY
+  lookDive({movementX:dx,movementY:dy,clientX:innerWidth/2,clientY:innerHeight/2})
+  return
+ }
  if(netMode?.drag)return stretchCatch(e)
  moveNet(e)
  if(!start){probe193(e);return}
  let dx=e.clientX-start[0],dy=e.clientY-start[1]
  if(Math.hypot(dx,dy)>4||start[4]){start[4]=1;learned20('view');az=start[2]-dx*.008;el=clamp(start[3]+dy*.006,-1.56,1.56);camera()}
 }
-view.onpointercancel=()=>{start=null;clearCatch()}
+view.onpointercancel=()=>{finger205=start=null;edgeYaw=0;clearCatch()}
 view.onpointerup=e=>{
+ if(finger205&&finger205.id===e.pointerId){
+  const tap=!finger205.moved;finger205=null
+  if(tap&&waterView)return scenic?setScenic(false):inspectDive()
+  return
+ }
  if(netMode?.drag)return endCatch(e)
  if(!start||start[4]){start=null;return}start=null
  if(scenic)return setScenic(false)
@@ -466,7 +498,7 @@ function loadSave(key){try{
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.4','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。机器人视角用 WASD 移动、空格跳跃或上浮，Tab 切换目标，Shift 精瞄。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ modal('Edenborn　2.0.5','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。机器人视角用 WASD 移动、空格跳跃或上浮，Tab 切换目标，Shift 精瞄。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
  const fear=document.createElement('button')
  fear.id='gentle195';fear.className='go'
  const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}
@@ -533,8 +565,12 @@ function frame(now){
  blend=clamp(acc/.2,0,1)
  dirty+=delta;if(dirty>(w.plants.length>360?.48:.33)){plants(true);hud();dirty=0}
  }
- if(waterView&&!dlg.open&&!document.hidden)swimFrame(delta)
+ if(waterView&&!dlg.open&&!document.hidden){
+  swimFrame(delta)
+  if(wildlife205.animate||following&&performance.now()-lastFollow<1100&&following.settling>performance.now())redraw=true
+ }
  if(redraw&&!document.hidden)render(clock)
+ soundscape205.mix(now)
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

@@ -33,15 +33,17 @@ function micro(p){
  let cache=microCache.get(w),tick=Math.floor(w.day*4)
  if(!cache||cache.tick!==tick||cache.lake!==hasLake()){
  const shade=cache?cache.shade.fill(0):new Float32Array(1681)
+ const canopyScale=Math.min(1,1/scaleWorld())
  const foliage=w.ctrl.seasons&&w.ctrl.scene!==4?annual20([.78,1,.81,.32]):1
  for(const t of w.plants){
  let r=isCanopy(t)?4:plantType(t)===6?2:0
  if(!r)continue
+ const reach=r*canopyScale
  const opacity=(r===4?.78:.35)*Math.min(1,t.b/1.7)*botany(t)[0]*(plantType(t)===6||plantType(t)===1&&t.id%3===0?foliage:1)
  const u=Math.round(t.x*4+20),v=Math.round(t.z*4+20)
  for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
  const n=u+i+(v+j)*41
- shade[n]=Math.min(1,shade[n]+Math.max(0,1-(i*i+j*j)/(r*r))*opacity)
+ shade[n]=Math.min(1,shade[n]+Math.max(0,1-(i*i+j*j)/(reach*reach))*opacity)
  }
  }
  if(cache){cache.tick=tick;cache.lake=hasLake();cache.cells.length=0}

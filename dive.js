@@ -136,20 +136,14 @@ function robotMix(force=false){
  rolloff.frequency.setTargetAtTime(Math.min(20000,cutoff*1.3),t,fade)
  musicLevel.gain.setTargetAtTime(1-.62*amount,t,fade)
  ambience.frequency.setTargetAtTime(amount?920-520*amount:6300,t,.11)
- gain.gain.setTargetAtTime(!track.paused&&!track.muted?(.115+.035*amount)*waterGain*track.volume:0,t,.2)
+ gain.gain.setTargetAtTime(!document.hidden&&!track.muted?(.098+.035*amount)*waterGain*soundscape205.volume:0,t,.2)
 }
-function splash(){
- if(!subAudio||track.paused||track.muted)return
- const {ctx,buffer}=subAudio,n=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime
- n.buffer=buffer;n.playbackRate.value=1.45;n.connect(g).connect(ctx.destination)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.29*track.volume,t+.04);g.gain.linearRampToValueAtTime(0,t+.51)
- n.start(t,.21,.85)
-}
+function splash(){soundscape205.splash()}
 function underwaterSound(enter){
  try{
  if(!subAudio){
  if(!enter)return
- const ctx=fxContext204||new AudioContext(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+ const ctx=fxContext204??=new AudioContext(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
  filter.type='lowpass';filter.frequency.value=20000;filter.Q.value=.4
  const source=ctx.createMediaElementSource(track)
  const rolloff=ctx.createBiquadFilter(),musicLevel=ctx.createGain(),ambience=ctx.createBiquadFilter()
@@ -159,8 +153,8 @@ function underwaterSound(enter){
  let hiss=0
  for(let i=0;i<data.length;i++){
  const s=i/ctx.sampleRate,d=s%.73
- hiss=.965*hiss+.035*(Math.random()*2-1)
- data[i]=hiss*.72+Math.sin(6.28*(280+115*Math.sin(s*1.4)+d*370)*d)*Math.exp(-d*22)*.042
+ hiss=.965*hiss+.035*soundscape205.noise()
+ data[i]=hiss*.62+Math.sin(6.28*(280+115*Math.sin(s*1.4)+d*370)*d)*Math.exp(-d*22)*.034
  }
  const loop=ctx.createBufferSource();loop.buffer=buffer;loop.loop=true;gain.gain.value=0
  loop.connect(ambience).connect(gain).connect(ctx.destination);loop.start()
@@ -172,14 +166,16 @@ function underwaterSound(enter){
  }catch{if(enter)toast('当前设备无法启用水下混音')}
 }
 function diveLabel(){
+ $('#pause').title=waterView?'暂停 / 继续模拟':'暂停 / 继续（空格）'
  $('#waterView').textContent=waterView?'离开生态球':pendingDive?'取消':'进入生态球'
  $('#waterView').setAttribute('aria-pressed',String(waterView||pendingDive))
  document.body.classList.toggle('diving',waterView)
  document.body.classList.toggle('landing',pendingDive)
 }
 function exitDive(){
- stopSwim()
+ finger205=null;stopSwim()
  endFollow();showTarget(null)
+ wildlife205.reset()
  arms.visible=false;afloat=dived=jumping=false;lift=entryDelay=0
  const was=waterView
  waterView=pendingDive=false;waves.visible=motes.visible=false
@@ -194,12 +190,7 @@ function startDive(x,y){
  if(!hit||hit.point.x**2+hit.point.z**2>=19.2||hit.point.y<robotFloor(hit.point.x,hit.point.z)-.06)return toast('请点选岛内的地面或水面')
  if(!findLanding(hit.point.x,hit.point.z))return toast('这里太拥挤，请选择附近空地')
  const {x:u,z:v}=swim
- afloat=inWater(u,v);dived=jumping=false;lift=0;entryDelay=afloat?.35:0
-
- diveYaw=Math.atan2(-u,-v);divePitch=-.08;subCam.fov=72;stopSwim()
- pendingDive=false;waterView=true;arms.visible=true
- underwaterSound(true);if(afloat)splash()
- diveLabel();redraw=true
+ deploy205(Math.atan2(-u,-v),-.08)
 }
 const swimKeys=new Set()
 let swimSpeed=0,turnX=0,turnY=0,edgeYaw=0
@@ -227,7 +218,13 @@ window.addEventListener('keyup',e=>{swimKeys.delete(e.code);if(precision&&e.key=
 window.addEventListener('blur',stopSwim)
 document.addEventListener('visibilitychange',stopSwim)
 function lookDive(e){
- if(dlg.open||following)return
+ if(dlg.open)return
+ if(following){
+  following.yaw-=clamp(e.movementX,-55,55)*.004*subCam.fov/72
+  following.elevation=clamp(following.elevation+clamp(e.movementY,-45,45)*.0015,-.17,.58)
+  following.settling=performance.now()+720;redraw=true
+  return
+ }
  const sensitivity=.0055*subCam.fov/72*(precision?.23:1)
  turnX-=e.movementX*sensitivity;turnY-=e.movementY*sensitivity
  edgeYaw=e.clientY>innerHeight*.12&&e.clientY<innerHeight*.85?(e.clientX<12?1:e.clientX>innerWidth-12?-1:0):0
@@ -311,7 +308,7 @@ function showTarget(a){
  if(!a||following){aimPoint.hidden=true;manualTarget=null;assistCount=0}
  aimed=a
  if(!a)updateFinder204(null,performance.now())
- const label=a?(following?'跟随中 · ':'')+diveName(a)+(assistCount>1?' · Tab 切换 '+assistCount+' 个目标':''):''
+ const label=a&&!following?diveName(a):''
  if(diveTag.textContent!==label)diveTag.textContent=label
 }
 // Reject distant parts by a conservative bounding sphere before testing triangles.
@@ -366,6 +363,20 @@ function reticleTarget(cycle=false){
  const prior=choices.find(p=>p.a===aimed)
  pick=!target&&prior&&prior.score<choices[0].score+.16?prior:choices[0]
  }
+ // Float the name above the subject instead of across its face. Only the
+ // low-frequency picking pass touches the HUD, even on fast displays.
+ if(pick){
+  const obj=pick.a,who=obj.dna?kind(obj):-1
+  const extent=obj.dna?[.3,.28,.084,.26,.61][who]*obj.dna[0]:
+    w.plants.includes(obj)?(obj.k?.55:.16):obj.k===14?.27:obj.k===18?.21:.145
+  const z=Math.max(.16,pick.t??diveRay.far)
+  const height=extent*innerHeight*subCam.zoom/(2*Math.tan(subCam.fov*Math.PI/360)*scaleWorld()*z)
+  const top=Math.round(clamp(height+13,32,Math.max(36,Math.min(innerHeight*.292,innerHeight*.5-(innerWidth<761?150:112)))))
+  if(Math.abs((parseInt(diveTag.dataset.lift)||0)-top)>5){
+   diveTag.style.top='calc(50% - '+top+'px)'
+   diveTag.dataset.lift=top
+  }
+ }
  aimPoint.hidden=!pick||pick.a===target
  if(!aimPoint.hidden){
  const screen=assistPoint.set(o.x+pick.x,o.y+pick.y,o.z+pick.z).project(subCam)
@@ -385,16 +396,10 @@ function inspectDive(){
  else if(w.web.patches.includes(a))inspectPatch(a)
  else if(w.plants.includes(a))plantCard(a)
  else return
- if(!following&&w.web.patches.includes(a)&&canWatch204(a)){
- const b=document.createElement('button')
- b.id='followFish';b.textContent='跟随观察'
- b.onclick=()=>{dlg.close();beginFollow(a)}
- document.getElementById('actions').prepend(b)
- }
 }
 function beginFollow(a){
  stopSwim()
- following={a,yaw:diveYaw,range:clamp(Math.hypot(swim.x-a.x,swim.z-a.z),.32,.72)}
+ following={a,yaw:diveYaw,elevation:0,settling:performance.now()+800,range:clamp(Math.hypot(swim.x-a.x,swim.z-a.z),.32,.72)}
  leaveFish.hidden=false;lastFollow=performance.now();redraw=true;showTarget(a)
 }
 function endFollow(){
@@ -405,51 +410,79 @@ function followPose(now){
  const {a,yaw,range}=following
  if(!w.animals.includes(a)&&!w.pond.includes(a)&&!w.web.patches.includes(a)){endFollow();toast('目标已离开观察范围');return}
  const dt=clamp((now-lastFollow)/1000,.001,.08);lastFollow=now
- const p=poses.get(a)
- let x=p?.sx??a.x,z=p?.sz??a.z,y
- if(!a.dna){const pos=patchPose(a,clock);x=pos.x;y=pos.y;z=pos.z}
- else y=a.k===0?fishHeight196(a,robotFloor(x,z),clock)+.036*a.dna[0]/scaleWorld():.17
- if(a.dna?[0,1,4].includes(kind(a)):!aquaticTaxon(a.k)){
- const h=a.dna?(kind(a)===4?.54:.24)/scaleWorld():y-robotFloor(x,z)
- const targetY=robotFloor(x,z)+h,distBack=a.dna?Math.max(.52,(kind(a)===4?1.55:1.03)/scaleWorld()):Math.max(.36,.68/scaleWorld())
- const blend=1-Math.exp(-dt*8)
+ const p=poses.get(a),visual=wildlife205.pose(a)
+ let x=visual?.x??p?.sx??a.x,z=visual?.z??p?.sz??a.z,y
+ if(!a.dna){const pos=visual||patchPose(a,clock);x=pos.x;y=pos.y;z=pos.z}
+ else if(a.wild&&a.k===0){
+  const body=fishBodies205.get(a)
+  if(body){x=body.x;z=body.z}
+  y=(body?.y??fishHeight196(a,robotFloor(x,z),clock))+.036*a.dna[0]/scaleWorld()
+ }else y=.17
+ const scale=scaleWorld(),aquatic=a.dna?a.wild&&a.k!==2:aquaticTaxon(a.k)
+ // A duck (or a basking turtle) is watched from above the surface. For a
+ // diving animal, keep the eye underwater and off the subject's body.
+ const surface=aquatic&&(a.dna?a.k===1:a.k===19&&y>.052)
+ const submerged=aquatic&&!surface
+ if(aquatic&&!inWater(x,z)){endFollow();toast('目标已离开水域');return}
+ if(surface&&a.dna)y=.077+.12*a.dna[0]/scale
+ if(!aquatic&&a.dna)y=robotFloor(x,z)+(kind(a)===4?.54:.24)/scale
+ const centerY=y
+ if(!aquatic&&blocked(x,y,z,0))for(const rise of [.095,.15,-.086,-.14]){
+  const q=centerY+rise/scale
+  if(!blocked(x,q,z,0)){y=q;break}
+ }
+ const radius=submerged?clamp(range,.46/scale,.75/Math.sqrt(scale)):
+   a.dna?Math.max(.52,(kind(a)===4?1.55:1.03)/scale):Math.max(.36,.68/scale)
+ const minimum=Math.max(.13,(submerged?(a.dna?.31:.22):a.dna?(kind(a)===4?.78:.47):.29)/scale)
+ const blend=1-Math.exp(-dt*8),startD=Math.hypot(x-swim.x,z-swim.z)
+ const actual=Math.atan2(x-swim.x,z-swim.z),wrap=d=>Math.atan2(Math.sin(d),Math.cos(d))
+ const high=surface?.18:submerged?-.032:.16
+ const wanted=y+high+following.elevation*(submerged?.53:1)
+ function eyeAt(u,v){
+  const bed=robotFloor(u,v)
+  if(!submerged)return Math.max(bed+eyeHeight,wanted)
+  return Math.max(bed+.066,Math.min(.024,wanted))
+ }
+ // Check only the active subject. Try the requested angle before shortening
+ // the boom, then seek a clear view on the same side of a bank / trunk.
+ function clearShot(u,h,v){
+  if(submerged&&h>.028||!clearEye(u,h,v))return false
+  return visiblePart({a,x:x-u,y:y-h,z:z-v,t:Math.hypot(x-u,y-h,z-v)},{x:u,y:h,z:v})
+ }
+ const obscured=!clearShot(swim.x,swim.y,swim.z)
+ function tryView(angle,r){
+  const u=x-r*Math.sin(angle),v=z-r*Math.cos(angle),h=eyeAt(u,v)
+  if(!clearShot(u,h,v))return false
+  // Interpolate around, not across, the animal if the ideal angle changes
+  // by a large amount. Limit the rise on a steep bank to avoid a camera cut.
+  const turn=wrap(angle-actual),orbit=actual+clamp(turn*blend,-.18,.18)
+  const d=Math.max(Math.min(startD+.09,minimum),startD+(r-startD)*blend)
+  let nx=x-d*Math.sin(orbit),nz=z-d*Math.cos(orbit)
+  if(obscured&&startD>minimum+.13){nx=swim.x+(u-swim.x)*blend;nz=swim.z+(v-swim.z)*blend}
+  const floor=robotFloor(nx,nz)
+  let ny=Math.max(floor+.056,swim.y+(h-swim.y)*blend)
+  const step=Math.hypot(nx-swim.x,ny-swim.y,nz-swim.z),cap=Math.min(.16,dt*4.8)
+  if(step>cap){
+   const f=cap/step
+   nx=swim.x+(nx-swim.x)*f;ny=swim.y+(ny-swim.y)*f;nz=swim.z+(nz-swim.z)*f
+  }
+  if(step>.061&&!clearEye((swim.x+nx)/2,(swim.y+ny)/2,(swim.z+nz)/2))return false
+  if(obscured?!clearEye(nx,ny,nz):!clearShot(nx,ny,nz))return false
+  swim.set(nx,ny,nz);return true
+ }
  let found=false
- for(const delta of [0,.52,-.52,1.05,-1.05,1.57,-1.57,3.14]){
- const u=x-distBack*Math.sin(yaw+delta),v=z-distBack*Math.cos(yaw+delta)
- const ey=Math.max(robotFloor(u,v)+eyeHeight,targetY+.16)
- if(!clearEye(u,ey,v))continue
- const nx=swim.x+(u-swim.x)*blend,nz=swim.z+(v-swim.z)*blend
- const ny=Math.max(robotFloor(nx,nz)+.16,swim.y+(ey-swim.y)*blend)
- if(!clearEye(nx,ny,nz))continue
- swim.set(nx,ny,nz);found=true;break
+ for(const delta of [0,.38,-.38,.79,-.79,1.24,-1.24,1.8,-1.8,2.35,-2.35,Math.PI]){
+  if(tryView(yaw+delta,radius)||tryView(yaw+delta,Math.max(minimum,radius*.71))){found=true;break}
  }
- const gap=Math.hypot(x-swim.x,z-swim.z)
- if(!found&&gap>3){endFollow();toast('前方有遮挡，跟随结束');return}
- const diff=Math.atan2(x-swim.x,z-swim.z)-diveYaw
- diveYaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*20))
- divePitch+=(Math.atan2(targetY-swim.y,gap)-divePitch)*blend
- return
+ if(!found&&!submerged){
+  for(let j=0;j<12;j++)if(tryView(yaw+j*Math.PI/6,radius*1.6)){found=true;break}
  }
- if(!wet(x,z)){endFollow();toast('目标已离开水域');return}
- // Shorten the chase distance as the bank approaches.
- const dx=Math.sin(yaw),dz=Math.cos(yaw)
- let tx=x,tz=z
- for(let i=1;i<=9;i++){
- const u=x-dx*range*i/9,v=z-dz*range*i/9
- if(!clearEye(u,.01,v)||robotFloor(u,v)>-.105)break
- tx=u;tz=v
- }
- const k=1-Math.exp(-dt*8),u=swim.x+(tx-swim.x)*k,v=swim.z+(tz-swim.z)*k
- const bottom=robotFloor(u,v)+.07
- if(bottom<.026&&u*u+v*v<19.2){
- const next=clamp(swim.y+(y-.04-swim.y)*k,bottom,.026)
- if(clearEye(u,next,v))swim.set(u,next,v)
- }
+ if(!found&&startD>3){endFollow();toast('前方有遮挡，跟随结束');return}
  const distance=Math.hypot(x-swim.x,z-swim.z)
  if(distance<.02)return
- const diff=Math.atan2(x-swim.x,z-swim.z)-diveYaw
- diveYaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*18))
- divePitch+=(Math.atan2(y-swim.y,distance)-divePitch)*(1-Math.exp(-dt*18))
+ const target=Math.atan2(x-swim.x,z-swim.z)
+ diveYaw+=wrap(target-diveYaw)*(1-Math.exp(-dt*20))
+ divePitch+=(Math.atan2(y-swim.y,distance)-divePitch)*(1-Math.exp(-dt*15))
 }
 // Shorten the arms along the same view rays near banks and solid objects.
 const armProbe=new T.Vector3()
@@ -483,7 +516,8 @@ function renderDive(t){
  const state='观察机器人 · '+(under?'潜水 '+depth.toFixed(2)+' m':jumping?'跳跃':afloat?'水面漂浮':'陆地')
  if(botState.textContent!==state)botState.textContent=state
  robotMix()
- arms.position.y=.002*Math.sin(t*3)
+ arms.position.y=.002*Math.sin(t*3)+.039*nature205.reaching
+ arms.rotation.z=.052*nature205.reaching
  waves.visible=motes.visible=under
  scene.fog=under?seaFog:null;scene.background=under?seaColor:null
  lake.visible=hasLake()&&!under
@@ -491,19 +525,10 @@ function renderDive(t){
  subCam.position.copy(swim)
  subCam.lookAt(swim.x+Math.sin(diveYaw),swim.y+Math.tan(divePitch),swim.z+Math.cos(diveYaw))
  fitArms()
- seaFog.density=.41+Math.min(.32,depth*.55)+w.garden.haze*.012
- if(under){
- hemi.intensity=2.35;sun.intensity=1.35;sun.color.set(0xabf8ff)
- for(let i=0;i<750;i++){
- const a=i*2.399,r=.14+1.62*Math.sqrt(i/750)
- specks[3*i]=swim.x+r*Math.cos(a)+Math.sin(t*.25+i)*.02
- specks[3*i+1]=.075-(i*.317+t*-.028+10000)%1*.88
- specks[3*i+2]=swim.z+r*Math.sin(a)
- }
- particles.attributes.position.needsUpdate=true
- }
+ if(under)nature205.dive(depth)
  renderer.render(scene,subCam)
- if(!following&&!scenic&&!dlg.open&&(paused||now-lastScan>=80)){lastScan=now;showTarget(reticleTarget())}
+ if(!following&&!scenic&&!dlg.open&&(now-lastScan>=80||paused&&lastScan===-Infinity)){lastScan=now;showTarget(reticleTarget())}
+ if(rise205.textContent!==(afloat?'上浮':'跳跃'))rise205.textContent=afloat?'上浮':'跳跃'
  updateFinder204(following?.a||aimed,now)
 
  lake.visible=hasLake()
@@ -542,4 +567,12 @@ for(const id of ['swimAhead','swimBack']){
  b.onkeyup=()=>swimKeys.delete(id)
  b.onblur=()=>swimKeys.delete(id)
 }
+const rise205=document.getElementById('rise205'),action205=document.getElementById('act205')
+rise205.onpointerdown=e=>{
+ if(e.button)return
+ rise205.setPointerCapture(e.pointerId)
+ swimKey({preventDefault(){e.preventDefault()},code:'Space'})
+}
+rise205.onpointerup=rise205.onpointercancel=rise205.onlostpointercapture=()=>swimKeys.delete('Space')
+action205.onclick=()=>wildlife205.action()
 for(const event of ['volumechange','play','pause'])document.getElementById('track').addEventListener(event,()=>{if(subAudio)robotMix(true)})

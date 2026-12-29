@@ -1,4 +1,4 @@
-// Edenborn 2.0.4 · passive field observations, no writes to the simulation.
+// Edenborn 2.0.5 · passive field observations, no writes to the simulation.
 const finder204=document.createElement('aside')
 finder204.id='finder204';finder204.hidden=true;finder204.setAttribute('aria-label','近距离观察')
 finder204.innerHTML='<small></small><strong></strong><p></p><div></div>'
@@ -8,7 +8,7 @@ function canWatch204(a){
  return !!a&&(w.animals.includes(a)||w.pond.includes(a)||w.web.patches.includes(a)&&![3,4].includes(a.k))
 }
 function updateFinder204(a,now){
- if(!a||!waterView||scenic||dlg.open){finder204.hidden=true;previous204=null;return}
+ if(!a||!waterView||scenic||dlg.open){finder204.hidden=true;action205.hidden=true;previous204=null;return}
  if(a===previous204&&now-finderTime204<200)return
  previous204=a;finderTime204=now
  const plant=w.plants.includes(a),patch=!plant&&!a.dna
@@ -33,15 +33,31 @@ function updateFinder204(a,now){
   detail='第 '+a.g+' 代'
  }
  const follow=canWatch204(a)
- const values=[label+'  /  '+detail,diveName(a)+'　'+status,line,'左键 查看详情'+(follow?'　F '+(following?'停止跟随':'跟随观察'):'')+(assistCount>1?'　Tab 换目标':'')]
- for(let i=0;i<4;i++)if(finder204.children[i].textContent!==values[i])finder204.children[i].textContent=values[i]
+ const response=wildlife205.state(a)
+ const verb=follow?(following?'停止跟随':'跟随'):plant?(wildlife205.reachable(a)?'轻触枝叶':'靠近后轻触'):''
+ const values=[label+'  /  '+detail,diveName(a)+'　'+status]
+ for(let i=0;i<2;i++)if(finder204.children[i].textContent!==values[i])finder204.children[i].textContent=values[i]
+ const metric=finder204.children[2],tools=finder204.children[3]
+ if(metric.dataset.line!==line+'|'+response){
+  metric.dataset.line=line+'|'+response
+  metric.textContent=line
+  if(response){const tag=document.createElement('em');tag.textContent=response;metric.append(tag)}
+ }
+ action205.hidden=!!following||!verb
+ if(action205.textContent!==verb)action205.textContent=verb
+ const action=verb+'|'+assistCount
+ if(tools.dataset.action!==action){
+  tools.dataset.action=action;tools.replaceChildren()
+  function key(text,description){const k=document.createElement('kbd');k.textContent=text;tools.append(k,description)}
+  key('左键','详情')
+  if(verb)key('右键 / F',verb)
+  if(assistCount>1)key('Tab','切换 '+assistCount+' 个目标')
+ }
  finder204.hidden=false
 }
 window.addEventListener('keydown',e=>{
  if(!waterView||dlg.open||scenic||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.code!=='KeyF')return
- if(following){endFollow();return}
- if(canWatch204(aimed)){beginFollow(aimed);return}
- if(aimed&&w.plants.includes(aimed))inspectDive()
+ e.preventDefault();wildlife205.action()
 })
 // Present the existing models in the tray without making opening the tray wait for WebGL.
 let trayDraw204=0

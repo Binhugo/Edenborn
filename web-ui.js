@@ -69,6 +69,31 @@ function foodPanel(tab=0,focus=''){
  dlg.close();setBrush({id:'taxon'+k,label:webName(k),tip:k===1?'点选三叶草、野花、灌木或莎草旁的陆地':k===2?'点选蚜虫群附近，先少量投放':aquaticTaxon(k)?'点击水面':k===8?'点击湿润岸边':'点击食物附近的陆地'})
  })
 }
+// Smoothly rise over the canopy. The same collision buckets are used by
+// the robot, so observing a bird and following it use the same perch.
+function flightHeight205(x,z,s,y,rest){
+ let h=y
+ const lead=rest?.02:.34*s,body=.11*s
+ for(let i=0;i<(rest?1:5);i++){
+  const u=x+(i===1?lead:i===2?-lead:0),v=z+(i===3?lead:i===4?-lead:0)
+  const cell=solidParts(u,v)
+  if(!cell)continue
+  for(const p of cell){
+   if(!p.owner||p.shape==='log')continue
+   const d=Math.hypot(x-p.X,z-p.Z)
+   if(rest&&d>p.r||d>p.r+body+lead)continue
+   if(rest){
+    const q=clamp(d/p.r,0,1)
+    const top=p.y+p.h*(p.shape==='pine'?1-2*q:Math.sqrt(1-q*q))
+    h=Math.max(h,top+.073*s)
+   }else{
+    const q=clamp((d-p.r-body)/lead,0,1)
+    h=Math.max(h,y+(p.y+p.h+body-y)*(1-q*q*(3-2*q)))
+   }
+  }
+ }
+ return h
+}
 function patchPose(a,t){
  const k=a.k,water=aquaticTaxon(k),fly=!a.winter204&&(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
  const s=clamp(Math.sqrt(a.b),.55,1.35)/scaleWorld()
@@ -79,7 +104,8 @@ function patchPose(a,t){
   const bed=robotFloor(x,z),bask=k===19&&w.env.sun>.3&&bed>-.3
   const up=k===18&&!a.rest20?.62+.16*Math.sin(phase):0
   const y=k===21?bed+.083*s*faunaScale202[7]:water?bask?.078:Math.max(bed+.04,-.12+.018*Math.sin(phase)):bed+s*(up||((k===15&&a.curl20?.1:.087)*faunaScale202[k-14]))
-  return {x,y,z,s,phase,fly:false,bed,grounded:!water&&!up||k===21}
+  const perch=k===18?flightHeight205(x,z,s,y,a.rest20):y
+  return {x,y:perch,z,s,phase,fly:false,bed,grounded:!water&&!up&&perch===y||k===21}
  }
  const x=a.x+(fly?.21*Math.cos(phase):0),z=a.z+(fly?.21*Math.sin(phase):0)
  const bed=robotFloor(x,z),stage=lifeStage(a)
@@ -93,21 +119,47 @@ function inspectPatch(a){
  const [reason,pressure]=webSite(a.k,a)
  const site=water?waterLabel()+' · 溶氧 '+Math.round(wetOxygen())+'%':'气温 '+m.temp.toFixed(1)+' °C · 湿度 '+Math.round(m.rh)+'% · 土水 '+Math.round(m.soil)
  const progress=a.k===7?'变态进度 '+Math.min(100,Math.floor(a.age*20))+'% · 还需足够生物量和湿润岸边':a.k===8?'繁殖进度 '+Math.min(100,Math.floor(a.age/6*100))+'% · 还需食物和合适的水域':'适宜温度 '+lo+'–'+hi+' °C'
- wide(name+' · 种群 #'+a.id,'<div class="career"><b>'+group+' · 生物量 '+a.b.toFixed(2)+'</b><b>'+a.reason+'</b></div><p>'+tip+'</p><div class="box">'+site+'<br>'+progress+'<br>'+lifeStage(a)+' · F'+a.generation+' · 亲代 '+(a.parent?'#'+a.parent:'初始种群')+'</div>'+traitBars(smallLabels,a.traits)+'<p>环境压力 '+Math.round(pressure*100)+'%'+(pressure>.01?' · '+reason:'')+'　近期连续缺食 '+(a.hungry||0).toFixed(1)+' 天</p><p>一个模型代表当地一个种群。生物量随摄食、繁殖、代谢和捕食变化。</p>',{查看联系:()=>foodPanel(0,name),种群监测:()=>foodPanel(2)})
+ wide(name+' · 种群 #'+a.id,'<div class="career"><b>'+group+' · 生物量 '+a.b.toFixed(2)+'</b><b>'+a.reason+'</b></div><p>'+tip+'</p><div class="box">'+site+'<br>'+progress+'<br>'+lifeStage(a)+' · F'+a.generation+' · 亲代 '+(a.parent?'#'+a.parent:'初始种群')+'</div>'+traitBars(smallLabels,a.traits)+'<p>环境压力 '+Math.round(pressure*100)+'%'+(pressure>.01?' · '+reason:'')+'　近期连续缺食 '+(a.hungry||0).toFixed(1)+' 天</p><p>一个模型代表当地一个种群。生物量随摄食、繁殖、代谢和捕食变化。</p>',{...observationActions205(a),查看联系:()=>foodPanel(0,name),种群监测:()=>foodPanel(2)})
+}
+const turns205=new WeakMap()
+function bearing205(a){
+ const dir=a.dir20||0,now=nature205.elapsed
+ let f=turns205.get(a)
+ if(!f||now-f.seen>.5){
+  f={dir,seen:now};turns205.set(a,f)
+ }else{
+  const change=dir-f.dir
+  f.dir+=Math.atan2(Math.sin(change),Math.cos(change))*(1-Math.exp(-13*(now-f.seen)))
+  f.seen=now
+ }
+ return f.dir
 }
 function drawWebLife(t,d){
  for(const a of w.web.patches){
- const k=a.k,{x,y,z,s,phase,fly,bed,grounded}=patchPose(a,t)
+ const k=a.k
+ let {x,y,z,s,phase,fly,bed,grounded}=patchPose(a,t)
+ const dir=k>=14?bearing205(a):a.dir20||0
+ const reaction=waterView&&(k>=14||fly)?wildlife205.observe(a,x,y,z,dir,s,true):null
+ if(reaction){
+  x=reaction.x;z=reaction.z
+  const floor=robotFloor(x,z)
+  if(grounded||fly)y+=floor-bed
+  y=Math.max(floor+.02,y+reaction.fly)
+  if(k===18&&reaction.fly>.036)y=flightHeight205(x,z,s,y,false)
+  if(reaction.fly>.036)grounded=false
+  bed=floor;phase+=reaction.dodge*3.6
+  reaction.y=y
+ }
  const stage=lifeStage(a)
  if(grounded)support202(x,bed,z,.085*s)
- life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a);life.target(null);inclined202=false
+ life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction,dir);life.target(null);inclined202=false
  }
 }
 let gentle195=false
 try{gentle195=localStorage.getItem('habitat.gentle195')==='1'}catch{}
 const charms195=[0xe9ac35,0x89bd59,0xd35742,0xb98361,null,0x489cce,null,null,null,0x4ba56c,0xe49235,0x5878b5,0x8499ac]
-function patchShape(d,k,x,y,z,s,phase,fly,stage,a){
- if(k>=14)return faunaShape20(d,k,x,y,z,s,phase,a?.dir20||0,a?.rest20,a?.curl20)
+function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0){
+ if(k>=14)return faunaShape20(d,k,x,y,z,s,phase,reaction?.dir??dir,a?.rest20,a?.curl20||k===15&&reaction?.tuck>.5,reaction)
  if(gentle195&&charms195[k]){
   const c=charms195[k],tilt=.16*Math.sin(phase)
   d('gem',c,x,y,z,.103*s,.096*s,.099*s,0,phase*.3,tilt)
@@ -200,11 +252,20 @@ function carryingTable(){
 }
 
 const faunaScale202=[1.06,.94,.76,.73,.86,1,.77,.65]
-function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
+function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
- const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest?0:Math.sin(t*4.4)
+ const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest&&!(reaction?.dodge)?0:Math.sin(t*4.4)
+ const alert=reaction?.alert||0,tuck=reaction?.tuck||0
+ const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)
+ const wag=.032*(Math.sin(t*2.4)+.64*alert)
+ const headMove=.008*twitch+.026*alert
  s*=faunaScale202[k-14]
  function part(c,u,v,h,l,m,n,rx=0,type='cube',paw=false){
+  if(!paw&&k<=19&&h>=.10&&!(k===15&&roll)){
+   v+=headMove-(k===19?.025*tuck:0)
+   h-=(k===19?.13*tuck:0)
+   u+=.012*Math.sin(t*1.8)
+  }
   d(type,c,x+s*(u*cs+h*sn),y+s*v,z+s*(h*cs-u*sn),l*s,m*s,n*s,rx,dir,0,paw)
  }
  if(k===15&&roll){part(0x825436,0,.03,0,.13,.13,.13,0,'rock');return}
@@ -231,7 +292,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
   part(ink,j*.048,head+.013,.181,.023,.029,.016)
   if(bird){
    part(cream,j*.072,head-.016,.13,.012,.055,.064)
-   part(0x4d7082,j*.101,.04,-.03,.052,.104,.19,.55+beat*.53)
+   part(0x4d7082,j*.101,.04,-.03,.052,.104,.19,.55+beat*(reaction?.fly>.03?.93:.53))
   }else if(!turtle&&k!==15){
    part(coat,j*.049,head+.076,.1,.046,k===14?.085:.054,.038)
    part(0xffba98,j*.049,head+.075,.12,.025,.037,.009)
@@ -240,8 +301,8 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
  }
  part(bird?0xe28923:ink,0,head-.017,.19,.035,.026,bird?.068:.024)
  if(k===14){
-  part(coat,0,.09,-.155,.07,.146,.07,-.42,'rock')
-  part(0xe88943,0,.226,-.17,.084,.112,.084,.55,'rock')
+  part(coat,wag*.4,.09,-.155,.07,.146,.07,-.42,'rock')
+  part(0xe88943,wag,.226+.009*twitch,-.17,.084,.112,.084,.55,'rock')
  }else if(k===15){
   for(let r=-1;r<=1;r++)for(let j=-1;j<=1;j++)part(j?0x724332:0x925e40,j*.058,.08,r*.067,.052,.13,.05,-.5,'pine')
  }else if(!turtle)part(bird?ink:coat,0,.013,-.168,bird?.075:.024,.024,k===16?.23:.145,.2)

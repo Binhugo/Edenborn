@@ -1,0 +1,280 @@
+// Short-range reactions are visual. Walking a transect must not change the
+// experimental record, consume ecological RNG or turn the robot into a predator.
+const wildlife205=(()=>{
+ let memory=new WeakMap(),world=null,litPlant=null,touched=-10,refreshUntil=0
+ const clampAngle=a=>Math.atan2(Math.sin(a),Math.cos(a))
+ const ease=(a,b,rate)=>a+(b-a)*(1-Math.exp(-rate*nature205.delta))
+ function reset(){
+  memory=new WeakMap();litPlant=null;touched=-10;world=w;refreshUntil=0
+ }
+ function visible(x,y,z){
+  // A sheltered animal does not react to a robot on the other side of a hill.
+  for(let i=1;i<7;i++){
+   const f=i/7,u=x+(swim.x-x)*f,v=z+(swim.z-z)*f,h=y+(swim.y-y)*f
+   if(robotFloor(u,v)>h||blocked(u,h,v,0))return false
+  }
+  return true
+ }
+ function stepAside(x,y,z,dir,extent,aquatic,high,duck){
+  const start=robotFloor(x,z)
+  for(const turn of [0,.63,-.63,1.13,-1.13]){
+   const dx=Math.sin(dir+turn)*extent,dz=Math.cos(dir+turn)*extent
+   let clear=true
+   for(let i=1;i<=4;i++){
+    const u=x+dx*i/4,v=z+dz*i/4,bed=robotFloor(u,v)
+    if(!sameSide({x},{x:u})||u*u+v*v>=19.12||
+     (aquatic?bed>(duck?.014:Math.min(-.024,y-.035)):
+      !high&&(hasLake()&&bed<.13||Math.abs(bed-start)>.18||blocked(u,bed+.09,v,.035)))){
+     clear=false;break
+    }
+   }
+   if(clear)return dir+turn
+  }
+  return null
+ }
+ const words=['竖耳张望','停步辨声','转向探看','抬头察看','转耳聆听']
+ const flight=['跳开避让','侧身让路','加速游离','划水避让','后撤警戒']
+ function observe(a,x,y,z,dir,size,patch=false){
+  if(!waterView)return null
+  if(world!==w)reset()
+  const id=patch?a.k:kind(a),time=nature205.elapsed
+  if(patch&&(a.winter204||id<14&&!(id===0||id===10)))return null
+  const water=patch?aquaticTaxon(id):id===2||id===3
+  const bird=patch&&id===18,flutter=patch&&id<14
+  const high=bird||flutter,hide=patch&&(id===15||id===19)
+  const reach=(patch?high?1.52:1.02:id===4?2.5:water?1.24:1.76)*clamp(Math.sqrt(size),.67,1.1)
+  const dy=(y+(patch||water?.03:id===4?.56*size:.23*size))-swim.y
+  const dx=swim.x-x,dz=swim.z-z,gap2=dx*dx+dy*dy+dz*dz
+  let m=memory.get(a)
+  if(!m&&gap2>reach*reach)return null
+  if(!m){
+   m={dx:0,dz:0,turn:0,look:0,alert:0,hush:0,start:-10,scan:-1,extent:0,fly:0,curled:false,last:time,notice:''}
+   memory.set(a,m)
+  }
+  m.last=time
+  const distance=Math.sqrt(gap2),near=distance<reach&&!following&&!dlg.open
+  if(near&&time>m.scan){
+   m.seen=visible(x,y+(!patch&&!water?(id===4?.58:.24)*size:.055),z)
+   m.scan=time+.21+(a.id%7)*.009
+  }
+  const sees=near&&m.seen
+  if(sees&&!m.near&&!nature205.reduced)refreshUntil=Math.max(refreshUntil,time+3.55)
+  m.near=sees
+  const moving=nature205.pace>.31&&!precision
+  m.hush=!sees||moving?0:Math.min(5,m.hush+nature205.delta)
+  const proximity=clamp(1-distance/reach,0,1)
+  const attention=sees?Math.min(1,(.4+proximity)*(moving?1.28:precision?.42:.83)*Math.exp(-.54*m.hush)):0
+  m.alert=ease(m.alert,attention,sees?8:3.6)
+  // Alert, then dodge once. Slow, still observers get a closer look. No
+  // perpetual evasion when following, no jumps through shorelines or barriers.
+  const alarm=sees&&proximity>(moving?.49:.84)&&!precision
+  if(alarm&&time>m.start+3.1&&(moving||!m.close)){
+   m.start=time;m.close=true
+   const extent=(hide||nature205.reduced?0:patch?.22:id===4?.38:water?.32:.245)*size
+   const angle=extent&&stepAside(x,y,z,Math.atan2(-dx,-dz),extent,water,high,!patch&&id===3)
+   m.angle=angle||0;m.extent=angle==null?0:extent;m.curled=hide
+   refreshUntil=Math.max(refreshUntil,time+2.9)
+   if(water)nature205.ring(x,z,.38)
+   if(m.extent&&(!patch||id>=14))soundscape205.rustle(x,z,water,high)
+  }
+  if(!alarm)m.close=false
+  const age=time-m.start
+  const retreat=clamp((age-.1)/.46,0,1)
+  const active=age<1.85&&!following
+  const unrest=active&&age<.74&&!hide
+  const retreatK=retreat*retreat*(3-2*retreat)
+  const offset=m.extent*retreatK*(active?1:Math.exp(-2.8*Math.max(0,age-1.85)))*(following?0:1)
+  m.dx=ease(m.dx,Math.sin(m.angle||0)*offset,active?22:5)
+  m.dz=ease(m.dz,Math.cos(m.angle||0)*offset,active?22:5)
+  let u=x+m.dx,v=z+m.dz
+  const floor=robotFloor(u,v)
+  if(!sameSide({x},{x:u})||u*u+v*v>19.17||(water?floor>.023:!high&&((hasLake()&&floor<.126)||blocked(u,floor+.09,v,.018)))){
+   m.dx=m.dz=m.extent=0;u=x;v=z
+  }
+  const turn=clampAngle(Math.atan2(dx,dz)-dir)
+  const heading=unrest&&m.extent?clampAngle(m.angle-dir):patch?clamp(turn,-1.18,1.18)*m.alert:water&&id===2?.55*turn*m.alert:0
+  m.turn=ease(m.turn,heading,unrest?11:5.5)
+  m.look=ease(m.look,unrest?0:clamp(turn,-.84,.84)*m.alert,8)
+  m.dodge=unrest&&!!m.extent?Math.sin(Math.PI*retreat):0
+  m.fly=ease(m.fly,high&&active&&!nature205.reduced?(bird?.23:.105):0,8)
+  m.tuck=ease(m.tuck||0,hide&&active?1:0,10)
+  m.x=u;m.z=v;m.dir=dir+m.turn
+  m.notice=active&&hide?(id===15?'蜷身防御':'缩头避让'):
+   unrest&&m.extent?(patch?(high?'振翅避让':water?'游开避让':'快步避让'):flight[id]):
+   m.alert>.24?(patch?(high?'侧头张望':water?'感知水流':'停步张望'):words[id]):
+   sees&&m.hush>1.65?'恢复平静':''
+  if(!near&&age>4&&m.alert<.01&&m.fly<.001&&gap2>reach*reach*1.8){memory.delete(a);return null}
+  return m
+ }
+ function action(){
+  if(!waterView||dlg.open||scenic)return
+  if(following){endFollow();return}
+  const a=aimed
+  if(!a)return toast('先将准星对准附近的动植物')
+  if(canWatch204(a)){beginFollow(a);return}
+  if(!w.plants.includes(a))return inspectDive()
+  if(!reachable(a))return toast('离枝叶还有点远，按住 Shift 慢慢靠近')
+  const now=nature205.elapsed
+  if(now<touched+.53)return
+  touched=now;litPlant=a;refreshUntil=now+1.85
+  nature205.brush(a)
+  if(typeof soundscape205!=='undefined')soundscape205.touch(isAquatic(a))
+  finderTime204=-Infinity;redraw=true
+ }
+ function reachable(a){
+  const y=robotFloor(a.x,a.z)
+  const height=Math.max(0,Math.abs(swim.y-(isAquatic(a)?.08:y))-(a.k?1:.29))
+  return Math.hypot(swim.x-a.x,swim.z-a.z,height)<(a.k?1.09:.88)
+ }
+ // Only visible droplets, bubbles, or a little pollen. These particles
+ // cannot become seeds, move nutrients, pollinate or trigger a discovery.
+ function glints(d){
+  const a=litPlant,t=nature205.elapsed-touched
+  if(!a||!waterView||scenic||nature205.reduced||t<.04||t>1.03||!w.plants.includes(a))return
+  const aquatic=isAquatic(a),petals=!aquatic&&flower(a)&&nature205.daylight>.2
+  const moist=!!w.env.rainfall||humidity()>78
+  if(!aquatic&&!petals&&!moist)return
+  const size=(.76+.36*Math.sin(a.id*7))/scaleWorld()*(a.k?.58+a.b*.16:.18+a.b*.82)
+  const base=aquatic?.045:robotFloor(a.x,a.z)+size*(a.k?.77:.23)
+  for(let j=0;j<6;j++){
+   const f=clamp((t-j*.042)/.81,0,1),angle=j*2.4+a.id
+   const r=(.054+.086*f)*size,k=.008*Math.sin(f*Math.PI)*Math.min(1,size)
+   if(k<.0001)continue
+   const x=a.x+r*Math.sin(angle)+.092*f,z=a.z+r*Math.cos(angle)
+   const y=base+(.39*f-(petals?.27:.57)*f*f)*size
+   if(y>=robotFloor(x,z))d('gem',petals?0xffe394:0xc6f7fa,x,y,z,k,k*(petals?1:1.3),k)
+  }
+ }
+ function state(a){
+  if(litPlant===a&&nature205.elapsed-touched<1.55)return isAquatic(a)?'水草摇曳':'枝叶轻颤'
+  return memory.get(a)?.notice||''
+ }
+ function pose(a){
+  const m=memory.get(a)
+  return m&&nature205.elapsed-m.last<.16?m:null
+ }
+ return {observe,reset,action,reachable,state,pose,glints,get animate(){return nature205.elapsed<refreshUntil}}
+})()
+
+// Use the visible low-poly model, including a swaying insect or a swimming
+// animal, to choose a clear landing. This runs only on an explicit player action.
+function visit205(a){
+ const plant=w.plants.includes(a),patch=w.web.patches.includes(a)
+ if(!plant&&!patch&&!w.animals.includes(a)&&!w.pond.includes(a))return toast('目标已离开这里')
+ const pool=plant?flora:life
+ let x=a.x,z=a.z,y=robotFloor(x,z)+.12,weight=0,maxSize=0,centre=null,volume=0,crown=null,flank=null,farthest=0
+ for(const [shape,m] of Object.entries(pool.parts)){
+  if(shape==='shade')continue
+  const array=m.instanceMatrix.array
+  for(let i=0;i<m.count;i++){
+   if(m.userData.targets[i]!==a)continue
+   const n=i*16
+   const size=Math.max(Math.hypot(array[n],array[n+1],array[n+2]),Math.hypot(array[n+4],array[n+5],array[n+6]),Math.hypot(array[n+8],array[n+9],array[n+10]))
+   maxSize=Math.max(maxSize,size)
+   const value=size*size
+   if(!plant){
+    const bulk=Math.hypot(array[n],array[n+1],array[n+2])*Math.hypot(array[n+4],array[n+5],array[n+6])*Math.hypot(array[n+8],array[n+9],array[n+10])
+    if(size>.018&&shape!=='gem'&&(!crown||array[n+13]>crown[1]))crown=[array[n+12],array[n+13],array[n+14]]
+    const behind=(a.x-array[n+12])*Math.sin(a.dir??a.dir20??0)+(a.z-array[n+14])*Math.cos(a.dir??a.dir20??0)
+    if(size>.023&&behind>farthest){flank=[array[n+12],array[n+13],array[n+14]];farthest=behind}
+    if(bulk>volume){volume=bulk;centre=[array[n+12],array[n+13],array[n+14]]}
+   }
+   weight+=value
+   if(weight>0){
+    x+=(array[n+12]-x)*value/weight;y+=(array[n+13]-y)*value/weight;z+=(array[n+14]-z)*value/weight
+   }
+  }
+ }
+ // A weighted centroid may fall in a gap between the ears or legs.
+ // Use the body of the selected animal, especially in a compact herd.
+ const average=[x,y,z]
+ if(centre&&!blocked(...centre,0,a))[x,y,z]=centre
+ if(plant&&!a.k&&!isAquatic(a)){
+  const bed=robotFloor(x,z)
+  for(let i=0;i<5&&blocked(x,y,z,0,a);i++)y=bed+(y-bed)*.65
+ }
+ const aquatic=plant?isAquatic(a):patch?aquaticTaxon(a.k):kind(a)===2||kind(a)===3
+ const sub=aquatic&&hasLake()&&y<.04
+ const reach=clamp(.54+maxSize*1.24,patch?.40:.55,a.dna?1.13:plant?.78:1.08)
+ const heading=(a.dir??a.dir20??az)+Math.PI+.65
+ let best,quality=-Infinity
+ const consider=(yaw,d)=>{
+  const u=x-Math.sin(yaw)*d,v=z-Math.cos(yaw)*d,base=robotFloor(u,v)
+  const onWater=inWater(u,v)
+  if(sub&&!onWater)return
+  const eye=sub?Math.max(base+.076,Math.min(.007,y+.066)):
+   Math.max(base+eyeHeight,onWater?floatEye:-2)
+  if(sub&&eye>.014||!clearEye(u,eye,v))return
+  const rise=y-eye,dist=Math.hypot(d,rise)
+  const p={x:x-u,y:rise,z:z-v,t:dist,a}
+  if(!visiblePart(p,{x:u,y:eye,z:v}))return
+  const pitch=Math.atan2(rise,d)
+  if(pitch>1.04||pitch< -1.14)return
+  // Score a cone, not just the centre ray. Avoid branches next to the camera
+  // and keep nearby organisms out of the foreground whenever possible.
+  let shade=0
+  const ux=Math.cos(yaw),uz=-Math.sin(yaw)
+  for(let i=1;i<=4;i++){
+   const f=i/5,sx=u+(x-u)*f,sz=v+(z-v)*f,sy=eye+rise*f
+   const edge=.09+.17*f
+   for(const side of [-edge,edge]){
+    if(blocked(sx+side*ux,sy,sz+side*uz,.027,a))shade+=.34
+   }
+   if(blocked(sx,sy+.12,sz,.038,a))shade+=.19
+   if(robotFloor(sx,sz)>sy-.05)shade+=.23
+  }
+  for(const group of [w.animals,w.pond])for(const other of group){
+   if(other===a)continue
+   const front=(other.x-u)*Math.sin(yaw)+(other.z-v)*Math.cos(yaw)
+   if(front<-.16||front>d+.09)continue
+   const clearance=Math.abs((other.x-u)*ux+(other.z-v)*uz)
+   if(clearance<.29/scaleWorld()&&Math.abs(robotFloor(other.x,other.z)+.18/scaleWorld()-(eye+rise*(front/d)))<.42/scaleWorld())shade+=1.46
+  }
+  const tooFar=plant&&Math.hypot(u-a.x,v-a.z,Math.max(0,Math.abs(eye-(aquatic?.08:robotFloor(a.x,a.z)))-(a.k?1:.29)))>(a.k?1:.83)
+  const score=(plant?.12:.67)*Math.cos(yaw-heading)-.49*Math.abs(pitch+.16)-Math.abs(d-reach)-(!aquatic&&onWater?.48:0)-shade-(tooFar?1.8:0)
+  if(score>quality){best={u,v,eye,yaw,pitch};quality=score}
+ }
+ for(let i=0;i<16;i++){
+  const yaw=heading+2*Math.PI*i/16
+  consider(yaw,reach);consider(yaw,reach*.72);consider(yaw,reach*1.33)
+  if(y-robotFloor(x,z)>1.1)consider(yaw,Math.max(1.2,(y-robotFloor(x,z))*.96))
+ }
+ if(!best||plant&&Math.hypot(best.u-a.x,best.v-a.z)>(a.k?1:.8)){
+  for(let i=0;i<24;i++){
+   const yaw=heading+Math.PI*i/12
+   consider(yaw,reach*.52);consider(yaw,reach*1.91)
+   if(plant)consider(yaw,.43)
+  }
+ }
+ // Never enter a wall to inspect a partially obscured subject. Look
+ // for an exposed part from a different angle before declining the visit.
+ if(!best&&centre)for(const point of [average,crown,flank]){
+  if(best)break
+  if(!point)continue
+  ;[x,y,z]=point
+  for(let i=0;i<24;i++){
+   const yaw=heading+Math.PI*i/12
+   consider(yaw,reach);consider(yaw,reach*.72);consider(yaw,reach*1.44)
+  }
+ }
+ if(!best)return toast('目标附近视线受阻，换个角度或稍后再试')
+ $('#toast').hidden=true
+ select(0)
+ swim.set(best.u,best.eye,best.v)
+ deploy205(best.yaw,best.pitch)
+ manualTarget=a;lastScan=-Infinity;redraw=true
+}
+function deploy205(yaw,pitch){
+ afloat=inWater(swim.x,swim.z);dived=afloat&&swim.y<waterline
+ jumping=false;lift=0;entryDelay=afloat?.35:0
+ diveYaw=yaw;divePitch=pitch;subCam.fov=72;stopSwim()
+ pendingDive=false;waterView=true;arms.visible=true;manualTarget=null;lastScan=-Infinity
+ underwaterSound(true);if(afloat)splash()
+ diveLabel();redraw=true
+}
+function observationActions205(a){
+ if(!waterView)return {进入近观:()=>visit205(a)}
+ if(canWatch204(a))return following?.a===a?{停止跟随:endFollow}:{跟随观察:()=>beginFollow(a)}
+ if(w.plants.includes(a)&&wildlife205.reachable(a))return {轻触枝叶:()=>{showTarget(a);wildlife205.action()}}
+ return {}
+}

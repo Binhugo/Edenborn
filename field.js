@@ -127,7 +127,7 @@ function followAnimalCamera(){
  if(!a)return
  if(a.e<=0||!(a.wild?w.pond:w.animals).includes(a)){stopWatch();return}
  const p=poses.get(a),x=p?.sx??a.x,z=p?.sz??a.z
- const y=a.wild&&a.k!==2?.1:height(x,z)+.2
+ const y=a.wild&&a.k!==2?.1:robotFloor(x,z)+.2
  const d=y*Math.cos(el)*Math.sin(el)/Math.max(.16,Math.sin(el)**2)
  const X=x-d*Math.sin(az),Z=z-d*Math.cos(az)
  if(panX===X&&panZ===Z)return

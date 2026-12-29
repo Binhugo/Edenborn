@@ -252,10 +252,10 @@ function previewCatch(keys,rect){
  let u=a.x,z=a.z,h=.08
  if(!algaeGroup(group)){
  if(base[0]==='t'){const p=patchPose(a,clock);u=p.x;z=p.z;h=p.y}
- else if(base[0]==='p')h=height(u,z)+.06
- else{const p=poses.get(a);u=p?.sx??u;z=p?.sz??z;h=a.wild&&a.k!==2?.08:height(u,z)+.2}
+ else if(base[0]==='p')h=robotFloor(u,z)+.06
+ else{const p=poses.get(a);u=p?.sx??u;z=p?.sz??z;h=a.wild&&a.k!==2?.08:robotFloor(u,z)+.2}
  }
- vec.set(u,Math.max(hasLake()?.084:-2,height(u,z))+.014,z).project(cam)
+ vec.set(u,Math.max(hasLake()?.084:-2,robotFloor(u,z))+.014,z).project(cam)
  const x=canvas.left+(1+vec.x)*canvas.width/2,y=canvas.top+(1-vec.y)*canvas.height/2
  return x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom
  }
@@ -381,7 +381,7 @@ function previewDrop(){
  if(limit>0)for(let i=-4.38;i<4.38;i+=step)for(let j=-4.38;j<4.38;j+=step){
  const x=i+Math.random()*step,z=j+Math.random()*step
  if(x*x+z*z>=19.2)continue
- const y=Math.max(lakeOn?.084:-2,height(x,z))+.014
+ const y=Math.max(lakeOn?.084:-2,robotFloor(x,z))+.014
  v.set(x,y,z).applyMatrix4(projection)
  const sx=canvas.left+(v.x+1)*canvas.width/2,sy=canvas.top+(1-v.y)*canvas.height/2
  if(sx>=r.left&&sx<=r.right&&sy>=r.top&&sy<=r.bottom)points.push({x,y,z})

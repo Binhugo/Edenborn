@@ -186,6 +186,7 @@ function exitDive(){
  scene.fog=null;scene.background=null;lake.visible=hasLake();redraw=true
  if(was)underwaterSound(false)
  diveLabel()
+ if(was)fit()
 }
 function startDive(x,y){
  const ray=new T.Raycaster();ray.setFromCamera({x,y},cam)
@@ -406,7 +407,7 @@ function followPose(now){
  const p=poses.get(a)
  let x=p?.sx??a.x,z=p?.sz??a.z,y
  if(!a.dna){const pos=patchPose(a,clock);x=pos.x;y=pos.y;z=pos.z}
- else y=a.k===0?fishHeight196(a,height(x,z),clock)+.036*a.dna[0]/scaleWorld():.17
+ else y=a.k===0?fishHeight196(a,robotFloor(x,z),clock)+.036*a.dna[0]/scaleWorld():.17
  if(a.dna&&(kind(a)===0||kind(a)===1||kind(a)===4)){
  const h=kind(a)===4?.54:.24
  const targetY=robotFloor(x,z)+h,distBack=kind(a)===4?1.55:1.03

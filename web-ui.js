@@ -76,14 +76,16 @@ function patchPose(a,t){
  if(k>=14){
   const prev=a.prev20,f=prev?clamp((w.day-prev[2]+blend*.025)*4,0,1):1
   const x=prev?prev[0]+(a.x-prev[0])*f:a.x,z=prev?prev[1]+(a.z-prev[1])*f:a.z
-  const bed=height(x,z),bask=k===19&&w.env.sun>.3&&bed>-.3
-  const up=k===18?(a.rest20?.48:.62+.16*Math.sin(phase)):k===14&&micro(a).shadow>.25?.32+.22*Math.sin(phase*.7):0
-  const y=water?bask?.078:Math.max(bed+.04,k===21?bed+.05:-.12+.018*Math.sin(phase)):bed+.085*s+up*s
-  return {x,y,z,s,phase,fly:false}
+  const bed=robotFloor(x,z),bask=k===19&&w.env.sun>.3&&bed>-.3
+  const up=k===18?(a.rest20?.48:.62+.16*Math.sin(phase)):0
+  const y=water?bask?.078:Math.max(bed+.04,k===21?bed+.05:-.12+.018*Math.sin(phase)):bed+s*(up||((k===15&&a.curl20?.1:.087)*faunaScale202[k-14]))
+  return {x,y,z,s,phase,fly:false,bed,grounded:!water&&k!==18}
  }
  const x=a.x+(fly?.21*Math.cos(phase):0),z=a.z+(fly?.21*Math.sin(phase):0)
- const y=water?Math.max(height(x,z)+.025,[6,12,13].includes(k)?height(x,z)+.035:-.11):height(x,z)+(fly?.45+.09*Math.sin(phase*2):.07*s)
- return {x,y,z,s,phase,fly}
+ const bed=robotFloor(x,z),stage=lifeStage(a)
+ const lift=stage==='卵'||stage==='蛹'?.06:['幼虫','若虫','若蚜'].includes(stage)?.036:.07
+ const y=water?Math.max(bed+.025,[6,12,13].includes(k)?bed+.035:-.11):bed+(fly?.45+.09*Math.sin(phase*2):lift*s)
+ return {x,y,z,s,phase,fly,bed,grounded:!water&&!fly}
 }
 function inspectPatch(a){
  smallGenes(a)
@@ -95,9 +97,10 @@ function inspectPatch(a){
 }
 function drawWebLife(t,d){
  for(const a of w.web.patches){
- const k=a.k,{x,y,z,s,phase,fly}=patchPose(a,t)
+ const k=a.k,{x,y,z,s,phase,fly,bed,grounded}=patchPose(a,t)
  const stage=lifeStage(a)
- life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a);life.target(null)
+ if(grounded)support202(x,bed,z,.085*s)
+ life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a);life.target(null);inclined202=false
  }
 }
 let gentle195=false
@@ -196,12 +199,13 @@ function carryingTable(){
  return '<p>按当前水陆面积、食物、氧气和适生条件估算。每行假定其他种群保持现状，共享资源不能重复分配。自然繁殖受资源与环境限制。人工投放上限含已有数量，仅按空间计算。过量投放会加剧竞争。观赏模式保护名册动物，资源不足仍会限制繁殖。</p><table><tr><th>物种</th><th>当前</th><th>建议量</th><th>投放上限</th><th>搭配与限制</th></tr>'+rows.join('')+'</table>'
 }
 
+const faunaScale202=[1.06,.94,.76,.73,.86,1,.77,.65]
 function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
  const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
  const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest?0:Math.sin(t*4.4)
- s*=[1.06,.94,.76,.73,.86,1,.77,.65][k-14]
- function part(c,u,v,h,l,m,n,rx=0,type='cube'){
-  d(type,c,x+s*(u*cs+h*sn),y+s*v,z+s*(h*cs-u*sn),l*s,m*s,n*s,rx,dir)
+ s*=faunaScale202[k-14]
+ function part(c,u,v,h,l,m,n,rx=0,type='cube',paw=false){
+  d(type,c,x+s*(u*cs+h*sn),y+s*v,z+s*(h*cs-u*sn),l*s,m*s,n*s,rx,dir,0,paw)
  }
  if(k===15&&roll){part(0x825436,0,.03,0,.13,.13,.13,0,'rock');return}
  if(k===20||k===21){
@@ -232,7 +236,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
    part(coat,j*.049,head+.076,.1,.046,k===14?.085:.054,.038)
    part(0xffba98,j*.049,head+.075,.12,.025,.037,.009)
   }
-  for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*.081,.043,.066,.05,beat*j*r*.55)
+  for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*.081,.043,.066,.05,beat*j*r*.55,'cube',k>=14&&k<=17)
  }
  part(bird?0xe28923:ink,0,head-.017,.19,.035,.026,bird?.068:.024)
  if(k===14){

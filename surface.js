@@ -103,7 +103,7 @@ function wrapCatch(groups){
  const size=plant?(.76+.36*Math.sin(a.id*7))*(a.k?.58+a.b*.16:.18+a.b*.82)/scaleWorld():1/scaleWorld()
  const high=plant?(isCanopy(a)?2:a.k?.86:.46):small?.3:[.52,.46,.17,.38,1][kind(a)]
  const width=plant?(a.k?.62:.26):small?.23:[.31,.5,.22,.32,.48][kind(a)]
- const y=small?p.y-high*size*.5:plant&&isAquatic(a)||a.wild&&a.k!==2?.07:height(x,z)
+ const y=small?p.y-high*size*.5:plant&&isAquatic(a)||a.wild&&a.k!==2?.07:robotFloor(x,z)
  dummy.position.set(x,y+high*size*.5,z);dummy.rotation.set(0,0,0)
  dummy.scale.set(width*size+.035,high*size*.56+.03,width*size+.035);dummy.updateMatrix()
  wraps.setMatrixAt(wraps.count++,dummy.matrix)

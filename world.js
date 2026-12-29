@@ -16,7 +16,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.autoUpdate=false
 renderer.shadowMap.type=T.PCFSoftShadowMap
 let scenic=false
-let az=0,el=.49,zoom=1,diam,panX=0,panZ=0,waterView=false
+let az=0,el=.49,zoom=1,diam,baseDiameter202,panX=0,panZ=0,waterView=false
 const hemi=new T.HemisphereLight(0xfff9ed,0xa9c5cc,1.85),sun=new T.DirectionalLight(0xffe1ac,2.05)
 sun.position.set(-6,9,4);scene.add(hemi,sun)
 sun.castShadow=true
@@ -28,12 +28,21 @@ sun.shadow.bias=-.00035
 function fit(){
  const shell=document.querySelector('#glass')
  shell.style.width=''
- shell.style.width=shell.clientWidth*(1+Math.min(.24,.065*(w?.growth||0)+(w?.lab?.known?.includes("size")?.08:0)))+'px'
- diam=shell.clientWidth
+ // Keep the unexpanded diameter as the reference for maximum close-up size.
+ const hidden=shell.clientWidth===0
+ if(hidden)shell.style.display='block'
+ baseDiameter202=shell.clientWidth||Math.min(innerWidth,innerHeight)
+ shell.style.width=baseDiameter202*(1+Math.min(.24,.065*(w?.growth||0)+(w?.lab?.known?.includes("size")?.08:0)))+'px'
+ diam=shell.clientWidth||baseDiameter202
+ if(hidden)shell.style.removeProperty('display')
+ if(w)zoom=Math.min(zoom,maxZoom202())
  renderer.shadowMap.enabled=quality!=='fast'
  renderer.shadowMap.needsUpdate=true
  renderer.setDrawingBufferSize(innerWidth,innerHeight,pixelScale())
  camera()
+}
+function maxZoom202(){
+ return 6*moduleScale(w)*(has('size')?1.25:1)*baseDiameter202/diam
 }
 function camera(){
  redraw=true
@@ -48,6 +57,17 @@ onresize=fit;fit()
 const mat=new T.MeshStandardMaterial({flatShading:true,roughness:1})
 const forms={rock:new T.DodecahedronGeometry(1),cube:new T.BoxGeometry(),pine:new T.ConeGeometry(1,1,7),log:new T.CylinderGeometry(1,1,1,7),gem:new T.IcosahedronGeometry(1),shade:new T.CircleGeometry(1,10)}
 const dummy=new T.Object3D(),color=new T.Color()
+// Rotate each complete land model about its contact point, using the same triangle
+// index as the robot. Sampling across the footprint softens triangle boundaries.
+const paw202=new T.Vector3(),contact202=new T.Vector3(),normal202=new T.Vector3(),up202=new T.Vector3(0,1,0),tilt202=new T.Quaternion()
+let inclined202=false
+function support202(x,y,z,r){
+ const dx=robotFloor(x-r,z)-robotFloor(x+r,z),dz=robotFloor(x,z-r)-robotFloor(x,z+r)
+ contact202.set(x,y,z)
+ normal202.set(dx,Math.max(2*r,Math.hypot(dx,dz)*.72),dz).normalize()
+ tilt202.setFromUnitVectors(up202,normal202)
+ inclined202=true
+}
 function batch(moving=false){
  let parts={},owner=null
  for(let k in forms){
@@ -56,8 +76,18 @@ function batch(moving=false){
  m.userData.targets=[];m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.castShadow=!moving&&k!=='shade'&&k!=='rock';scene.add(m);parts[k]=m
  }
  return {parts,target(a){owner=a},clear(){owner=null;for(let m of Object.values(parts)){m.count=0;m.userData.targets.length=0}},
- draw(k,c,x,y,z,u,v=u,h=u,rx=0,ry=0,rz=0){
- let m=parts[k];if(m.count>=m.instanceMatrix.count)return;dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'YXZ');dummy.scale.set(u,v,h);dummy.updateMatrix()
+ draw(k,c,x,y,z,u,v=u,h=u,rx=0,ry=0,rz=0,paw=false){
+ let m=parts[k];if(m.count>=m.instanceMatrix.count)return;dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'YXZ');dummy.scale.set(u,v,h)
+ if(moving&&inclined202){
+  dummy.position.sub(contact202).applyQuaternion(tilt202).add(contact202)
+  dummy.quaternion.premultiply(tilt202)
+  if(paw){
+   // Small feet can straddle different triangles, even when the torso is aligned.
+   paw202.set(0,-v*.5,0).applyQuaternion(dummy.quaternion).add(dummy.position)
+   dummy.position.y+=clamp(robotFloor(paw202.x,paw202.z)-paw202.y,-v*.52,v*.52)
+  }
+ }
+ dummy.updateMatrix()
  m.userData.targets[m.count]=owner;m.setColorAt(m.count,color.set(c));m.setMatrixAt(m.count++,dummy.matrix)
  },finish(){
  for(const m of Object.values(parts)){
@@ -198,7 +228,7 @@ function landscape(){
  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
  ground=new T.Mesh(geo,new T.MeshStandardMaterial({flatShading:true,vertexColors:true,side:T.DoubleSide}));scene.add(ground)
  for(let i=0;i<330;i++){
- let x=rnd()*9-4.5,z=rnd()*9-4.5,y=height(x,z),s=.05+rnd()*.19
+ let x=rnd()*9-4.5,z=rnd()*9-4.5,y=robotFloor(x,z),s=.05+rnd()*.19
  if(x*x+z*z>19.6)continue
  if(hasLake()&&y<.05)d('cube',0xb3f7ed,x,.087,z,s,.009,.024)
  else if(i%5===0||y<.17)d('rock',i%2?0x849193:0xbdbaa4,x,y,z,s,s*.85,s*.9,0,i)
@@ -226,7 +256,7 @@ function plants(periodic=false){
  const d=flora.draw
  for(let p of w.plants){
  flora.target(p)
- let {x,z,b,id}=p,y=height(x,z),s=(.76+.36*Math.sin(id*7))/scaleWorld()*(p.k?.58+b*.16:.18+b*.82)
+ let {x,z,b,id}=p,y=robotFloor(x,z),s=(.76+.36*Math.sin(id*7))/scaleWorld()*(p.k?.58+b*.16:.18+b*.82)
  const genome=botany(p)
  if(p.gen>1)s*=.53+.47*Math.sqrt(clamp((p.age09||0)/(p.k?5:1.6),0,1))
  s*=Math.sqrt(genome[0])*(p.k?clamp(.4+b*.55,.48,1.15):1)
@@ -317,7 +347,7 @@ function render(t){
   const radius=4.38*(w.lastArea20||.8)
   for(let i=0;i<84;i++){
    const a=i*2*Math.PI/84,x=radius*Math.sin(a),z=radius*Math.cos(a)
-   d('cube',0xffdc68,x,Math.max(.1,height(x,z)+.04),z,radius*.05,.022,.036,0,a)
+   d('cube',0xffdc68,x,Math.max(.1,robotFloor(x,z)+.04),z,radius*.05,.022,.036,0,a)
   }
  }
  if(!waterView&&!scenic&&!w.hideGear)drawGear(d,t,phase)
@@ -330,7 +360,7 @@ function render(t){
  }
  lake.material.opacity=waterView?.13:Math.min(.79,.36+.0035*clamp(w.garden.haze,0,100)+.14*(w.env.bloom||0))
  lake.material.color.set(0x56dcdb).lerp(color.set(0x997440),w.garden.haze/100).lerp(color.set(0x739d32),w.env.bloom||0)
- if(brush?.start){const {x,z}=brush.start;d('gem',0xffcf45,x,Math.max(.1,height(x,z))+.14,z,.1,.21,.1)}
+ if(brush?.start){const {x,z}=brush.start;d('gem',0xffcf45,x,Math.max(.1,robotFloor(x,z))+.14,z,.1,.21,.1)}
  if(!scenic&&!w.hideGear&&supportPower()>0)for(const {x,z} of livingFalls()){
  for(let j=-1;j<=1;j++)d('cube',j?0x67e4ec:0xbfefef,x+j*.074,.53,z+.17,.078,.88,.055,-.18)
  for(let j=0;j<9;j++)d('gem',0xe7fcff,x+.19*Math.sin(5*j+t*2),.11+.065*Math.sin(j+t*6),z+.25+.09*Math.cos(j+t),.066,.048,.08)
@@ -347,7 +377,7 @@ function render(t){
  const diff=r-p.dir
  r=p.dir+Math.atan2(Math.sin(diff),Math.cos(diff))*blend
  }
- let s=(k?1.14:.92)*Math.min(1,.49+.51*(a.age+(a.ageOffset||0))/lifeRules[kind(a)].adult),y=height(x,z)
+ let s=(k?1.14:.92)*Math.min(1,.49+.51*(a.age+(a.ageOffset||0))/lifeRules[kind(a)].adult),y=robotFloor(x,z)
  s*=a.dna[0]/worldSize
  if(a.wild&&k!==2){
   if(k===0){
@@ -362,12 +392,16 @@ function render(t){
    }
   }
  }
- d('shade',0x173c29,x,y+.036,z,.2*s,.16*s,1,-Math.PI/2)
- life.target(a);animalShape(d,a,x,y,z,r,s,t,overview&&pixels201*s<52);life.target(null)
+ if(!a.wild||k===2){
+  support202(x,y,z,(a.wild?.18:.11)*s)
+  y+=(a.wild?.018:-.009)*s
+ }
+ d('shade',0x173c29,x,y+.023*s,z,.2*s,.16*s,1,-Math.PI/2)
+ life.target(a);animalShape(d,a,x,y,z,r,s,t,overview&&pixels201*s<52);life.target(null);inclined202=false
  }
  if(!scenic&&w.evo.divider){
  for(let i=-22;i<=22;i++){
- let z=i*.2,y=Math.max(.08,height(0,z))
+ let z=i*.2,y=Math.max(.08,robotFloor(0,z))
  for(let q of [-1,1])d('cube',q<0?0x73e4ff:0xffbd6c,.032*q,y+.072,z,.048,.075,.148)
  if(i%4===0)d('log',0xfff8db,0,y+.19,z,.039,.42,.039)
  }

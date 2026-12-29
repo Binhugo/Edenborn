@@ -45,7 +45,7 @@ function applyExpansion(style,ratio){
  w.landCore=(w.landCore||1)*ratio
  w.edits=Array(1681).fill(0)
  for(const a of new Set([...w.animals,...w.pond,...w.plants,...w.web.patches,...w.succ.bank,...w.garden.falls])){
- a.x*=ratio;a.z*=ratio;delete a.prev20
+ a.x*=ratio;a.z*=ratio;delete a.prev20;delete a.range204
  if(Number.isFinite(a.px)){a.px*=ratio;a.pz*=ratio}
  }
  const paint={}
@@ -153,7 +153,24 @@ function alerts(){
   if(waterLitter()>lakeSize()*.42)list.push({label:'底泥堆积',risk:wetOxygen()<35?2:1,x:waterLitter().toFixed(1),tip:'先减少过密消费者，溶氧偏低时暂缓增加分解者。检查水面交换及夜间耗氧。'})
  }
  if(hasLake()&&waterStress()>.42)list.push({label:'水质压力 %',x:Math.round(waterStress()*100),risk:waterStress()>.8?2:1,tip:'造景台可调节酸碱度、换水淡化或提高过滤流量。'})
- if(enabledLife(512))for(const a of w.web.patches)if((a.risk>.56||a.reason==='食物不足')&&!list.some(t=>t.label.startsWith(webName(a.k)+' · ')))list.push({label:webName(a.k)+' · '+a.reason,x:+a.b.toFixed(2),risk:a.risk>1||a.b<.18?2:1,tip:taxa[a.k][7]+'。打开食物网核对资源和温湿度。'})
+ if(enabledLife(512)){
+  // Keep the most urgent local patch per species. A biomass is not a humidity reading.
+  const worst=new Map()
+  for(const a of w.web.patches){
+   if(a.winter204&&a.reason!=='越冬寄主损失'&&a.b>=.18&&webSite(a.k,a)[0]==='温度')continue
+   if(a.risk<=.56&&a.reason!=='食物不足'&&a.reason!=='越冬寄主损失')continue
+   const score=(a.risk>1||a.b<.18?2:1)+(a.risk||0)*.08
+   if((worst.get(a.k)?.score??-1)<score)worst.set(a.k,{a,score})
+  }
+  for(const {a} of worst.values()){
+   const site=micro(a),why=a.reason,water=aquaticTaxon(a.k)
+   const value=why==='温度'?(water?e.waterTemp:site.temp).toFixed(1)+' °C':
+    why==='空气湿度'?Math.round(site.rh)+'%':why==='溶氧'?Math.round(wetOxygen())+'%':
+    why==='土壤水分'||why==='土壤过干'?Math.round(site.soil):why==='食物不足'?(a.hungry||0).toFixed(1)+' 天':'生物量 '+a.b.toFixed(2)
+   const tip=why==='越冬寄主损失'?'越冬卵失去了寄主，无法正常孵化。下次保留产卵植株到春季。':taxa[a.k][7]+'。打开食物网核对资源和温湿度。'
+   list.push({label:webName(a.k)+' · '+why,x:value,patchId:a.id,risk:a.risk>1||a.b<.18?2:1,tip})
+  }
+ }
  if(!protectedAnimals()){
  const stressed=creatures().filter(a=>a.risk>.65)
  if(enabledLife(64)&&stressed.length)list.push({label:'环境不适个体',x:stressed.length,risk:stressed.some(a=>a.strain>.6)?2:1,tip:'首要限制 · '+stressed[0].limiting+'。打开环境台，查看物种需求。'})

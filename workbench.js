@@ -45,6 +45,7 @@ function toggleTray(i,force=false){
  const denied=id==='a3'&&!has('duck')||id==='a4'&&!has('deer')||id[0]==='a'&&code>=5&&rank()<introductions[code-5].level
  return '<div class="slot '+(best?'rec':'')+'"><button data-use="'+id+'" title="'+escapeText(tip||name)+'"><b>'+(i===5?(j+1)+' · ':'')+name+'</b><small>'+(tips[id].label?tips[id].label+' · ':'')+(denied?'待解锁':c?'◆ '+c:tip||'打开')+'</small></button><button aria-label="收藏'+name+'" data-pin="'+id+'" class="'+(fav?'star':'')+'">'+(fav?'★':'☆')+'</button></div>'
  }).join('')+'</div>'+(ids.length?'':'<p>点击其他分类里的星标，最多固定 6 项。</p>')
+ previewTray204(t)
  $('#trayX').onclick=hideTray
  all('[data-use]').forEach(b=>{
  const h=tips[b.dataset.use]

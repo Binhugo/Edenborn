@@ -135,7 +135,7 @@ function detailedAdvice(r){
  }else if(x.includes(' · ')){
  const k=taxa.findIndex(t=>x.startsWith(t[0]+' · '))
  if(k>=0){
- const p=w.web.patches.filter(a=>a.k===k).sort((a,b)=>b.risk-a.risk)[0]
+ const p=w.web.patches.find(a=>a.k===k&&a.id===r.patchId)||w.web.patches.filter(a=>a.k===k).sort((a,b)=>b.risk-a.risk)[0]
  if(p){
  const m=micro(p),water=aquaticTaxon(k),[,,lo,hi,l,h]=taxa[k],cold=((p.traits?.[0]??1)-1)*16,dry=((p.traits?.[1]??1)-1)*30
  temp(water?e.waterTemp:m.temp,lo-cold,hi-cold,water)

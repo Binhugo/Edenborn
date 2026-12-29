@@ -1,0 +1,1271 @@
+{
+ "version": "2.0.4",
+ "base": {
+  "barrier": {
+   "n": 8,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 8,
+    "72": 8,
+    "120": 4,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    8,
+    8,
+    0,
+    8
+   ],
+   "meanHighestFoxGeneration": 1,
+   "foxLineageReachedF3": 0,
+   "meanFoxDaysObservedBeforeLoss": 125.9,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 4.0470240492140874e-09
+  },
+  "flowers": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 17,
+    "240": 12,
+    "360": 9,
+    "480": 9
+   },
+   "aphidLadybird": {
+    "24": 19,
+    "72": 9,
+    "120": 6,
+    "240": 5,
+    "360": 4,
+    "480": 4
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    16,
+    9,
+    20
+   ],
+   "meanHighestFoxGeneration": 6.55,
+   "foxLineageReachedF3": 16,
+   "meanFoxDaysObservedBeforeLoss": 319.4,
+   "wintersStartAndEnd": [
+    126,
+    120
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.7877027858048677e-08
+  },
+  "forest": {
+   "n": 16,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 16,
+    "72": 16,
+    "120": 15,
+    "240": 9,
+    "360": 4,
+    "480": 4
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    16,
+    13,
+    4,
+    16
+   ],
+   "meanHighestFoxGeneration": 5.69,
+   "foxLineageReachedF3": 15,
+   "meanFoxDaysObservedBeforeLoss": 277.5,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.0662688509910367e-08
+  },
+  "garden": {
+   "n": 16,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 16,
+    "72": 16,
+    "120": 14,
+    "240": 14,
+    "360": 14,
+    "480": 12
+   },
+   "aphidLadybird": {
+    "24": 14,
+    "72": 11,
+    "120": 4,
+    "240": 3,
+    "360": 2,
+    "480": 2
+   },
+   "endGrassRabbitFoxKoi": [
+    16,
+    14,
+    12,
+    16
+   ],
+   "meanHighestFoxGeneration": 9.12,
+   "foxLineageReachedF3": 15,
+   "meanFoxDaysObservedBeforeLoss": 423.3,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.56861,
+   "maxLedgerError": 1.9812205209746026e-08
+  },
+  "grass": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 16,
+    "240": 7,
+    "360": 3,
+    "480": 3
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    12,
+    3,
+    20
+   ],
+   "meanHighestFoxGeneration": 4.1,
+   "foxLineageReachedF3": 13,
+   "meanFoxDaysObservedBeforeLoss": 245.3,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.0079361345560756e-08
+  },
+  "hard": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 9,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    16,
+    0,
+    20
+   ],
+   "meanHighestFoxGeneration": 2.1,
+   "foxLineageReachedF3": 6,
+   "meanFoxDaysObservedBeforeLoss": 135.2,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.0211351764155552e-08
+  },
+  "large": {
+   "n": 12,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 12,
+    "72": 12,
+    "120": 11,
+    "240": 2,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    12,
+    7,
+    0,
+    12
+   ],
+   "meanHighestFoxGeneration": 2.75,
+   "foxLineageReachedF3": 6,
+   "meanFoxDaysObservedBeforeLoss": 189.6,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.56216,
+   "maxLedgerError": 2.7341684472048655e-09
+  },
+  "range": {
+   "n": 12,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 11,
+    "72": 2,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    12,
+    4,
+    0,
+    12
+   ],
+   "meanHighestFoxGeneration": 1,
+   "foxLineageReachedF3": 0,
+   "meanFoxDaysObservedBeforeLoss": 50,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": 169,
+   "maxStepTempC": 0.52299,
+   "maxLedgerError": 1.1234533303650096e-09
+  },
+  "rim": {
+   "n": 12,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 12,
+    "72": 11,
+    "120": 7,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    12,
+    3,
+    0,
+    12
+   ],
+   "meanHighestFoxGeneration": 2.25,
+   "foxLineageReachedF3": 3,
+   "meanFoxDaysObservedBeforeLoss": 130.4,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": 173,
+   "maxStepTempC": 0.52299,
+   "maxLedgerError": 1.1558540791156702e-09
+  },
+  "wet": {
+   "n": 8,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 8,
+    "72": 8,
+    "120": 8,
+    "240": 5,
+    "360": 4,
+    "480": 4
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    8,
+    6,
+    4,
+    8
+   ],
+   "meanHighestFoxGeneration": 7.25,
+   "foxLineageReachedF3": 7,
+   "meanFoxDaysObservedBeforeLoss": 338.4,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.1200199878658168e-08
+  },
+  "wild": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 13,
+    "240": 4,
+    "360": 3,
+    "480": 1
+   },
+   "aphidLadybird": {
+    "24": 18,
+    "72": 12,
+    "120": 9,
+    "240": 6,
+    "360": 4,
+    "480": 3
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    20,
+    1,
+    20
+   ],
+   "meanHighestFoxGeneration": 3.45,
+   "foxLineageReachedF3": 12,
+   "meanFoxDaysObservedBeforeLoss": 194.2,
+   "wintersStartAndEnd": [
+    149,
+    144
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 3.935724635084625e-09
+  }
+ },
+ "stepDays": 0.025,
+ "design": "Closed, assist off. Continue after experiment success. No restocking. Counts are numbers of globes; winters count paired presence from day 18 to 24, with repeated observations per globe. Threshold 0.04 for a local taxon. Initial animals moved out = distinct founders observed beyond radius 2.36 and displacement 0.8, not necessarily permanently settled.",
+ "baseTotal": [
+  164,
+  78720
+ ],
+ "verified": {
+  "barrier": {
+   "n": 8,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 8,
+    "72": 8,
+    "120": 4,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    8,
+    3,
+    0,
+    8
+   ],
+   "meanHighestFoxGeneration": 1,
+   "foxLineageReachedF3": 0,
+   "meanFoxDaysObservedBeforeLoss": 128,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.0810708772623911e-08
+  },
+  "flowers": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 20,
+    "240": 16,
+    "360": 8,
+    "480": 5
+   },
+   "aphidLadybird": {
+    "24": 20,
+    "72": 17,
+    "120": 14,
+    "240": 12,
+    "360": 10,
+    "480": 10
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    18,
+    5,
+    20
+   ],
+   "meanHighestFoxGeneration": 6.1,
+   "foxLineageReachedF3": 18,
+   "meanFoxDaysObservedBeforeLoss": 322.1,
+   "wintersStartAndEnd": [
+    258,
+    257
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.2023633644275833e-08
+  },
+  "forest": {
+   "n": 16,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 16,
+    "72": 16,
+    "120": 16,
+    "240": 10,
+    "360": 4,
+    "480": 3
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    16,
+    16,
+    3,
+    16
+   ],
+   "meanHighestFoxGeneration": 4.81,
+   "foxLineageReachedF3": 12,
+   "meanFoxDaysObservedBeforeLoss": 280.4,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 2.1807409211760387e-09
+  },
+  "garden": {
+   "n": 16,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 16,
+    "72": 16,
+    "120": 14,
+    "240": 13,
+    "360": 11,
+    "480": 11
+   },
+   "aphidLadybird": {
+    "24": 16,
+    "72": 14,
+    "120": 13,
+    "240": 3,
+    "360": 2,
+    "480": 2
+   },
+   "endGrassRabbitFoxKoi": [
+    16,
+    14,
+    11,
+    16
+   ],
+   "meanHighestFoxGeneration": 8.69,
+   "foxLineageReachedF3": 15,
+   "meanFoxDaysObservedBeforeLoss": 403.3,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.56844,
+   "maxLedgerError": 1.7686147657514084e-08
+  },
+  "grass": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 20,
+    "240": 13,
+    "360": 4,
+    "480": 4
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    19,
+    4,
+    20
+   ],
+   "meanHighestFoxGeneration": 4.65,
+   "foxLineageReachedF3": 14,
+   "meanFoxDaysObservedBeforeLoss": 275.4,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.0114945325767621e-08
+  },
+  "hard": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 20,
+    "240": 15,
+    "360": 5,
+    "480": 5
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    15,
+    5,
+    20
+   ],
+   "meanHighestFoxGeneration": 6.65,
+   "foxLineageReachedF3": 17,
+   "meanFoxDaysObservedBeforeLoss": 309.2,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 9.280029189540073e-09
+  },
+  "large": {
+   "n": 12,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 12,
+    "72": 12,
+    "120": 10,
+    "240": 3,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    12,
+    9,
+    0,
+    10
+   ],
+   "meanHighestFoxGeneration": 2.83,
+   "foxLineageReachedF3": 7,
+   "meanFoxDaysObservedBeforeLoss": 197.2,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.56216,
+   "maxLedgerError": 3.5001903597731143e-09
+  },
+  "range": {
+   "n": 12,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 12,
+    "72": 12,
+    "120": 11,
+    "240": 1,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    12,
+    5,
+    0,
+    12
+   ],
+   "meanHighestFoxGeneration": 2.33,
+   "foxLineageReachedF3": 3,
+   "meanFoxDaysObservedBeforeLoss": 155.6,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": 173,
+   "maxStepTempC": 0.52299,
+   "maxLedgerError": 1.233502189279534e-09
+  },
+  "rim": {
+   "n": 12,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 12,
+    "72": 12,
+    "120": 10,
+    "240": 2,
+    "360": 0,
+    "480": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    12,
+    8,
+    0,
+    12
+   ],
+   "meanHighestFoxGeneration": 3,
+   "foxLineageReachedF3": 8,
+   "meanFoxDaysObservedBeforeLoss": 182.4,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": 176,
+   "maxStepTempC": 0.52299,
+   "maxLedgerError": 1.1350493878126144e-09
+  },
+  "wet": {
+   "n": 8,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 8,
+    "72": 8,
+    "120": 8,
+    "240": 7,
+    "360": 3,
+    "480": 3
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    8,
+    8,
+    3,
+    8
+   ],
+   "meanHighestFoxGeneration": 6.12,
+   "foxLineageReachedF3": 8,
+   "meanFoxDaysObservedBeforeLoss": 337.9,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 2.663796294655185e-09
+  },
+  "wild": {
+   "n": 20,
+   "days": 480,
+   "seedStart": 50,
+   "foxRabbit": {
+    "24": 20,
+    "72": 20,
+    "120": 20,
+    "240": 18,
+    "360": 13,
+    "480": 8
+   },
+   "aphidLadybird": {
+    "24": 20,
+    "72": 18,
+    "120": 17,
+    "240": 13,
+    "360": 12,
+    "480": 12
+   },
+   "endGrassRabbitFoxKoi": [
+    20,
+    20,
+    8,
+    20
+   ],
+   "meanHighestFoxGeneration": 8.1,
+   "foxLineageReachedF3": 20,
+   "meanFoxDaysObservedBeforeLoss": 375.9,
+   "wintersStartAndEnd": [
+    289,
+    286
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 5.6716089602559805e-09
+  }
+ },
+ "verifiedTotal": [
+  164,
+  78720
+ ],
+ "limit": {
+  "coldbed": {
+   "n": 6,
+   "days": 240,
+   "seedStart": 730,
+   "foxRabbit": {
+    "24": 6,
+    "72": 6,
+    "120": 6,
+    "240": 5
+   },
+   "aphidLadybird": {
+    "24": 6,
+    "72": 1,
+    "120": 0,
+    "240": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    6,
+    6,
+    5,
+    6
+   ],
+   "meanHighestFoxGeneration": 4,
+   "foxLineageReachedF3": 5,
+   "meanFoxDaysObservedBeforeLoss": 225.3,
+   "wintersStartAndEnd": [
+    14,
+    10
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61758,
+   "maxLedgerError": 9.66679181146901e-10
+  },
+  "dry": {
+   "n": 4,
+   "days": 240,
+   "seedStart": 730,
+   "foxRabbit": {
+    "24": 4,
+    "72": 4,
+    "120": 2,
+    "240": 1
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    4,
+    3,
+    1,
+    0
+   ],
+   "meanHighestFoxGeneration": 3.25,
+   "foxLineageReachedF3": 2,
+   "meanFoxDaysObservedBeforeLoss": 166.5,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.65068,
+   "maxLedgerError": 1.7416823538951576e-09
+  },
+  "nohost": {
+   "n": 6,
+   "days": 240,
+   "seedStart": 730,
+   "foxRabbit": {
+    "24": 6,
+    "72": 6,
+    "120": 6,
+    "240": 5
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    6,
+    6,
+    5,
+    6
+   ],
+   "meanHighestFoxGeneration": 4.67,
+   "foxLineageReachedF3": 6,
+   "meanFoxDaysObservedBeforeLoss": 224.3,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.4852048479951918e-09
+  },
+  "plant": {
+   "n": 4,
+   "days": 240,
+   "seedStart": 730,
+   "foxRabbit": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "meanHighestFoxGeneration": 1,
+   "foxLineageReachedF3": 0,
+   "meanFoxDaysObservedBeforeLoss": 0,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.6677859093761072e-09
+  },
+  "starve": {
+   "n": 6,
+   "days": 240,
+   "seedStart": 730,
+   "foxRabbit": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    6,
+    0,
+    0,
+    6
+   ],
+   "meanHighestFoxGeneration": 1,
+   "foxLineageReachedF3": 0,
+   "meanFoxDaysObservedBeforeLoss": 36.3,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 2.689603206817992e-09
+  }
+ },
+ "limitTotal": [
+  26,
+  6240
+ ],
+ "extra": {
+  "flowers": {
+   "n": 5,
+   "days": 720,
+   "seedStart": 800,
+   "foxRabbit": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 4,
+    "360": 1,
+    "480": 1,
+    "720": 0
+   },
+   "aphidLadybird": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 4,
+    "360": 4,
+    "480": 4,
+    "720": 3
+   },
+   "endGrassRabbitFoxKoi": [
+    5,
+    3,
+    0,
+    5
+   ],
+   "meanHighestFoxGeneration": 4.4,
+   "foxLineageReachedF3": 4,
+   "meanFoxDaysObservedBeforeLoss": 295.2,
+   "wintersStartAndEnd": [
+    118,
+    118
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.1677457223413512e-08
+  },
+  "garden": {
+   "n": 5,
+   "days": 720,
+   "seedStart": 800,
+   "foxRabbit": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 5,
+    "360": 5,
+    "480": 5,
+    "720": 4
+   },
+   "aphidLadybird": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 2,
+    "360": 1,
+    "480": 0,
+    "720": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    5,
+    5,
+    4,
+    5
+   ],
+   "meanHighestFoxGeneration": 15.8,
+   "foxLineageReachedF3": 5,
+   "meanFoxDaysObservedBeforeLoss": 674,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.56805,
+   "maxLedgerError": 9.551285984343849e-09
+  },
+  "hard": {
+   "n": 5,
+   "days": 720,
+   "seedStart": 800,
+   "foxRabbit": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 2,
+    "360": 1,
+    "480": 1,
+    "720": 1
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0,
+    "720": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    5,
+    3,
+    1,
+    5
+   ],
+   "meanHighestFoxGeneration": 7.2,
+   "foxLineageReachedF3": 5,
+   "meanFoxDaysObservedBeforeLoss": 319.8,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 1.825071649363963e-08
+  },
+  "range": {
+   "n": 5,
+   "days": 720,
+   "seedStart": 800,
+   "foxRabbit": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 1,
+    "360": 0,
+    "480": 0,
+    "720": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0,
+    "720": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    5,
+    4,
+    0,
+    5
+   ],
+   "meanHighestFoxGeneration": 2.4,
+   "foxLineageReachedF3": 1,
+   "meanFoxDaysObservedBeforeLoss": 162.6,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": 69,
+   "maxStepTempC": 0.52299,
+   "maxLedgerError": 1.6200374375330284e-09
+  },
+  "rim": {
+   "n": 5,
+   "days": 720,
+   "seedStart": 800,
+   "foxRabbit": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 0,
+    "360": 0,
+    "480": 0,
+    "720": 0
+   },
+   "aphidLadybird": {
+    "24": 0,
+    "72": 0,
+    "120": 0,
+    "240": 0,
+    "360": 0,
+    "480": 0,
+    "720": 0
+   },
+   "endGrassRabbitFoxKoi": [
+    5,
+    3,
+    0,
+    5
+   ],
+   "meanHighestFoxGeneration": 2.8,
+   "foxLineageReachedF3": 4,
+   "meanFoxDaysObservedBeforeLoss": 176.8,
+   "wintersStartAndEnd": [
+    0,
+    0
+   ],
+   "initialAnimalsMovedOut": 70,
+   "maxStepTempC": 0.52299,
+   "maxLedgerError": 1.6640342437312938e-09
+  },
+  "wild": {
+   "n": 5,
+   "days": 720,
+   "seedStart": 800,
+   "foxRabbit": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 5,
+    "360": 4,
+    "480": 4,
+    "720": 4
+   },
+   "aphidLadybird": {
+    "24": 5,
+    "72": 5,
+    "120": 5,
+    "240": 5,
+    "360": 4,
+    "480": 4,
+    "720": 4
+   },
+   "endGrassRabbitFoxKoi": [
+    5,
+    5,
+    4,
+    5
+   ],
+   "meanHighestFoxGeneration": 15,
+   "foxLineageReachedF3": 5,
+   "meanFoxDaysObservedBeforeLoss": 631,
+   "wintersStartAndEnd": [
+    133,
+    133
+   ],
+   "initialAnimalsMovedOut": null,
+   "maxStepTempC": 0.61755,
+   "maxLedgerError": 5.330662133928854e-09
+  }
+ },
+ "extraTotal": [
+  30,
+  21600
+ ],
+ "fullSurvivorCV": {
+  "criteria": "Both taxa present on all days in both versions with the same initial seed. Population standard deviation divided by mean, then median across pairs. Excludes extinctions, read alongside coexistence counts.",
+  "foxRabbitInOrderRabbitFirst": {
+   "n": 17,
+   "baseAndNewMedianCV": [
+    [
+     0.1721,
+     0.1797
+    ],
+    [
+     0.1628,
+     0.1243
+    ]
+   ]
+  },
+  "aphidLadybirdSeasonsOn": {
+   "n": 4,
+   "baseAndNewMedianCV": [
+    [
+     0.4262,
+     0.615
+    ],
+    [
+     0.6146,
+     0.373
+    ]
+   ]
+  }
+ }
+}

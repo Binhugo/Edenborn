@@ -65,13 +65,13 @@ function gardenClick(p){
  if(!canEditBall(w))return
  if(id==='pondAlgae'){if(w.funds<4)return toast('经费不足');w.algae+=12;w.funds-=4;w.started=true}
  else if(!introduce(+id.slice(5)-5,p))return toast('暂时无法投放')
- select(0);hud();save('auto');return toast('投放完成')
+ dropFeedback204(id==='pondAlgae'?'algae':'a'+id.slice(5),p);select(0);hud();save('auto');return toast('投放完成')
  }
  if(id==='probe')return probeSite(p)
  if(id.startsWith('taxon')){
  const k=Number(id.slice(5)),reason=releaseTaxon(k,p)
  if(reason)return toast(reason)
- redraw=true;hud();save('auto');toast('已引入'+webName(k)+(k===1?' '+w.web.patches.filter(a=>a.k===1).length+'/'+stockLimit(1)+' 群'+(w.plants.some(h=>aphidHost(h)&&sameSide(h,p)&&dist(h,p)<=2.6)?'':' · 附近缺寄主，补种三叶草'):' · 右键结束'));return
+ dropFeedback204('t'+k,p);redraw=true;hud();save('auto');toast('已引入'+webName(k)+(k===1?' '+w.web.patches.filter(a=>a.k===1).length+'/'+stockLimit(1)+' 群'+(w.plants.some(h=>aphidHost(h)&&sameSide(h,p)&&dist(h,p)<=2.6)?'':' · 附近缺寄主，补种三叶草'):' · 右键结束'));return
  }
  if(w.closed||w.report||w.pending)return toast('请先开放生态球')
  if(w.funds<b.cost)return toast('经费不足')
@@ -92,13 +92,14 @@ function gardenClick(p){
  if(water?(!hasLake()||!wet(p.x,p.z)):!land(p.x,p.z))return toast(water?'请选择水面':'请选择陆地')
 
  const woody=[1,6,8,9].includes(k)
+ if(w.plants.length>=limits(true).totalPlants)return toast('种植空间不足，先留出空地')
  if(w.plants.length>=650||w.plants.some(t=>dist(p,t)<(woody&&t.k?.32:.08)))return toast('请留出种植空间')
  for(let i=0;i<(woody?1:5)&&w.plants.length<limits().totalPlants;i++){
  let x=p.x+(i?.45*Math.sin(i*1.57):0),z=p.z+(i?.45*Math.cos(i*1.57):0)
  if(!(water?wet:land)(x,z)||w.plants.some(t=>dist(t,{x,z})<.08))continue
  sow({x,z},woody?1:0);w.plants.at(-1).flora=k
  }
- w.started=true
+ dropFeedback204('p'+k,p);w.started=true
  }else if(id==='fall'){
  if(!hasLake()||!wet(p.x,p.z))return toast('请点击已注水的水域')
  if(g.falls.length>=3||g.falls.some(f=>dist(f,p)<.78))return toast('请换位置或先拆除一座')

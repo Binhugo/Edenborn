@@ -613,3 +613,45 @@ dialog .career{clear:both}
 .mail198{margin:12px 0;overflow-wrap:anywhere}.mail198>div{margin-top:12px}.mail198 button{margin:4px 8px 2px 0}.mail198 strong{color:#115a50}.mail198 details{font-size:13px}
 
 .tip20{pointer-events:none;position:fixed;z-index:9999;width:min(320px,94vw);max-height:92vh;overflow:hidden;padding:16px 18px;background:#fffef6fa;box-shadow:0 14px 44px #123b3950;border:1px solid #9fcfbb;border-radius:20px;line-height:1.55;color:#164e43;font-size:14px}.tip20 .plate{float:right;width:84px;height:62px;object-fit:cover;margin:0 0 8px 6px}.tip20 i{font:italic 13px Georgia}.tip20 p{clear:both;margin:9px 0}.tip20 strong{display:block;padding:9px;background:#e3f2e6;border-radius:10px}.slot [data-level=warn] small{color:#af4727}.slot [data-level=care] small{color:#89601e}.slot [data-level=ok] small{color:#187453}
+
+/* 2.0.4 · field observation and species tray */
+#finder204[hidden],body:not(.diving) #finder204{display:none}
+#finder204{position:fixed;z-index:12;left:clamp(16px,2.5vw,44px);bottom:clamp(78px,10vh,120px);padding:15px 18px 12px;border-radius:7px 18px 18px 7px;border:1px solid #e0ffec49;border-left:3px solid #bfeeb6;color:#f9fff2;background:linear-gradient(125deg,#0c3c38ed,#103f42da);box-shadow:0 7px 25px #123e382b;max-width:min(380px,55vw);pointer-events:none;line-height:1.45;text-align:left;overflow-wrap:anywhere}
+#finder204 small{font-weight:700;letter-spacing:.08em;font-size:12px;color:#c9ebcb}
+#finder204 strong{display:block;font-size:17px;margin:6px 0 0;color:#fffcdf}
+#finder204 p{margin:4px 0 10px;color:#dbf3ef;font-size:14px}
+#finder204 div{border-top:1px solid #d5f4ec36;padding-top:8px;color:#c1e3d9;font-size:12px}
+body.diving #diveTag:not(:empty){background:#113f3be6;border:1px solid #def5d862;border-radius:20px;padding:5px 13px;font-weight:600;white-space:nowrap;max-width:64vw;overflow:hidden;text-overflow:ellipsis}
+.pulse204{pointer-events:none;position:fixed;z-index:3;border-radius:50%;width:42px;height:22px;border:2px solid #fffdd2;box-shadow:0 0 0 4px #76bd7d94;animation:settle204 .56s ease-out both}
+.pulse204.blue{border-color:#d1fffa;box-shadow:0 0 0 4px #5bbfd0a6}
+@keyframes settle204{from{transform:translate(-50%,-50%) scale(.32);opacity:1}to{transform:translate(-50%,-50%) scale(2.1);opacity:0}}
+#tray .slot{background:#eff4eb;border:1px solid #dbe8da;border-radius:14px;position:relative;overflow:hidden;transition:background-color .15s,border-color .15s}
+#tray .slot.rec{background:linear-gradient(105deg,#d8f0de,#eaf6e4);border-color:#99cbb1;box-shadow:none}
+#tray .slot:has([data-level="warn"]){background:#f8f3e8;border-color:#ebe4d2}
+#tray .slot:is(:hover,:focus-within){background:#ffedbf;border-color:#dcaf5d;box-shadow:inset 0 0 0 1px #f3d48a}
+#tray button[data-use]{position:relative;min-width:0;min-height:54px;line-height:1.3;border-radius:12px;padding:8px 0 8px 11px;flex:1;box-shadow:none}
+#tray button[data-use]:has(.slotModel204){padding-left:59px}
+#tray .slotModel204{position:absolute;display:block;left:4px;top:50%;width:51px;transform:translateY(-50%);height:46px;pointer-events:none;border-radius:11px;overflow:hidden}
+#tray .slotModel204 .plate{width:100%;height:100%;object-fit:cover;display:block;background:none;max-width:none;border-radius:0}
+#tray .slot button[data-pin]{padding:0;min-width:27px;min-height:40px;border:0;box-shadow:none;background:none;font-size:19px}
+#tray .slot [data-use] b{font-size:13px;letter-spacing:0}
+#tray .slot small{font-size:11px;line-height:1.42}
+#tray button[data-use]:focus-visible{outline-offset:-3px}
+#dock button,#monitor button,#task button,#corner button{transition:box-shadow .16s,background-color .16s,transform .12s}
+#dock button:active,#monitor button:active,#task button:active,#corner button:active{transform:scale(.973)}
+#dock button.chosen{box-shadow:inset 0 0 0 1px #63ad8c,0 2px 5px #34796616;background:linear-gradient(155deg,#e3f4e1,#d1eadf)}
+#dock svg{filter:drop-shadow(0 1px 0 #ffffffb3)}
+#corner #waterView:not([aria-pressed=true]){background:linear-gradient(145deg,#f0fffa,#ccefe5);border:1px solid #bee2d4;color:#16544f}
+#corner #waterView:before{content:'';display:inline-block;width:13px;height:9px;margin-right:6px;border:1.5px solid;border-radius:4px;vertical-align:0;background:radial-gradient(circle at 30% 50%,currentColor 1px,transparent 1.5px),radial-gradient(circle at 70% 50%,currentColor 1px,transparent 1.5px)}
+@media(min-width:1001px) and (max-width:1570px){#tray .trayGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1150px){#tray button[data-use]:has(.slotModel204){padding-left:44px}#tray .slotModel204{width:38px;height:34px}#tray .slot [data-use] b{font-size:12px}#tray .slot button[data-pin]{min-width:22px}}
+@media(max-width:910px){#finder204{left:12px;bottom:118px;padding:9px 12px}#finder204 strong{font-size:14px}#finder204 p{font-size:13px;margin-bottom:5px}}
+@media(max-height:550px){#finder204{bottom:16px;max-width:30vw}#finder204 small,#finder204 div{display:none}}
+@media(prefers-reduced-motion:reduce){#tray .slot,#dock button,#monitor button,#task button,#corner button{transition:none}}
+
+body.diving #corner #waterView[aria-pressed=true]{background:#145955;color:#effff1;border:1px solid #d5f1e1}
+body.diving #diveHelp{padding:7px 9px 7px 17px;border:1px solid #dbfff138;border-radius:26px}
+body.diving #diveHelp span{margin-right:7px}
+body.diving #diveHelp #leaveFish{background:#ffedbf;color:#654d22}
+@media(max-width:1180px){body.diving #diveHelp{bottom:82px}body.diving #finder204{bottom:154px}}
+@media(max-height:555px){body.diving #finder204{bottom:16px;max-width:32vw}body.diving #diveHelp span{display:none}body.diving #diveHelp{bottom:12px;left:50%}}

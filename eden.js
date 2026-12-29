@@ -56,8 +56,10 @@ function hover20(b,id,h){
   tip.innerHTML=plate(id)+'<b>'+subjectName(id)+'</b><br><i>'+guide[1]+'</i><p>'+type+' · '+range+'<br>'+help+'</p><p>实测 '+h.temp.toFixed(1)+' °C · '+(h.water?'溶氧 '+wetOxygen().toFixed(0)+'%':'湿度 '+humidity().toFixed(0)+'% · 土水 '+Math.round(w.env.ground))+'<br>当前 '+h.count+h.unit+' · 建议容量 '+h.cap+h.unit+'<br>本次建议补充 '+h.add+h.unit+(h.stock?'<br>仓库已有 '+h.stock+'，优先调入':'')+'</p><strong>'+h.label+' · '+h.why+'</strong>'
   document.body.appendChild(tip)
   const r=b.getBoundingClientRect(),y=r.top-tip.offsetHeight-9
-  tip.style.left=clamp(r.x,6,innerWidth-tip.offsetWidth-6)+'px'
-  tip.style.top=Math.max(5,y)+'px'
+  const side=y<78&&innerWidth>tip.offsetWidth*2+r.width+24
+  const x=side?(r.left>innerWidth/2?r.left-tip.offsetWidth-12:r.right+12):r.x
+  tip.style.left=clamp(x,6,innerWidth-tip.offsetWidth-6)+'px'
+  tip.style.top=clamp(side?r.top-tip.offsetHeight*.55:y,6,innerHeight-tip.offsetHeight-6)+'px'
  }
  b.onpointerenter=e=>{if(e.pointerType!=='touch')timer=setTimeout(open,300)}
  b.onpointerleave=b.onblur=close

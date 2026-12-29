@@ -53,7 +53,7 @@ function nextSong(){
 track.onended=()=>playSong(repeat191==='one'?song191:nextSong())
 track.onplay=track.onpause=()=>{musicIcon();syncPlayer()}
 function player191(){
- modal('生境配乐','<div class="songs191">'+scores191.map(([n],i)=>'<button data-song="'+i+'"><small>0'+(i+1)+'</small> '+escapeText(n)+'</button>').join('')+'</div><div class="controls191"><button id="prev191">上一首</button><button id="toggle191" class="go"></button><button id="next191">下一首</button></div><label class="controls191">播放顺序<select id="order191"><option value="list">列表循环</option><option value="one">单曲循环</option><option value="random">随机播放</option></select></label><label class="controls191">音量<input id="vol191" type="range" min="0" max="1" step=".01" value="'+track.volume+'"></label><p>潜水时音乐会随深度变得低沉。</p><div class="controls191"><button class="go" id="addMusic">＋ 加入本地音乐</button><button id="clearMusic" '+(scores191.length===3?'disabled':'')+'>移除本地曲目</button></div><p class="muted">支持多选，仅保存在本机。移除不会删除原文件。</p>')
+ modal('生境配乐','<div class="songs191">'+scores191.map(([n],i)=>'<button data-song="'+i+'"><small>0'+(i+1)+'</small> '+escapeText(n)+'</button>').join('')+'</div><div class="controls191"><button id="prev191">上一首</button><button id="toggle191" class="go"></button><button id="next191">下一首</button></div><label class="controls191">播放顺序<select id="order191"><option value="list">列表循环</option><option value="one">单曲循环</option><option value="random">随机播放</option></select></label><label class="controls191">音量<input id="vol191" type="range" min="0" max="1" step=".01" value="'+track.volume+'"></label><label class="controls191">投放音效<input id="effects204" aria-label="投放音效音量" type="range" min="0" max="1" step=".01" value="'+fxAmount204+'"></label><p>投放音效可单独调到静音。潜水时配乐随深度变得低沉。</p><div class="controls191"><button class="go" id="addMusic">＋ 加入本地音乐</button><button id="clearMusic" '+(scores191.length===3?'disabled':'')+'>移除本地曲目</button></div><p class="muted">支持多选，仅保存在本机。移除不会删除原文件。</p>')
  all('[data-song]').forEach(b=>b.onclick=()=>playSong(+b.dataset.song))
  $('#addMusic').onclick=()=>chooseAudio.click()
  $('#clearMusic').onclick=()=>{
@@ -66,6 +66,8 @@ function player191(){
  $('#next191').onclick=()=>playSong(nextSong())
  $('#order191').value=repeat191
  $('#order191').onchange=e=>{repeat191=e.target.value;rememberMusic()}
+ $('#effects204').oninput=e=>{fxAmount204=+e.target.value;try{localStorage.setItem('edenborn.effects',String(fxAmount204))}catch{}}
+ $('#effects204').onchange=()=>dropAudio204('leaf')
  $('#vol191').oninput=e=>{track.volume=+e.target.value;rememberMusic()}
  syncPlayer()
 }
@@ -364,7 +366,14 @@ function zoomBy(f,e){learned20('view');
  if(span>limit){panX*=limit/span;panZ*=limit/span}
  camera()
 }
-$('#home').onclick=resetCam;$('#plus').onclick=()=>zoomBy(1.15);$('#minus').onclick=()=>zoomBy(1/1.15)
+$('#home').onclick=()=>{
+ if(!waterView)return resetCam()
+ // Re-centre the lens without ejecting the observer or cancelling a tracked animal.
+ setPrecision(false);subCam.fov=72;turnX=turnY=edgeYaw=0
+ if(!following)divePitch=0
+ lastScan=-Infinity;redraw=true
+}
+$('#plus').onclick=()=>zoomBy(1.15);$('#minus').onclick=()=>zoomBy(1/1.15)
 let view=$('#view'),start
 view.onwheel=e=>{if(netMode?.drag)return;zoomBy(e.deltaY>0?.91:1.1,e)}
 view.oncontextmenu=e=>{e.preventDefault();if(!netMode?.keys&&!scenic)select(0)}
@@ -433,7 +442,7 @@ view.onpointerup=e=>{
  }else if(tool===2)sow(p,1)
  else add(tool-3,p)
  }
- if(id){invalidateGarden();w.started=true;$('#hint').textContent='右键取消 · 点击动物查看适应状况'}
+ if(id){dropFeedback204(id,p);invalidateGarden();w.started=true;$('#hint').textContent='右键取消 · 点击动物查看适应状况'}
  w.funds-=cost[tool]
  note(names[tool]);toast(names[tool]+'  −'+cost[tool]+' ◆')
  if(w.funds<cost[tool])select(0);plants();hud()
@@ -457,7 +466,7 @@ function loadSave(key){try{
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.3','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。机器人视角用 WASD 移动、空格跳跃或上浮，Tab 切换目标，Shift 精瞄。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ modal('Edenborn　2.0.4','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。机器人视角用 WASD 移动、空格跳跃或上浮，Tab 切换目标，Shift 精瞄。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
  const fear=document.createElement('button')
  fear.id='gentle195';fear.className='go'
  const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}

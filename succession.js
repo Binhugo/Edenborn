@@ -99,13 +99,15 @@ function disperse(p,grid){
  const bank=w.succ.bank
  if(bank.length>=270||p.risk>.4||p.b<(p.k?1.26:.56)||p.age09<(p.k?5:2))return
  const k=plantType(p),pollinated=p.pollinated>w.day
- const chance=flower(p)?(pollinated?.44:.028):p.k?.155:.093
+ // Healthy clover can spread locally by stolons even in years with few pollinators.
+ const runner=k===11&&!pollinated&&p.b>.66&&p.risk<.25
+ const chance=flower(p)?(pollinated?.44:runner?.13:.028):p.k?.155:.093
  if(R()>chance*(1-(p.rootLoad||0)*.55))return
  const carriers=isAquatic(p)?[]:creatures().filter(a=>kind(a)!==2&&dist(a,p)<1.25&&sameSide(a,p))
- const animal=carriers.length>0&&R()<.54
- const water=!animal&&hasLake()&&(isAquatic(p)||micro(p).bank)&&R()<.62
+ const animal=!runner&&carriers.length>0&&R()<.54
+ const water=!runner&&!animal&&hasLake()&&(isAquatic(p)||micro(p).bank)&&R()<.62
  const route=animal?2:water?1:0
- const angle=R()*Math.PI*2,reach=.35+R()*(animal?3.4:1.6)
+ const angle=R()*Math.PI*2,reach=runner?.18+R()*.26:.35+R()*(animal?3.4:1.6)
  let x=p.x+Math.sin(angle)*reach,z=p.z+Math.cos(angle)*reach
  if(animal){
  const a=carriers[Math.floor(R()*carriers.length)]
@@ -128,16 +130,16 @@ function disperse(p,grid){
  if(land(tx,tz)){x=tx;z=tz;break}
  }
  }
- }else x+=Math.sin(Math.floor(w.day/4)+w.seed)*.45
+ }else if(!runner)x+=Math.sin(Math.floor(w.day/4)+w.seed)*.45
  if(x*x+z*z>19.2||!sameSide(p,{x}))return
  const peers=grid.get(k)
- let mate=peers?.[Math.floor(R()*peers.length)]
+ let mate=runner?null:peers?.[Math.floor(R()*peers.length)]
  if(mate===p||mate&&(mate.novel!==p.novel||!sameSide(p,mate)||dist(p,mate)>3))mate=null
  const b=p.k?.135:.085
  if(availablePlant(p)<b)return
  p.b-=b
- bank.push({x,z,k,b,root:p.root??p.id,novel:p.novel,genes:inheritTraits(p.genes,mate?.genes),gen:p.gen+1,depth09:(p.depth09||0)+1,wait:0,parent:p.id,donor:mate?.id,origin:['风播','水播','动物携带'][route]})
- w.succ.route[route]++;w.succ.dispersed++
+ bank.push({x,z,k,b,root:p.root??p.id,novel:p.novel,genes:runner?p.genes.slice():inheritTraits(p.genes,mate?.genes),gen:p.gen+1,depth09:(p.depth09||0)+1,wait:0,parent:p.id,donor:mate?.id,origin:runner?'匍匐茎':['风播','水播','动物携带'][route]})
+ if(!runner)w.succ.route[route]++;w.succ.dispersed++
 }
 function recruitment(){
  const quota=limits(true),counts=quota.plants.slice()
@@ -204,7 +206,7 @@ const complete203=['卵','幼虫','蛹','成虫'],partial203=['卵','若虫','�
 const stages203={0:complete203,1:['若蚜','成蚜'],2:complete203,9:partial203,10:complete203,11:partial203}
 function insectStages(k){return stages203[k]||null}
 function adultStage(k){return (insectStages(k)?.length||1)-1}
-function lifeStage(a){return insectStages(a.k)?.[a.stage??adultStage(a.k)]||webName(a.k)}
+function lifeStage(a){return a.winter204==='卵'?'卵':insectStages(a.k)?.[a.stage??adultStage(a.k)]||webName(a.k)}
 function breedSmall(a,child){
  const parent=smallGenes(a)
  const mate=w.web.patches.find(b=>b!==a&&b!==child&&b.k===a.k&&b.novel===a.novel&&sameSide(a,b)&&b.stage===adultStage(b.k)&&dist(a,b)<2)
@@ -253,16 +255,16 @@ function advanceSmall(a,activity,meal=0,coldRest=false){
  return
  }
  a.adultDays=enabledLife(512)?(a.adultDays||0)+.25*(insectStages(k)?clamp(pace,.35,1.2):1):0
- if(k===2&&(!(a.prey203>0)||a.prey203<a.b*.021))return
+ if(k===2&&(!(a.prey203>0)||a.prey203<a.b*.014))return
  if((k===0||k===10)&&w.env.sun<=0)return
  if(k>=14&&!breedSeason20(a))return
- if(k===7||k===8||a.risk>.38||a.food<(k===2?.32:.4)||a.clock<(k===1?2:3.5))return
+ if(k===7||k===8||a.risk>.38||a.food<(k===2?.245:.4)||a.clock<(k===1?2:3.5))return
  const peers=w.web.patches.filter(b=>b.k===k)
  const capacity=limits().tiny[k]
  // A patch can replace adults locally even when there is no room to disperse.
  if(a.b<.6||peers.length>=capacity||w.web.patches.length>=patchCapacity()){
-  if(meal>0&&a.food>=(k===2?.34:.48)&&activity>.72&&a.adultDays>2){
-   const fraction=Math.min(.55,meal/a.b*(k===2?13:8))
+  if(meal>0&&a.food>=(k===2?.25:.48)&&activity>.72&&a.adultDays>2){
+   const fraction=Math.min(.55,meal/a.b*(k===2?16:8))
    const investment=a.b*fraction*.13
    a.b-=investment;depositDetritus(investment,water)
    a.adultDays*=1-fraction;a.clock=0
@@ -270,7 +272,7 @@ function advanceSmall(a,activity,meal=0,coldRest=false){
   return
  }
  // Lay eggs near prey. New aphid colonies disperse onto host shoots.
- const nursery=k===2?nearest(a,w.web.patches,b=>b.k===1&&b.b>.1,3.8):k===1?nearest(a,w.plants,aphidHost,1.6):null
+ const nursery=k===2?nearest(a,w.web.patches,b=>b.k===1&&!b.winter204&&b.b>.1,3.8):k===1?nearest(a,w.plants,aphidHost,1.6):null
  if((k===1||k===2)&&!nursery)return
  const centre=nursery||a,spread=nursery?.42:1.7
  for(let i=0;i<5;i++){

@@ -474,7 +474,8 @@ function deposit(g,plan,qty){
  for(const {a,p} of plan){
  moved.add(a)
  a.x=p.x;a.z=p.z;a.id=small?++w.web.next:++w.id
- delete a.parent;delete a.donor
+ delete a.parent;delete a.donor;delete a.range204;delete a.prev20;delete a.eggHost204
+ if(a.winter204==='卵'&&a.k===1)a.eggHost204=nearest(a,w.plants,aphidHost,1.55)?.id
  if(plant||small){
  a.novel=id
  if(plant){a.root=a.id;delete a.factor;delete a.rootLoad;w.plants.push(a)}
@@ -493,6 +494,7 @@ function deposit(g,plan,qty){
  if(!g.items.length)lots.splice(lots.indexOf(g),1)
  if(!g.items.length||netMode?.lot===g)select(0)
  const message='已放入 '+lotTitle(g)+' '+amountLabel(g,qty)+(g.items.length?' · 仓库剩余 '+lotSize(g):' · 本批已放完')
+ dropFeedback204(algaeGroup(g)?'algae':g.base,plan?.[0]?.p)
  note(message);refreshStock();toast(message)
 }
 document.getElementById('harvest').onclick=collectPanel

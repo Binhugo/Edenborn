@@ -70,7 +70,7 @@ function foodPanel(tab=0,focus=''){
  })
 }
 function patchPose(a,t){
- const k=a.k,water=aquaticTaxon(k),fly=(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
+ const k=a.k,water=aquaticTaxon(k),fly=!a.winter204&&(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
  const s=clamp(Math.sqrt(a.b),.55,1.35)/scaleWorld()
  const phase=t*1.6+a.id*17
  if(k>=14){

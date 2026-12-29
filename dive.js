@@ -149,7 +149,7 @@ function underwaterSound(enter){
  try{
  if(!subAudio){
  if(!enter)return
- const ctx=new AudioContext(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+ const ctx=fxContext204||new AudioContext(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
  filter.type='lowpass';filter.frequency.value=20000;filter.Q.value=.4
  const source=ctx.createMediaElementSource(track)
  const rolloff=ctx.createBiquadFilter(),musicLevel=ctx.createGain(),ambience=ctx.createBiquadFilter()
@@ -310,6 +310,7 @@ let assistCount=0,manualTarget=null
 function showTarget(a){
  if(!a||following){aimPoint.hidden=true;manualTarget=null;assistCount=0}
  aimed=a
+ if(!a)updateFinder204(null,performance.now())
  const label=a?(following?'跟随中 · ':'')+diveName(a)+(assistCount>1?' · Tab 切换 '+assistCount+' 个目标':''):''
  if(diveTag.textContent!==label)diveTag.textContent=label
 }
@@ -384,7 +385,7 @@ function inspectDive(){
  else if(w.web.patches.includes(a))inspectPatch(a)
  else if(w.plants.includes(a))plantCard(a)
  else return
- if(!following&&w.web.patches.includes(a)&&aquaticTaxon(a.k)){
+ if(!following&&w.web.patches.includes(a)&&canWatch204(a)){
  const b=document.createElement('button')
  b.id='followFish';b.textContent='跟随观察'
  b.onclick=()=>{dlg.close();beginFollow(a)}
@@ -397,7 +398,7 @@ function beginFollow(a){
  leaveFish.hidden=false;lastFollow=performance.now();redraw=true;showTarget(a)
 }
 function endFollow(){
- following=null;leaveFish.hidden=true;lastScan=-Infinity;redraw=true
+ following=null;leaveFish.hidden=true;lastScan=-Infinity;redraw=true;showTarget(null)
 }
 leaveFish.onclick=endFollow
 function followPose(now){
@@ -408,9 +409,9 @@ function followPose(now){
  let x=p?.sx??a.x,z=p?.sz??a.z,y
  if(!a.dna){const pos=patchPose(a,clock);x=pos.x;y=pos.y;z=pos.z}
  else y=a.k===0?fishHeight196(a,robotFloor(x,z),clock)+.036*a.dna[0]/scaleWorld():.17
- if(a.dna&&(kind(a)===0||kind(a)===1||kind(a)===4)){
- const h=kind(a)===4?.54:.24
- const targetY=robotFloor(x,z)+h,distBack=kind(a)===4?1.55:1.03
+ if(a.dna?[0,1,4].includes(kind(a)):!aquaticTaxon(a.k)){
+ const h=a.dna?(kind(a)===4?.54:.24)/scaleWorld():y-robotFloor(x,z)
+ const targetY=robotFloor(x,z)+h,distBack=a.dna?Math.max(.52,(kind(a)===4?1.55:1.03)/scaleWorld()):Math.max(.36,.68/scaleWorld())
  const blend=1-Math.exp(-dt*8)
  let found=false
  for(const delta of [0,.52,-.52,1.05,-1.05,1.57,-1.57,3.14]){
@@ -502,7 +503,8 @@ function renderDive(t){
  particles.attributes.position.needsUpdate=true
  }
  renderer.render(scene,subCam)
- if(!following&&!scenic&&(paused||now-lastScan>=80)){lastScan=now;showTarget(reticleTarget())}
+ if(!following&&!scenic&&!dlg.open&&(paused||now-lastScan>=80)){lastScan=now;showTarget(reticleTarget())}
+ updateFinder204(following?.a||aimed,now)
 
  lake.visible=hasLake()
 }

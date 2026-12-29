@@ -3,12 +3,16 @@ const finder204=document.createElement('aside')
 finder204.id='finder204';finder204.hidden=true;finder204.setAttribute('aria-label','近距离观察')
 finder204.innerHTML='<small></small><strong></strong><p></p><div></div>'
 document.body.appendChild(finder204)
+const signal207=document.createElement('button')
+signal207.id='signal207';signal207.hidden=true
+action205.after(signal207)
+signal207.onclick=()=>wildlife205.gesture()
 let previous204=null,finderTime204=-Infinity
 function canWatch204(a){
  return !!a&&(w.animals.includes(a)||w.pond.includes(a)||w.web.patches.includes(a)&&![3,4].includes(a.k))
 }
 function updateFinder204(a,now){
- if(!a||!waterView||scenic||dlg.open){finder204.hidden=true;action205.hidden=true;previous204=null;return}
+ if(!a||!waterView||scenic||dlg.open){finder204.hidden=true;action205.hidden=signal207.hidden=true;previous204=null;return}
  if(a===previous204&&now-finderTime204<200)return
  previous204=a;finderTime204=now
  const plant=w.plants.includes(a),patch=!plant&&!a.dna
@@ -46,12 +50,16 @@ function updateFinder204(a,now){
  }
  action205.hidden=!!following||!verb
  if(action205.textContent!==verb)action205.textContent=verb
- const action=verb+'|'+assistCount
+ const right=wildlife205.verb(a)
+ signal207.hidden=!right||plant||!!following
+ if(signal207.textContent!==right)signal207.textContent=right
+ const action=verb+'|'+assistCount+'|'+right
  if(tools.dataset.action!==action){
   tools.dataset.action=action;tools.replaceChildren()
   function key(text,description){const k=document.createElement('kbd');k.textContent=text;tools.append(k,description)}
   key('左键','详情')
-  if(verb)key('右键 / F',verb)
+  if(right)key(plant?'右键 / F':'右键',right)
+  if(follow)key('F',verb)
   if(assistCount>1)key('Tab','切换 '+assistCount+' 个目标')
  }
  finder204.hidden=false

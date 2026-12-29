@@ -94,6 +94,51 @@ function flightHeight205(x,z,s,y,rest){
  }
  return h
 }
+// A hovering insect needs space for its entire loop, not just the thorax
+// at the current angle. Prefer short loops beside branches to flying into
+// a trunk. Re-use the same clearing until the host or the canopy changes.
+const loops207=new WeakMap()
+const ring207=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)])
+function pollinator207(a,s,phase){
+ let p=loops207.get(a)
+ const r=.21*Math.min(1,s),pad=.145*s
+ if(!p||p.ground!==ground||p.x0!==a.x||p.z0!==a.z||p.revision!==plantRevision||
+    p.divider!==w.evo.divider||Math.abs(s-p.s)>.04){
+  const base=robotFloor(a.x,a.z),rise=.45*Math.min(1,Math.sqrt(s))
+  function clear(x,z,radius){
+   if(Math.hypot(x,z)+radius+pad>4.38||w.evo.divider&&Math.sign(a.x)*x<radius+pad)return
+   const h=Math.max(base,robotFloor(x,z))+rise
+   for(const [dx,dz] of ring207){
+    const u=x+dx*radius,v=z+dz*radius
+    if(robotFloor(u,v)>h-.205*s||blocked(u,h,v,pad+.067))return
+   }
+   return {x,z,h,r:radius}
+  }
+  let best=clear(a.x,a.z,r)
+  // Use the same preference order throughout a growth cycle.
+  if(!best)for(const size of [.65,.31]){
+   best=clear(a.x,a.z,r*size)
+   if(best)break
+  }
+  if(!best)for(const step of [.2,.4,.63,.86]){
+   for(const [dx,dz] of ring207){
+    best=clear(a.x+step*dx,a.z+step*dz,r*.64)
+    if(best)break
+   }
+   if(best)break
+  }
+  if(!best){
+   const scale=Math.min(1,(4.37-r-pad)/Math.max(.01,Math.hypot(a.x,a.z)))
+   const x=a.x*scale,z=a.z*scale
+   best={x,z,h:flightHeight205(x,z,s,base+rise,false)+.21*s,r:r*.36}
+  }
+  p={...best,ground,x0:a.x,z0:a.z,revision:plantRevision,s,divider:w.evo.divider}
+  loops207.set(a,p)
+ }
+ const x=p.x+p.r*Math.cos(phase),z=p.z+p.r*Math.sin(phase)
+ const bed=robotFloor(x,z)
+ return {x,z,y:Math.max(bed+.12*s,p.h+.075*s*Math.sin(phase*2)),bed,s,phase,fly:true,grounded:false}
+}
 function patchPose(a,t){
  const k=a.k,water=aquaticTaxon(k),fly=!a.winter204&&(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
  const s=clamp(Math.sqrt(a.b),.55,1.35)/scaleWorld()
@@ -107,11 +152,12 @@ function patchPose(a,t){
   const perch=k===18?flightHeight205(x,z,s,y,a.rest20):y
   return {x,y:perch,z,s,phase,fly:false,bed,grounded:!water&&!up&&perch===y||k===21}
  }
- const x=a.x+(fly?.21*Math.cos(phase):0),z=a.z+(fly?.21*Math.sin(phase):0)
+ if(fly)return pollinator207(a,s,phase)
+ const x=a.x,z=a.z
  const bed=robotFloor(x,z),stage=lifeStage(a)
  const lift=k===8?.095:stage==='卵'||stage==='蛹'?.06:['幼虫','若虫','若蚜'].includes(stage)?.036:.07
  const bottom=k===6||k===12||k===13
- const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,-.11):bed+(fly?.45+.09*Math.sin(phase*2):lift*s)
+ const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,-.11):bed+lift*s
  return {x,y,z,s,phase,fly,bed,grounded:bottom||!water&&!fly}
 }
 function inspectPatch(a){
@@ -140,15 +186,20 @@ function drawWebLife(t,d){
  const k=a.k
  let {x,y,z,s,phase,fly,bed,grounded}=patchPose(a,t)
  const dir=k>=14?bearing205(a):a.dir20||0
- const reaction=waterView&&(k>=14||fly)?wildlife205.observe(a,x,y,z,dir,s,true):null
+ const reaction=waterView&&(k>=14||fly||wildlife205.impulse(a))?wildlife205.observe(a,x,y,z,dir,s,true):null
  if(reaction){
   x=reaction.x;z=reaction.z
   const floor=robotFloor(x,z)
-  if(grounded||fly)y+=floor-bed
+  if(grounded)y+=floor-bed
   y=Math.max(floor+.02,y+reaction.fly)
   if(k===18&&reaction.fly>.036)y=flightHeight205(x,z,s,y,false)
+  if(fly&&blocked(x,y,z,.126*s)){
+   const clear=pollinator207(a,s,t*1.6+a.id*17)
+   x=clear.x;y=clear.y;z=clear.z
+   reaction.x=x;reaction.z=z;reaction.fly=0
+  }
   if(reaction.fly>.036)grounded=false
-  bed=floor;phase+=reaction.dodge*3.6
+  bed=floor;phase+=reaction.dodge*3.6+(reaction.signal||0)*1.79
   reaction.y=y
  }
  if(hasLake()&&(k===5||k===7||k===11||k===20)){
@@ -271,8 +322,9 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
  const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest&&!(reaction?.dodge)?0:Math.sin(t*4.4)
  const alert=reaction?.alert||0,tuck=reaction?.tuck||0
- const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)
- const wag=.032*(Math.sin(t*2.4)+.64*alert)
+ const signal=reaction?.signal||0,wiggle=signal?signal*Math.sin(nature205.elapsed*13+k):0
+ const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)+.57*wiggle
+ const wag=.032*(Math.sin(t*2.4)+.64*alert)+.061*wiggle
  const glance=(reaction?.look||0)*.52
  const headMove=.008*twitch+.026*alert
  const blink=k<19&&!roll&&(t%5.85)<.13
@@ -300,7 +352,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
    part(ink,j*.037,.02,.117,.024,.026,.023)
    if(fish)for(let r=-1;r<=1;r++)part(0x244460,j*(.054-.01*Math.abs(r)),r*.024,0,.009,.012,.2)
    else{
-    part(0xffb095,j*.025,.03,.2,.008,.009,.18,-.31)
+    part(0xffb095,j*(.025+.015*wiggle),.03,.2,.008,.009,.18,-.31+.21*wiggle)
     for(let r=-1;r<=1;r++)part(coat,j*.045,-.043,r*.06,.014,.08,.014,.3*beat,'cube',true)
    }
   }
@@ -325,7 +377,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  part(bird?0xe28923:ink,0,head-.017,.19,.035,.026,bird?.068:.024)
  if(k===14){
   part(coat,wag*.4,.09,-.155,.07,.146,.07,-.42,'rock')
-  part(0xe88943,wag,.226+.009*twitch,-.17,.084,.112,.084,.55,'rock')
+  part(0xe88943,wag,.226+.009*twitch+.035*signal,-.17,.084,.112,.084,.55,'rock')
  }else if(k===15){
   for(let r=-1;r<=1;r++)for(let j=-1;j<=1;j++)part(j?0x724332:0x925e40,j*.058,.08,r*.067,.052,.13,.05,-.5,'pine')
  }else if(!turtle)part(bird?ink:coat,0,.013,-.168,bird?.075:.024,.024,k===16?.23:.145,.2)

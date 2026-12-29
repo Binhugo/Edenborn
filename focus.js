@@ -90,7 +90,7 @@ const focus206=(()=>{
   if(e.button!==0&&e.button!==2)return
   e.preventDefault()
   if(scenic){setScenic(false);return}
-  if(e.button===2)wildlife205.action()
+  if(e.button===2)wildlife205.gesture()
   else inspectDive()
  })
  function lose(){

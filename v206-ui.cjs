@@ -60,7 +60,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.waitForSelector('#forecastResult')
  await ev(()=>{if(!w.lab.learn20.forecast||w.closed||w.day!==0)throw Error('forecast mutation');dlg.close()})
  let checked=0
- for(const legacy of ['生境起源-V1.9.9备份.html','Edenborn-V2.0.html','Edenborn-V2.0.1.html','Edenborn-V2.0.2.html','Edenborn-V2.0.3.html','Edenborn-V2.0.4.html','Edenborn-V2.0.5.html']){
+ for(const legacy of ['生境起源-V1.9.9备份.html','Edenborn-V2.0.html','Edenborn-V2.0.1.html','Edenborn-V2.0.2.html','Edenborn-V2.0.3.html','Edenborn-V2.0.4.html','Edenborn-V2.0.5.html','Edenborn-V2.0.6.html']){
  if(require('fs').existsSync(legacy)){
  const old=await b.newPage();await old.goto(require('url').pathToFileURL(require('path').resolve(legacy)).href)
  const saved=await old.evaluate(()=>{fresh([],newLab(),0,true);globes=[w];init();w.mode=3;changeSeal();for(let i=0;i<45;i++)step();return JSON.parse(packStation())})
@@ -68,7 +68,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.evaluate(d=>{validateStation(d);unpackStation(d);init();paused=true;if(!w.closed)throw Error('lost seal');step();validateStation(JSON.parse(packStation()))},saved)
  checked++;console.log(legacy,'PASS')}else console.log(legacy,'SKIP • backup absent')
  }
- if(process.argv.includes('--require-backups'))assert.equal(checked,7)
+ if(process.argv.includes('--require-backups'))assert.equal(checked,8)
  const test=await ev(()=>{
   let seed=202;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const results=[]

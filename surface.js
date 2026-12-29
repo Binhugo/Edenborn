@@ -14,8 +14,26 @@ const areaTint=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({
  gl_FragColor=vec4(shade,catching?.14+.63*line:.40+.09*line);
  }`}))
 areaTint.renderOrder=3;areaTint.visible=false;scene.add(areaTint)
-const wraps=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({wireframe:true,color:0xff202d,transparent:true,opacity:.58,depthWrite:false}),1100)
-wraps.frustumCulled=false;wraps.count=0;wraps.renderOrder=4;scene.add(wraps)
+// A single translucent diamond mesh. It stays readable through a canopy, but
+// leaves enough of the silhouette clear to tell neighbouring animals apart.
+const wraps=new T.InstancedMesh(new T.SphereGeometry(1,14,9),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,depthTest:false,
+ vertexShader:`varying vec3 shell;
+ void main(){
+  shell=mat3(modelViewMatrix)*normal;
+  gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying vec3 shell;
+ void main(){
+  vec3 n=normalize(shell);
+  vec2 grid=vec2(n.x+n.y,n.x-n.y)*2.48;
+  vec2 width=max(fwidth(grid),vec2(.005));
+  vec2 edge=abs(fract(grid+.5)-.5)/width;
+  float line=(1.-smoothstep(.12,1.,min(edge.x,edge.y)))*(1.-smoothstep(.26,.65,max(width.x,width.y)));
+  float rim=1.-smoothstep(.18,.48,abs(n.z));
+  gl_FragColor=vec4(mix(vec3(.98,.13,.16),vec3(1.,.44,.28),rim*.4),.065+.56*line+.81*rim);
+ }`}),2048)
+wraps.frustumCulled=false;wraps.visible=false;wraps.count=0;wraps.renderOrder=6;scene.add(wraps)
 let tintGround,tintKey='',tintCells
 function prepareSurface(){
  if(tintGround===ground)return
@@ -67,7 +85,7 @@ function drawSurface(){
  const u=areaTint.material.uniforms
  u.catching.value=!!rect;u.placing.value=!!netMode?.batch
  if(rect){
- const c=view.getBoundingClientRect()
+ const c=netMode.drag?.canvas||view.getBoundingClientRect()
  if(netMode.projection)u.selection.value.copy(netMode.projection)
  else u.selection.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
  u.bounds.value.set(2*(rect.left-c.left)/c.width-1,1-2*(rect.bottom-c.top)/c.height,2*(rect.right-c.left)/c.width-1,1-2*(rect.top-c.top)/c.height)
@@ -93,23 +111,36 @@ function drawSurface(){
  }
  attr.needsUpdate=true
 }
-function wrapCatch(groups){
- wraps.count=0;redraw=true
+// Map selected individuals to the actual rendered meshes, including slim juveniles,
+// canopy and shoals. The surface samples are the same cells used for algae mass.
+const waterNet207=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xfe6a56,opacity:.47,transparent:true,side:T.DoubleSide,depthWrite:false}),43*43)
+waterNet207.count=0;waterNet207.visible=false;waterNet207.frustumCulled=false;waterNet207.renderOrder=4;scene.add(waterNet207)
+function wrapCatch(groups,cells=[]){
+ wraps.count=waterNet207.count=0;wraps.visible=waterNet207.visible=false;redraw=true
+ if(!groups.length)return
+ const boxes=harvest207.boxes
  for(const g of groups){
- if(algaeGroup(g))continue
- for(const a of g.items){
- const plant=g.base[0]==='p',small=g.base[0]==='t'
- const p=small?patchPose(a,clock):poses.get(a),x=p?.sx??p?.x??a.x,z=p?.sz??p?.z??a.z
- const size=plant?(.76+.36*Math.sin(a.id*7))*(a.k?.58+a.b*.16:.18+a.b*.82)/scaleWorld():1/scaleWorld()
- const high=plant?(isCanopy(a)?2:a.k?.86:.46):small?.3:[.52,.46,.17,.38,1][kind(a)]
- const width=plant?(a.k?.62:.26):small?.23:[.31,.5,.22,.32,.48][kind(a)]
- const y=small?p.y-high*size*.5:plant&&isAquatic(a)||a.wild&&a.k!==2?.07:robotFloor(x,z)
- dummy.position.set(x,y+high*size*.5,z);dummy.rotation.set(0,0,0)
- dummy.scale.set(width*size+.035,high*size*.56+.03,width*size+.035);dummy.updateMatrix()
- wraps.setMatrixAt(wraps.count++,dummy.matrix)
+  if(algaeGroup(g))continue
+  for(const a of g.items){
+   const q=boxes.get(a)
+   if(!q?.parts.length)continue
+   dummy.position.set((q.loX+q.hiX)/2,(q.loY+q.hiY)/2,(q.loZ+q.hiZ)/2)
+   dummy.rotation.set(0,0,0)
+   dummy.scale.set(.58*(q.hiX-q.loX)+.017,.55*(q.hiY-q.loY)+.014,.58*(q.hiZ-q.loZ)+.017)
+   dummy.updateMatrix()
+   wraps.setMatrixAt(wraps.count++,dummy.matrix)
+  }
  }
+ wraps.visible=!!wraps.count;wraps.instanceMatrix.needsUpdate=true
+ if(cells.length&&groups.some(algaeGroup)){
+  dummy.rotation.set(-Math.PI/2,0,0)
+  dummy.scale.set(.174,.174,1)
+  for(const c of cells){
+   dummy.position.set(c.x,.097,c.z);dummy.updateMatrix()
+   waterNet207.setMatrixAt(waterNet207.count++,dummy.matrix)
+  }
+  waterNet207.visible=true;waterNet207.instanceMatrix.needsUpdate=true
  }
- wraps.instanceMatrix.needsUpdate=true
 }
 
 // One instanced draw call for the entire proposed release.

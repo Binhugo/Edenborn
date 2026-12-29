@@ -9,6 +9,8 @@ const old=process.argv.includes('--old')
   await p.click('#pause')
   const result=await p.evaluate(()=>{
    const rows=[]
+   let stamp=performance.now()
+   Object.defineProperty(performance,'now',{configurable:true,value:()=>stamp})
    for(const [s,n,style] of [[51,0,'land'],[71,4,'land'],[96,7,'scale'],[125,10,'land']]){
     let seed=s;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     fresh([],newLab(),0,true);globes=[w];init();paused=true
@@ -19,7 +21,8 @@ const old=process.argv.includes('--old')
     if(!positions.length)throw Error('no cells')
     const mat=new T.Matrix4(),v=new T.Vector3()
     let bodies=0,bad=0,above=0,maxDepth=0,surface=0,vertices=0
-    for(let j=0;j<6;j++){
+    for(let j=0;j<32;j++){
+     stamp+=[16.667,33.33,50,8.33][j%4]
      const sample=w.pond.filter(a=>a.k===0)
      for(let i=0;i<sample.length;i++){
       const a=sample[i],pos=positions[Math.floor((i+.5)/sample.length*positions.length*(j%2?.28:1))]
@@ -46,7 +49,7 @@ const old=process.argv.includes('--old')
     }
     rows.push({n,style,bodies,vertices,bad,above,maxDepth:+maxDepth.toFixed(5),surface:+surface.toFixed(5)})
    }
-   return rows
+   delete performance.now;return rows
   })
   console.log(JSON.stringify(result))
   assert.deepEqual(errors,[])

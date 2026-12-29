@@ -921,3 +921,42 @@ body.locked206 .walkHelp205 .keys206{margin-left:7px}
 body.released206 #diveTag,body.released206 #finder204,body.released206 #diveHelp{visibility:hidden}
 body.released206 #pointer206{box-shadow:0 16px 48px #123c3742}
 @media(max-width:560px){#pointer206{padding:10px}#pointer206 span{width:100%;text-align:center}}
+
+/* Field collection · keep the island visible while editing one continuous catch. */
+#netGuide207,#netTip207{position:fixed;z-index:39;background:#103e39ee;color:#f6fff3;box-shadow:0 6px 22px #18392d2b;border:1px solid #ecffec42;pointer-events:none;font-weight:650}
+#netGuide207:not([hidden]){top:clamp(10px,3vh,28px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:10px 18px;border-radius:24px;white-space:nowrap;font-size:13px}
+#netGuide207 strong{color:#fce0a0;font-size:15px}
+#netGuide207 kbd{background:#f1fff02b;border:1px solid #fff6;color:#fff;padding:1px 5px;border-radius:5px;font:inherit}
+#netGuide207 button{display:none}
+#netTip207{transform:translate(-50%,-100%);padding:6px 11px;border-radius:12px;font-size:13px;max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#netTip207.remove{background:#8b3c31f5}
+.harvest207 #netBar{padding:11px 13px 11px 19px;gap:7px;box-sizing:border-box;border:1px solid #fffffff0;background:#fffdf3f7;box-shadow:0 12px 36px #11342d38}
+.harvest207 #catchInfo{display:grid;gap:4px;min-width:205px;margin-right:10px;text-align:left}
+.harvest207 #catchInfo strong{color:#15443c;font-size:15px}
+.harvest207 #catchInfo span{font-size:13px;color:#496a5e}
+.harvest207 #netBar button{font-size:14px;box-shadow:none;padding:10px 13px}
+.harvest207 #netBar button:enabled:hover{filter:brightness(.94)}
+.harvest207 #netBar #confirmNet{background:#116958}
+.harvest207 #netBar #undoNet207,.harvest207 #netBar #cancelNet{background:#f4edda;color:#80571d}
+@media(max-width:780px){
+ .harvest207 #netBar{max-width:96vw;width:min(415px,96vw);padding:10px;gap:5px;bottom:9px}
+ .harvest207 #catchInfo{width:100%;text-align:center;max-height:12vh;margin:0 0 4px}
+ .harvest207 #netBar button{font-size:13px;padding:9px 10px}
+ #netGuide207:not([hidden]){gap:8px;font-size:12px;padding:8px 10px}
+ #netGuide207 strong{display:none}
+}
+@media(pointer:coarse){
+ #netGuide207 button{display:inline-block;pointer-events:auto;padding:6px 9px;color:#114c40}
+ #netGuide207 span{display:none}
+ #netGuide207:before{content:'拖动追加 · 轻点增减'}
+}
+@media(max-height:520px){
+ #netGuide207:not([hidden]){top:4px;padding:6px 12px}
+ .harvest207 #netBar{bottom:4px;padding:7px;gap:4px}
+}
+
+#signal207{display:none}
+#finder204 div{flex-wrap:wrap}
+@media(pointer:coarse){
+ body.diving #diveHelp #signal207:not([hidden]){display:inline-block;background:#d4f5e8;color:#145946}
+}

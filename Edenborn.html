@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>Edenborn · 造景实验室 V2.0.6</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Edenborn · 造景实验室 V2.0.7</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:linear-gradient(#8dc9e5,#d7efeb 55%,#ffebcd);color:#234e49;font:14px "Microsoft YaHei",sans-serif;user-select:none}
 #sky,#sky:after,#view{position:fixed;inset:0;width:100%;height:100%}#sky{background:radial-gradient(ellipse at 19% 22%,#fffad691,transparent 42%),radial-gradient(ellipse at 73% 94%,#ffd8af,transparent 47%)}#sky:after{content:'';background:#17285a;opacity:var(--night)}
@@ -993,6 +993,45 @@ body.locked206 .walkHelp205 .keys206{margin-left:7px}
 body.released206 #diveTag,body.released206 #finder204,body.released206 #diveHelp{visibility:hidden}
 body.released206 #pointer206{box-shadow:0 16px 48px #123c3742}
 @media(max-width:560px){#pointer206{padding:10px}#pointer206 span{width:100%;text-align:center}}
+
+/* Field collection · keep the island visible while editing one continuous catch. */
+#netGuide207,#netTip207{position:fixed;z-index:39;background:#103e39ee;color:#f6fff3;box-shadow:0 6px 22px #18392d2b;border:1px solid #ecffec42;pointer-events:none;font-weight:650}
+#netGuide207:not([hidden]){top:clamp(10px,3vh,28px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:10px 18px;border-radius:24px;white-space:nowrap;font-size:13px}
+#netGuide207 strong{color:#fce0a0;font-size:15px}
+#netGuide207 kbd{background:#f1fff02b;border:1px solid #fff6;color:#fff;padding:1px 5px;border-radius:5px;font:inherit}
+#netGuide207 button{display:none}
+#netTip207{transform:translate(-50%,-100%);padding:6px 11px;border-radius:12px;font-size:13px;max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#netTip207.remove{background:#8b3c31f5}
+.harvest207 #netBar{padding:11px 13px 11px 19px;gap:7px;box-sizing:border-box;border:1px solid #fffffff0;background:#fffdf3f7;box-shadow:0 12px 36px #11342d38}
+.harvest207 #catchInfo{display:grid;gap:4px;min-width:205px;margin-right:10px;text-align:left}
+.harvest207 #catchInfo strong{color:#15443c;font-size:15px}
+.harvest207 #catchInfo span{font-size:13px;color:#496a5e}
+.harvest207 #netBar button{font-size:14px;box-shadow:none;padding:10px 13px}
+.harvest207 #netBar button:enabled:hover{filter:brightness(.94)}
+.harvest207 #netBar #confirmNet{background:#116958}
+.harvest207 #netBar #undoNet207,.harvest207 #netBar #cancelNet{background:#f4edda;color:#80571d}
+@media(max-width:780px){
+ .harvest207 #netBar{max-width:96vw;width:min(415px,96vw);padding:10px;gap:5px;bottom:9px}
+ .harvest207 #catchInfo{width:100%;text-align:center;max-height:12vh;margin:0 0 4px}
+ .harvest207 #netBar button{font-size:13px;padding:9px 10px}
+ #netGuide207:not([hidden]){gap:8px;font-size:12px;padding:8px 10px}
+ #netGuide207 strong{display:none}
+}
+@media(pointer:coarse){
+ #netGuide207 button{display:inline-block;pointer-events:auto;padding:6px 9px;color:#114c40}
+ #netGuide207 span{display:none}
+ #netGuide207:before{content:'拖动追加 · 轻点增减'}
+}
+@media(max-height:520px){
+ #netGuide207:not([hidden]){top:4px;padding:6px 12px}
+ .harvest207 #netBar{bottom:4px;padding:7px;gap:4px}
+}
+
+#signal207{display:none}
+#finder204 div{flex-wrap:wrap}
+@media(pointer:coarse){
+ body.diving #diveHelp #signal207:not([hidden]){display:inline-block;background:#d4f5e8;color:#145946}
+}
 </style><!--
 The MIT License
 
@@ -1025,7 +1064,7 @@ THE SOFTWARE.
 <g fill="white" opacity=".52" id="motes"></g></svg></div>
 <canvas id="view"></canvas>
 <div id="glass"><svg viewBox="0 0 100 100" fill="none" stroke="white" stroke-linecap="round"><path opacity=".81" stroke-width="2.6" d="M13 24Q21 12 35 8"/><path stroke-width="1.6" d="M40 6.8l2-.4"/><path opacity=".53" stroke-width=".95" d="M74 10Q88 18 93 33M59 96Q80 92 90 73"/><path stroke-width="2.3" opacity=".46" d="M7 64Q9 72 15 79"/></svg></div>
-<header><div class="row"><svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#216753"/><path fill="#dcf4a5" d="M23 33Q4 33 9 14Q24 14 23 33M25 28Q21 10 39 9Q42 26 25 28"/><path stroke="#e1fabc" stroke-width="2" fill="none" d="M24 40Q21 27 32 18"/></svg><div><h1>Edenborn</h1><small>BIOSPHERE · 2.0.6</small></div></div>
+<header><div class="row"><svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#216753"/><path fill="#dcf4a5" d="M23 33Q4 33 9 14Q24 14 23 33M25 28Q21 10 39 9Q42 26 25 28"/><path stroke="#e1fabc" stroke-width="2" fill="none" d="M24 40Q21 27 32 18"/></svg><div><h1>Edenborn</h1><small>BIOSPHERE · 2.0.7</small></div></div>
 <div class="row"><div class="pill" title="研究经费 / 上限"><span style="color:#d59a2a">◆</span><b id="funds"></b></div><button id="library">科研手册</button><button class="round" id="music" title="生境配乐"></button><button class="round" id="save" title="保存实验"></button><button class="round" id="menu" title="指南、读取与重开">☰</button></div></header>
 <nav><button id="calendar" title="生态历与演化节奏"><span id="day"></span><span id="ecoDate"></span></button><button id="pause" title="暂停 / 继续（空格）">Ⅱ</button><button data-rate="1">1×</button><button data-rate="3">3×</button><button data-rate="8">8×</button></nav>
 <section class="panel" id="monitor"><div id="nextTask"></div><div class="cardhead"><span id="wave"></span>生态监测</div><button id="season"></button><div class="controlRow"><button id="seasonQuick"></button><button id="lifeMode"></button></div><button id="showResearch" hidden></button>
@@ -4560,6 +4599,51 @@ function flightHeight205(x,z,s,y,rest){
  }
  return h
 }
+// A hovering insect needs space for its entire loop, not just the thorax
+// at the current angle. Prefer short loops beside branches to flying into
+// a trunk. Re-use the same clearing until the host or the canopy changes.
+const loops207=new WeakMap()
+const ring207=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)])
+function pollinator207(a,s,phase){
+ let p=loops207.get(a)
+ const r=.21*Math.min(1,s),pad=.145*s
+ if(!p||p.ground!==ground||p.x0!==a.x||p.z0!==a.z||p.revision!==plantRevision||
+    p.divider!==w.evo.divider||Math.abs(s-p.s)>.04){
+  const base=robotFloor(a.x,a.z),rise=.45*Math.min(1,Math.sqrt(s))
+  function clear(x,z,radius){
+   if(Math.hypot(x,z)+radius+pad>4.38||w.evo.divider&&Math.sign(a.x)*x<radius+pad)return
+   const h=Math.max(base,robotFloor(x,z))+rise
+   for(const [dx,dz] of ring207){
+    const u=x+dx*radius,v=z+dz*radius
+    if(robotFloor(u,v)>h-.205*s||blocked(u,h,v,pad+.067))return
+   }
+   return {x,z,h,r:radius}
+  }
+  let best=clear(a.x,a.z,r)
+  // Use the same preference order throughout a growth cycle.
+  if(!best)for(const size of [.65,.31]){
+   best=clear(a.x,a.z,r*size)
+   if(best)break
+  }
+  if(!best)for(const step of [.2,.4,.63,.86]){
+   for(const [dx,dz] of ring207){
+    best=clear(a.x+step*dx,a.z+step*dz,r*.64)
+    if(best)break
+   }
+   if(best)break
+  }
+  if(!best){
+   const scale=Math.min(1,(4.37-r-pad)/Math.max(.01,Math.hypot(a.x,a.z)))
+   const x=a.x*scale,z=a.z*scale
+   best={x,z,h:flightHeight205(x,z,s,base+rise,false)+.21*s,r:r*.36}
+  }
+  p={...best,ground,x0:a.x,z0:a.z,revision:plantRevision,s,divider:w.evo.divider}
+  loops207.set(a,p)
+ }
+ const x=p.x+p.r*Math.cos(phase),z=p.z+p.r*Math.sin(phase)
+ const bed=robotFloor(x,z)
+ return {x,z,y:Math.max(bed+.12*s,p.h+.075*s*Math.sin(phase*2)),bed,s,phase,fly:true,grounded:false}
+}
 function patchPose(a,t){
  const k=a.k,water=aquaticTaxon(k),fly=!a.winter204&&(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
  const s=clamp(Math.sqrt(a.b),.55,1.35)/scaleWorld()
@@ -4573,11 +4657,12 @@ function patchPose(a,t){
   const perch=k===18?flightHeight205(x,z,s,y,a.rest20):y
   return {x,y:perch,z,s,phase,fly:false,bed,grounded:!water&&!up&&perch===y||k===21}
  }
- const x=a.x+(fly?.21*Math.cos(phase):0),z=a.z+(fly?.21*Math.sin(phase):0)
+ if(fly)return pollinator207(a,s,phase)
+ const x=a.x,z=a.z
  const bed=robotFloor(x,z),stage=lifeStage(a)
  const lift=k===8?.095:stage==='卵'||stage==='蛹'?.06:['幼虫','若虫','若蚜'].includes(stage)?.036:.07
  const bottom=k===6||k===12||k===13
- const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,-.11):bed+(fly?.45+.09*Math.sin(phase*2):lift*s)
+ const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,-.11):bed+lift*s
  return {x,y,z,s,phase,fly,bed,grounded:bottom||!water&&!fly}
 }
 function inspectPatch(a){
@@ -4606,15 +4691,20 @@ function drawWebLife(t,d){
  const k=a.k
  let {x,y,z,s,phase,fly,bed,grounded}=patchPose(a,t)
  const dir=k>=14?bearing205(a):a.dir20||0
- const reaction=waterView&&(k>=14||fly)?wildlife205.observe(a,x,y,z,dir,s,true):null
+ const reaction=waterView&&(k>=14||fly||wildlife205.impulse(a))?wildlife205.observe(a,x,y,z,dir,s,true):null
  if(reaction){
   x=reaction.x;z=reaction.z
   const floor=robotFloor(x,z)
-  if(grounded||fly)y+=floor-bed
+  if(grounded)y+=floor-bed
   y=Math.max(floor+.02,y+reaction.fly)
   if(k===18&&reaction.fly>.036)y=flightHeight205(x,z,s,y,false)
+  if(fly&&blocked(x,y,z,.126*s)){
+   const clear=pollinator207(a,s,t*1.6+a.id*17)
+   x=clear.x;y=clear.y;z=clear.z
+   reaction.x=x;reaction.z=z;reaction.fly=0
+  }
   if(reaction.fly>.036)grounded=false
-  bed=floor;phase+=reaction.dodge*3.6
+  bed=floor;phase+=reaction.dodge*3.6+(reaction.signal||0)*1.79
   reaction.y=y
  }
  if(hasLake()&&(k===5||k===7||k===11||k===20)){
@@ -4737,8 +4827,9 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
  const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest&&!(reaction?.dodge)?0:Math.sin(t*4.4)
  const alert=reaction?.alert||0,tuck=reaction?.tuck||0
- const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)
- const wag=.032*(Math.sin(t*2.4)+.64*alert)
+ const signal=reaction?.signal||0,wiggle=signal?signal*Math.sin(nature205.elapsed*13+k):0
+ const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)+.57*wiggle
+ const wag=.032*(Math.sin(t*2.4)+.64*alert)+.061*wiggle
  const glance=(reaction?.look||0)*.52
  const headMove=.008*twitch+.026*alert
  const blink=k<19&&!roll&&(t%5.85)<.13
@@ -4766,7 +4857,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
    part(ink,j*.037,.02,.117,.024,.026,.023)
    if(fish)for(let r=-1;r<=1;r++)part(0x244460,j*(.054-.01*Math.abs(r)),r*.024,0,.009,.012,.2)
    else{
-    part(0xffb095,j*.025,.03,.2,.008,.009,.18,-.31)
+    part(0xffb095,j*(.025+.015*wiggle),.03,.2,.008,.009,.18,-.31+.21*wiggle)
     for(let r=-1;r<=1;r++)part(coat,j*.045,-.043,r*.06,.014,.08,.014,.3*beat,'cube',true)
    }
   }
@@ -4791,7 +4882,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  part(bird?0xe28923:ink,0,head-.017,.19,.035,.026,bird?.068:.024)
  if(k===14){
   part(coat,wag*.4,.09,-.155,.07,.146,.07,-.42,'rock')
-  part(0xe88943,wag,.226+.009*twitch,-.17,.084,.112,.084,.55,'rock')
+  part(0xe88943,wag,.226+.009*twitch+.035*signal,-.17,.084,.112,.084,.55,'rock')
  }else if(k===15){
   for(let r=-1;r<=1;r++)for(let j=-1;j<=1;j++)part(j?0x724332:0x925e40,j*.058,.08,r*.067,.052,.13,.05,-.5,'pine')
  }else if(!turtle)part(bird?ink:coat,0,.013,-.168,bird?.075:.024,.024,k===16?.23:.145,.2)
@@ -5875,6 +5966,7 @@ function maxZoom202(){
  return 6*moduleScale(w)*(has('size')?1.25:1)*baseDiameter202/diam
 }
 function camera(){
+ if(document.body.classList.contains("harvest207"))harvest207.invalidate()
  redraw=true
  cam.right=innerWidth*5.1/diam/zoom;cam.left=-cam.right
  cam.top=innerHeight*5.1/diam/zoom;cam.bottom=-cam.top
@@ -6251,10 +6343,26 @@ function fishHeight196(a,bed,t,low=clamp((68-wetOxygen())/32,0,1)){
 // bed with its nose or tail. Support the whole moving silhouette. Corrections
 // are local to the mesh and never affect predation, oxygen or patch membership.
 const fishBodies205=new WeakMap()
-function positionKoi205(a,x,z,r,s,t,low){
+// Sample the twelve real vertices of the moving tail. A narrow ridge
+// can sit inside the broad envelope on a heavily expanded shoreline.
+const tailVertices207=(()=>{
+ const attr=forms.gem.attributes.position,out=[]
+ for(let i=0;i<attr.count;i++){
+  const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i)
+  if(!out.some(v=>v.x===x&&v.y===y&&v.z===z))out.push({x,y,z})
+ }
+ return out
+})()
+function tailOffset207(a,t,reaction,bank){
+ const startle=reaction?.dodge||0,beat=(reaction?.signal||0)*Math.sin(12*nature205.elapsed+a.id)
+ return .042*clamp(Math.sin(t*(a.action==='悬停'?3:9)+a.id+startle*7)*(.75+.25*startle)+.31*bank+.53*beat,-1,1)
+}
+function positionKoi205(a,x,z,r,s,t,low,reaction){
  let p=fishBodies205.get(a)
  if(!p){p={};fishBodies205.set(a,p)}
  const sine=Math.sin(r),cos=Math.cos(r),tail=a.dna[7],now=nature205.elapsed
+ p.tail=tailOffset207(a,t,reaction,posture205.get(a)?.bank||0)
+ const lift=.035+.008*Math.sin(t*3+a.id)
  const top=.08-.104*s,desired=fishHeight196(a,robotFloor(x,z),t,low)
  const reuse=p.groundId===ground.id&&now-p.last<.33&&Math.abs(p.rx-x)+Math.abs(p.rz-z)<.12
  let u=x,v=z
@@ -6266,7 +6374,7 @@ function positionKoi205(a,x,z,r,s,t,low){
  let required=-Infinity,highX=u,highZ=v
  function check(side,along,pad){
   const X=u+s*(side*cos+along*sine),Z=v+s*(along*cos-side*sine)
-  const h=robotFloor(X,Z)+pad*s+.003
+  const h=robotFloor(X,Z)+pad*s+.004
   if(h>required){required=h;highX=X;highZ=Z}
  }
  function measure(){
@@ -6280,6 +6388,9 @@ function positionKoi205(a,x,z,r,s,t,low){
    check((.043+.082*tail)*side,-.144-.046*tail,.014)
    check((.043+.054*tail)*side,-.144-.067*tail,.009)
    check(.05*side,-.144-.076*tail,.008)
+  }
+  if(desired<required+.11*s){
+   for(const v of tailVertices207)check(p.tail+v.x*.094*tail,-.144+v.z*.076*tail,-lift-v.y*.034)
   }
  }
  measure()
@@ -6362,7 +6473,7 @@ function render(t){
  }
  if(a.wild&&k!==2){
   if(k===0){
-   const pose=positionKoi205(a,x,z,r,s,t,lowOxygen196)
+   const pose=positionKoi205(a,x,z,r,s,t,lowOxygen196,reaction)
    x=pose.x;y=pose.y;z=pose.z
    if(reaction){reaction.x=x;reaction.z=z;reaction.y=y}
    if(y>-.048&&a.speed196>.18)nature205.wake(a,x,z,.31)
@@ -6472,6 +6583,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const stalk=a.action==='潜伏'
  const rest=a.action==='休息'||a.action==='孵卵'
  const feeding=a.action==='饮水'||a.action==='吃草'||a.action==='吃树叶'||a.action==='底栖觅食'||a.action==='浅水滤食'||a.action==='取食残余'||a.action==='亲代哺育'
+ const signal=reaction?.signal||0,beat=signal?signal*Math.sin(12*nature205.elapsed+id):0
  const alert=reaction?.alert||0,startle=reaction?.dodge||0,blink=!far&&(t+.73*id)%3.76<.114
  const duck=a.wild&&k===1,fish=a.wild&&k===0,deer=a.wild&&k===2
  const resting=rest&&alert<.42&&startle<.1&&!fish
@@ -6486,15 +6598,20 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const sniff=far?0:Math.sin(7*t+id)*Math.max(0,Math.sin(t*1.24+id))
  const pitch=eating*((deer?1.34:duck?1.11:.86)+.073*Math.sin(t*4+id))*(1-alert)
   +(1-eating)*(.18*low+(stalk?.23:0)+.043*sniff)-.24*alert
- const yaw=(reaction?.look||0)+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
+ const yaw=(reaction?.look||0)+.12*beat+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
- const ear=far?0:.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
+ const ear=far?0:.18*beat+.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
  let jump=a.wild?0:k===1?.014*(1+Math.sin(cycle*2))*gait:Math.max(0,Math.sin(cycle))*.075*gait+.048*startle
  function part(c,u,v,h,l,m,n,rx=0,rz=0,type='cube',paw=false){
   let face=r
   const head=!fish&&(deer?v>.44&&h>.1:duck?v>.18&&h>.08:v>.18&&h>.09)
   if(head){
    const pivot=deer?.35:duck?.125:.18,neck=deer?.131:.09
+   if(signal&&!deer){
+    const tilt=signal*(duck?.1:k?.18:.092)*(id%2?1:-1)
+    const c=Math.cos(tilt),q=Math.sin(tilt),up=v-(duck?.245:.267)
+    v+=u*q+up*(c-1);u=u*c-up*q;rz+=tilt
+   }
    const along=h-neck,up=v-pivot,forward=up*sp+along*cp
    v=pivot+up*cp-along*sp
    h=neck+forward*cy-u*sy;u=u*cy+forward*sy
@@ -6515,7 +6632,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  jump=.008*Math.sin(t*3+id)
  part(coat,0,.036,0,.077,.055,.155,0,0,'rock')
  if(!far)part(0xfff6c2,0,.04,.036,.079,.059,.03*pattern,0,0,'rock')
- part(0xef6422,.042*clamp(Math.sin(t*(a.action==='悬停'?3:9)+id+startle*7)*(.75+.25*startle)+.31*bank,-1,1),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
+ part(0xef6422,(d===life.draw?fishBodies205.get(a)?.tail:null)??tailOffset207(a,t,reaction,bank),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
  if(!far)for(let j of [-1,1])part(0x394040,j*.039,.068,.066,.018,.018,.018)
  }else if(k===1){
  jump=.012*Math.sin(t*3+id)
@@ -6524,7 +6641,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0xffad23,0,.223,.265,.124,.041,.121*length)
  for(let j of [-1,1]){
  part(0x282724,j*.085,.267,.201,.028,blink?.006:.03,.03)
- part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank,j*(.4*startle+.08*Math.sin(cycle)*gait),'rock')
+ part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank-.11*signal,j*(.4*startle+.08*Math.sin(cycle)*gait),'rock')
  }
  }else{
  jump=.023*startle
@@ -6536,7 +6653,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0x35251e,j*.106,.71,.376,.032,blink?.008:.04,.034)
  if(a.age==null||stageOf(a)!=='幼年'){part(0x75432a,j*.111,.85,.236,.035,.255,.039,0,-j*.38)
  part(0x75432a,j*.153,.895,.238,.105,.029,.032)}
- part(0xedb379,j*.143,.75,.266,.14*length,.07,.055,-.35*alert,j*(.4+ear))
+ part(0xedb379,j*.143,.75,.266,.14*length,.07,.055,-.35*alert+.19*beat*j,j*(.4+ear))
  for(let q of [-1,1]){
  part(0x713b26,j*.099,.132,q*.18,.055,.3,.063,stepAngle*j*q,0,'cube',true)
  part(0xffefce,j*.147,.386,q*.1,.02,.049*pattern,.052*pattern)
@@ -6553,12 +6670,12 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0x35292c,0,.25,.31,.044,.038,.027)
  for(let j of [-1,1]){
  part(0x252631,j*.074,.29,.257,.036,blink?.009:.05,.022)
- part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear,-j*(.14+ear))
- if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear,-j*(.14+ear))
+ part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear+.22*j*signal,-j*(.14+ear))
+ if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear+.22*j*signal,-j*(.14+ear))
  for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,.1-.045*low,.092,(k?stepAngle*j*h:stepAngle*h),0,'cube',true)
  }
  if(k){
-  const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low
+  const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low+.17*beat
   const sw=Math.sin(sweep),cw=Math.cos(sweep)
   // A resting tail lifts along an uphill bank without moving the feet.
   const rear=-.39*cw,side=-.23*sw
@@ -7397,8 +7514,8 @@ function library(tab=0){
  '<div class="box">点击任务只定位按钮，按提示操作后才生效。温带入门可先注水，再在环境台点「填入参考值」并应用。等待约 2 天，点植物选择草丛，再点陆地。选择造景验证，封闭 8 天后投稿，录用后领奖。</div><p>点底栏分类展开物种或工具，☆ 固定到常用。数字键 1–6 快速调用，右键或 Esc 取消，空格暂停。实验中可在数据观测切换指标。</p><button id="guideToggle">'+(lab.hideGuide?'显示主界面提示':'隐藏主界面提示')+'</button>'
  }
  if(tab===0)html+='<button id="tour20">'+(lab.learn20&&!lab.learn20.done?'跳过新手指引':'重新开始新手指引')+'</button><p>观察 → 造景 → 建群 → 平衡 → 实验。可随时跳过，追踪中的课题优先显示。悬停物种或用 Tab 聚焦查看建议。</p>'
- if(tab===0)html+=`<h3>投放和种群搭配</h3><p>选择物种，绿色为可投区域，红色为禁投区域，边界按实际落点判定。食物网的「搭配建议」会列出各类群的参考数量和搭配。先建立生产者和分解者，再少量引入消费者。推荐量按当前条件估算，生态球扩建、猎物减少、缺氧都会改变承载量，超过建议值的生物仍保留。点开图鉴可拖动旋转模型。</p><h3>收集、转移与观察</h3><p>左侧「收集」可勾选多个物种，建议疏减的种群会优先显示。点击开始拉网后，左键拖动旋转视角，右键拖出红色网格，松开预览。红网贴合地面与水面，松手后选中个体会出现红色网罩。植物按根部、动物按落脚点、水藻按网内水面比例计算。重新拖动可改选区域，确认后按物种分批入库。点击取消或按 Esc 退出。切换目的球后在「共享仓库」用滑条或数字框选择投放或出售数量。单个可点选放入，批量用右键框选，黄点预览位置，确认后只扣成功放入的数量。水藻按藻量拆分，进入球内水体统一模拟。新物种可跨球保留，发现论文由原球发表。同来源球、同物种、同演化分支自动合并入库。出售所得计入球站储备金。</p>
- <p>右下角点「进入生态球」，再点地面或水面部署观察机器人。电脑会尝试锁定鼠标，移动即可环视。按 Esc 释放鼠标，点击画面继续观察，也可切换自由鼠标。触屏用手指拖动。WASD 移动，空格跳跃。入水先漂浮，低头前进下潜，抬头前进或按空格上浮。准星显示物种名，按 Shift 放慢脚步并放大，Tab 切换附近目标。左键查看详情，右键或 F 跟随动物、停止跟随或轻触枝叶。滚轮调焦，0 暂停，1、3、8 切换倍速。鼠标释放后再按 Esc 返回。有水域时远处可听到轻微水声，靠近岸边逐渐增强，入水后达到最大。音乐随潜水深度变得低沉。环境台的外部换气负责补氧排碳，低于 19% 时按功率工作，服从参与度和封闭策略。待机不计负荷。光照、遮光、气温、水温、四季与自然风力不受撤除策略影响。水体换气只在球内转移氧，超过 100% 的增流、主动曝气、动力过滤、瀑布循环、灌排及喷雾按辅助功率工作。成熟植被可将部分光合产物存入土壤有机质，之后缓慢分解。先在光照充分、土水适宜的条件下建立乔木与地被，留出受光水面。关闭外部换气，观察物质循环至少三天，确认最低氧和生物净产氧。</p>
+ if(tab===0)html+=`<h3>投放和种群搭配</h3><p>选择物种，绿色为可投区域，红色为禁投区域，边界按实际落点判定。食物网的「搭配建议」会列出各类群的参考数量和搭配。先建立生产者和分解者，再少量引入消费者。推荐量按当前条件估算，生态球扩建、猎物减少、缺氧都会改变承载量，超过建议值的生物仍保留。点开图鉴可拖动旋转模型。</p><h3>收集、转移与观察</h3><p>左侧「收集」可勾选多个物种，建议疏减的种群会优先显示。拉网时球内时间暂停，左拖旋转，右拖追加。重叠范围只算一次。红网罩标记待收集个体，左键单击可取消或加回。手动取消的个体不会被下一网选中。撤销可回退最近的操作，清空可重新选。水藻按选中水面格的并集计算。确认后按物种入库，保持拉网模式。电脑按 Esc 退出，触屏点「退出收集」。切换目的球后在「共享仓库」用滑条或数字框选择投放或出售数量。单个可点选放入，批量用右键框选，黄点预览位置，确认后只扣成功放入的数量。水藻按藻量拆分，进入球内水体统一模拟。新物种可跨球保留，发现论文由原球发表。同来源球、同物种、同演化分支自动合并入库。出售所得计入球站储备金。</p>
+ <p>右下角点「进入生态球」，再点地面或水面部署观察机器人。电脑会尝试锁定鼠标，移动即可环视。按 Esc 释放鼠标，点击画面继续观察，也可切换自由鼠标。触屏用手指拖动。WASD 移动，空格跳跃。入水先漂浮，低头前进下潜，抬头前进或按空格上浮。准星显示物种名，按 Shift 放慢脚步并放大，Tab 切换附近目标。左键查看详情，右键缓慢挥手、轻拨水流、轻扇气流或轻触枝叶。离得过远或有障碍时先换个位置。F 跟随或停止跟随。近观动作不改变实验记录。滚轮调焦，0 暂停，1、3、8 切换倍速。鼠标释放后再按 Esc 返回。有水域时远处可听到轻微水声，靠近岸边逐渐增强，入水后达到最大。音乐随潜水深度变得低沉。环境台的外部换气负责补氧排碳，低于 19% 时按功率工作，服从参与度和封闭策略。待机不计负荷。光照、遮光、气温、水温、四季与自然风力不受撤除策略影响。水体换气只在球内转移氧，超过 100% 的增流、主动曝气、动力过滤、瀑布循环、灌排及喷雾按辅助功率工作。成熟植被可将部分光合产物存入土壤有机质，之后缓慢分解。先在光照充分、土水适宜的条件下建立乔木与地被，留出受光水面。关闭外部换气，观察物质循环至少三天，确认最低氧和生物净产氧。</p>
  <p>左侧「模式」可切换当前球的生存难度，「动物名册」可查个体状态、配对与行为，点击跟随观察可追踪它。图层颜色表示相对强度，食物和隐蔽参考当地植被，捕食风险针对兔群。主动投放的脊椎动物以成年开始，双亲和幼体记录可在档案查看。真实硬核启用全部机制，自定义可逐项勾选。轻松模式关注食物与栖息地。观赏模式保护植物、水藻、小型生物与名册动物，成年后不再衰老，食物和环境仍影响繁殖。H 切换纯净视图，P 拍摄无界面照片。在手册的「存档」中打开研究相册。同一分支任意两只适龄成体可配对，孕育与孵化由其中一只承担，所有生长时间为游戏时间。</p><p>全站初始 1 个课题名额，副研究员 2 个，首席科学家 3 个。同一个球可以接满名额。从课题任务进入「全站课题」，选择新开课题或切换追踪。一次追踪一项。开放时点击实验栏「停止追踪」即可切换封闭实验类型，课题保留在全站课题中。切球自动复核准备条件。封闭后观测记录保留在实验球，重新开放后可以在别的球重新开始。发表后释放对应名额。</p><p>球站 → 运营与设备 → 扩建。新增空地会在外围增加裸土，等比扩大保留原有水陆比例。</p>
  <h3>封闭策略与适合场景</h3><table><tr><th>策略</th><th>适合场景</th><th>设备表现</th></tr><tr><th>逐步撤除</th><td>初次尝试自维持生态系统</td><td>前四分之一实验期内从当前比例降至零</td></tr><tr><th>立即停用</th><td>成熟生态系统、自维持能力验证</td><td>辅助功率立即归零，保留环境模拟</td></tr><tr><th>持续辅助</th><td>特殊控制变量实验、设备对照研究</td><td>保持开放期设定</td></tr></table>
  <h3>从造景到自维持</h3><p>先栽本地适生植物，在湿岸布局莎草与水草。低洼湖岸提供水分，树冠降低蒸发，表土影响蓄水，坡度和排水层影响径流。保留部分开阔水面供气体交换。枯落物充足时再放分解者，逐步加入消费者。</p><p>开放时从 100% 开始，每隔数日调低 20%，观察夜间溶氧、土水、碎屑与植被量。若持续恶化，检查种群比例和地形。降至零后先运行一周，再尝试百日研究。滑条只控制主动灌排、调湿、换气、循环瀑布、动力过滤和水温调节。日照、气温、遮光、测量与自然循环独立保留。设备负荷是模拟权重。</p>
@@ -7411,7 +7528,7 @@ function library(tab=0){
  }).join('')+'</div><p>本球数值为相对生物量，发育阶段分条展示。演化分支请在演化树与演替站查看。</p>'
  }
  if(tab===2)html='<h3>科研里程碑 · '+lab.badges.length+' / '+medalList.length+'</h3><div class="offerGrid">'+medalList.map(([n,d],i)=>'<section class="offer '+(lab.badges.includes(i)?'earned':'')+'"><strong>'+(lab.badges.includes(i)?'✦ ':'○ ')+n+'</strong><span>'+d+'</span></section>').join('')+'</div>'
- if(tab===3)html='<button id="album194">研究相册 · P 拍照</button><section class="box"><h3>本地研究档案</h3><p>已建设 '+globes.length+' 个球，发表 '+w.papers.length+' 篇。导出包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><p>只导入你信任的 V1.0 至 V2.0.6 档案。确认后会先备份当前进度，不覆盖手动存档。</p><button id="restoreImport">恢复导入前备份</button> <button id="manualLoad">读取手动存档</button><p id="importStatus"></p>'
+ if(tab===3)html='<button id="album194">研究相册 · P 拍照</button><section class="box"><h3>本地研究档案</h3><p>已建设 '+globes.length+' 个球，发表 '+w.papers.length+' 篇。导出包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><p>只导入你信任的 V1.0 至 V2.0.7 档案。确认后会先备份当前进度，不覆盖手动存档。</p><button id="restoreImport">恢复导入前备份</button> <button id="manualLoad">读取手动存档</button><p id="importStatus"></p>'
  wide('科研手册',career()+'<div class="gTabs">'+['入门','图鉴','成就','存档'].map((n,i)=>'<button data-book="'+i+'" class="'+(tab===i?'chosen':'')+'">'+n+'</button>').join('')+'</div>'+html,{观测数据:()=>analytics(),本球课题:()=>proposal()})
  all('[data-book]').forEach(b=>b.onclick=()=>library(+b.dataset.book))
  all('[data-guide]').forEach(b=>b.onclick=()=>runTask(b.dataset.guide))
@@ -7428,7 +7545,7 @@ function library(tab=0){
  }
  if(tab===3){
  $('#album194').onclick=album194
- $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.0.6-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
+ $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.0.7-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
  $('#uploadSave').onclick=()=>$('#importFile').click()
  for(const [id,key] of [['restoreImport','backup'],['manualLoad','manual']])$('#'+id).onclick=()=>{
  const raw=localStorage.getItem('habitat.10.'+key)
@@ -7508,7 +7625,7 @@ async function importFile(e){
  const obj=JSON.parse(await file.text())
  if(obj.format!=='biosphere-1')throw Error()
  validateStation(obj.data);previewImport(obj.data)
- }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.0.6 JSON 存档，当前进度未改变。'}
+ }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.0.7 JSON 存档，当前进度未改变。'}
 }
 function previewImport(data){
  modal('确认载入存档？','将替换当前进度。档案内有 '+data.items.length+' 个球和 '+data.papers.length+' 篇论文，当前球为 '+escapeText(data.items[data.active].name)+'。',{确认载入:()=>{
@@ -7624,7 +7741,7 @@ function sharedProjects(){
 let netMode=null
 const stockpile=()=>w.lab.hold??=[]
 const netNode=()=>document.getElementById('net')
-function cancelNet(){clearDropMarkers();wrapCatch([]);tintKey="";netMode=null;netNode().hidden=true;netNode().removeAttribute('style');document.body.classList.remove('netting')}
+function cancelNet(){harvest207.close();clearDropMarkers();wrapCatch([]);tintKey="";netMode=null;netNode().hidden=true;netNode().removeAttribute('style');document.body.classList.remove('netting')}
 function moveNet(e){
  if(!netMode?.lot||netMode.batch)return
  const n=netNode()
@@ -7668,7 +7785,10 @@ function prepareNet(mode){
  document.body.classList.add('netting')
  $('#confirmNet').textContent=mode.batch?'确认投放':'确认收集'
  $('#editNet').textContent=mode.batch?'调整数量':'改选物种'
- clearCatch()
+ if(mode.batch){
+  $('#cancelNet').disabled=false;$('#cancelNet').textContent='取消'
+  clearCatch()
+ }else harvest207.start()
  }
  $('#net').classList.toggle('drop',!!mode.lot&&!mode.batch)
  $('#hint').textContent=mode.lot?'点选适生位置放入 '+lotTitle(mode.lot)+' · 右键取消':'左键旋转 · 右键拉网 · Esc 退出'
@@ -7742,10 +7862,10 @@ function collectPanel(prev){
  if(!canEditBall(w))return
  limits(true);const groups=availableLots().map(g=>({...g,reasons:harvestAdvice(g)})).sort((a,b)=>b.reasons.length-a.reasons.length)
  const cards=groups.map((g,i)=>'<label class="offer catchCard'+(g.shine?' iceLot':'')+'"><input type="checkbox" data-net="'+i+'" '+(prev?.has?.(g.key)?'checked':'')+'>'+plate(g.base,g.shine)+'<b>'+(g.node?'✦ ':'')+escapeText(lotTitle(g))+' · '+lotSize(g)+'</b>'+(g.reasons.length?'<span class="caution">建议疏减 · '+g.reasons.join('，')+'</span>':'<span>暂无疏减建议</span>')+'</label>').join('')
- wide('收集 · '+w.name,'<p>可多选。优先列出受环境或资源限制的种群。建议仅供参考，尽量保留繁殖个体。</p><div id="netChoices"><button id="suggestOnly">仅选推荐</button> <button id="checkAll">全选</button> <button id="clearChecks">清空</button></div><div class="offerGrid">'+cards+'</div>'+(groups.length?'':'暂无可以收集的种群。'),{开始拉网:()=>prepareNet({keys:chosen()}),共享仓库:storePanel})
+ wide('收集 · '+w.name,'<p>'+(harvest207.active?'取消勾选会移除该种的选择。其余已选个体会保留。':'可多选。先列出受环境或资源限制的种群。右键可反复拉网，左键单独增减，按 Esc 退出。')+'</p><div id="netChoices"><button id="suggestOnly">仅选推荐</button> <button id="checkAll">全选</button> <button id="clearChecks">清空</button></div><div class="offerGrid">'+cards+'</div>'+(groups.length?'':'暂无可以收集的种群。'),{开始拉网:()=>harvest207.edit(chosen()),...(harvest207.active?{}:{共享仓库:storePanel})})
  const boxes=[...all('[data-net]')],go=$('#actions button')
  function chosen(){return new Set(boxes.filter(b=>b.checked).map(b=>groups[b.dataset.net].key))}
- function sync(){const n=chosen().size;go.disabled=!n;go.textContent='开始拉网 · '+n+' 种'}
+ function sync(){const n=chosen().size;go.disabled=!n;go.textContent=(harvest207.active?'应用筛选':'开始拉网')+' · '+n+' 种'}
  function mark(fn){boxes.forEach((b,i)=>b.checked=fn(groups[i]));sync()}
  boxes.forEach(b=>b.onchange=sync)
  $('#suggestOnly').disabled=!groups.some(g=>g.reasons.length)
@@ -7772,6 +7892,7 @@ function castNet(e,x,y){
 }
 function clearCatch(){
  if(!netMode?.keys)return
+ if(!netMode.batch)return harvest207.clear()
  wrapCatch([]);netMode.projection=null;netMode.bounds=null;netMode.preview=[];netMode.drag=null
  netNode().hidden=true;$('#confirmNet').disabled=true
  clearDropMarkers()
@@ -7780,63 +7901,41 @@ function clearCatch(){
  $('#catchInfo').textContent=lotTitle(netMode.lot)+' · '+amountLabel(netMode.lot,netMode.amount)+'　左键旋转 · 右键拖选投放区域 · 绿可投，红禁投'
  return
  }
- $('#catchInfo').textContent='已选 '+netMode.keys.size+' 种 · 左键旋转 · 右键拖网，松开预览'
 }
 function beginCatch(e){
  if(netMode.drag)return
- clearCatch()
- netMode.drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+ if(netMode.batch)clearCatch()
+ else harvest207.leave()
+ netMode.drag={x:e.clientX,y:e.clientY,id:e.pointerId,canvas:view.getBoundingClientRect()}
  view.setPointerCapture(e.pointerId)
 }
 function stretchCatch(e){
  const d=netMode.drag
  if(!d||d.id!==e.pointerId)return
  const left=Math.min(d.x,e.clientX),top=Math.min(d.y,e.clientY),width=Math.abs(d.x-e.clientX),height=Math.abs(d.y-e.clientY)
- const n=netNode()
- n.hidden=width<6||height<6
- redraw=true;netMode.bounds=n.hidden?null:{left,top,right:left+width,bottom:top+height}
- Object.assign(n.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
+ // The terrain shader paints the rectangle. Avoid DOM writes on every pointer event.
+ redraw=true;netMode.bounds=width<6||height<6?null:{left,top,right:left+width,bottom:top+height}
 }
 function endCatch(e){
  if(netMode.drag?.id!==e.pointerId)return
- stretchCatch(e);netMode.drag=null
- if(!netMode.bounds)return clearCatch()
+ const d=netMode.drag;stretchCatch(e);netMode.drag=null
+ if(!netMode.bounds){
+  netNode().hidden=true
+  if(harvest207.active&&e.pointerType==='touch'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)harvest207.toggle(e)
+  return
+ }
+ if(!netMode.batch)return harvest207.sweep(netMode.bounds)
  netMode.projection=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
- if(netMode.batch)return previewDrop()
- const preview=netMode.preview=previewCatch(netMode.keys,netMode.bounds)
- wrapCatch(preview);$('#confirmNet').disabled=!preview.length
- $('#catchInfo').textContent=preview.map(g=>lotTitle(g)+' '+lotSize(g)+(g.all?'（全部）':'')).join('　')||'网内没有勾选的物种，请重新拖动'
+ previewDrop()
 }
-function previewCatch(keys,rect){
- const vec=new T.Vector3(),canvas=view.getBoundingClientRect(),out=[]
- let fraction
- for(const group of availableLots()){
- if(!keys.has(group.key))continue
- const {base}=group
- function inside(a){
- let u=a.x,z=a.z,h=.08
- if(!algaeGroup(group)){
- if(base[0]==='t'){const p=patchPose(a,clock);u=p.x;z=p.z;h=p.y}
- else if(base[0]==='p')h=robotFloor(u,z)+.06
- else{const p=poses.get(a);u=p?.sx??u;z=p?.sz??z;h=a.wild&&a.k!==2?.08:robotFloor(u,z)+.2}
- }
- vec.set(u,Math.max(hasLake()?.084:-2,robotFloor(u,z))+.014,z).project(cam)
- const x=canvas.left+(1+vec.x)*canvas.width/2,y=canvas.top+(1-vec.y)*canvas.height/2
- return x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom
- }
- if(algaeGroup(group)){
- fraction??=w.cells.filter(inside).length/Math.max(1,w.cells.length)
- const mass=group.items.reduce((sum,a)=>sum+a.share*w.algae*fraction,0)
- if(mass>=.001)out.push({...group,mass,fraction,all:fraction===1})
- }else{
- const items=group.items.filter(inside)
- if(items.length)out.push({...group,items,all:items.length===group.items.length})
- }
- }
- return out
+function abortCast207(){
+ if(!netMode?.keys)return
+ if(netMode.batch)return clearCatch()
+ netMode.drag=netMode.bounds=null
+ netNode().hidden=true;harvest207.invalidate();redraw=true
 }
 function confirmCatch(){
- if(!netMode?.preview?.length||!canEditBall(w))return
+ if(!netMode?.preview?.length||netMode.home!==w||netMode.drag||!canEditBall(w))return
  const caught=new Set(),lots=[]
  const before=w.algae
  let removed=0
@@ -7862,12 +7961,19 @@ function confirmCatch(){
  w.web.patches=w.web.patches.filter(a=>!caught.has(a))
  const receipt=lots.map(g=>lotTitle(g)+' '+lotSize(g)).join('、')
  stockpile().push(...lots);mergeStock()
- select(0);note('入库 '+receipt);refreshStock();toast(lots.length+' 种已进入共享仓库')
+ note('入库 '+receipt);refreshStock()
+ // Keep the frozen editing session and its checked species. Only committed
+ // items leave the globe. Never let a double click reuse the previous draft.
+ harvest207.reset('已入库 · '+receipt)
 }
 document.getElementById('confirmNet').onclick=()=>netMode?.batch?confirmDrop():confirmCatch()
-document.getElementById('cancelNet').onclick=()=>select(0)
-document.getElementById('editNet').onclick=()=>{if(netMode.batch)return storePanel(netMode.lot,netMode.amount);const keys=netMode.keys;select(0);collectPanel(keys)}
-window.addEventListener('resize',clearCatch)
+document.getElementById('cancelNet').onclick=()=>netMode?.batch?select(0):harvest207.clear()
+document.getElementById('editNet').onclick=()=>{
+ if(netMode.batch)return storePanel(netMode.lot,netMode.amount)
+ harvest207.leave();collectPanel(netMode.keys)
+}
+window.addEventListener('resize',abortCast207)
+window.addEventListener('blur',()=>{if(netMode?.drag)abortCast207()})
 // Fractional proceeds are accumulated in thousandths. Never round each catch up.
 const lotAmount=g=>algaeGroup(g)?g.mass:g.items.length
 const amountLabel=(g,n)=>decimal(n)+(algaeGroup(g)?' 藻量':({t:' 群',p:' 株',a:' 只'}[g.base[0]]))
@@ -8083,8 +8189,26 @@ const areaTint=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({
  gl_FragColor=vec4(shade,catching?.14+.63*line:.40+.09*line);
  }`}))
 areaTint.renderOrder=3;areaTint.visible=false;scene.add(areaTint)
-const wraps=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({wireframe:true,color:0xff202d,transparent:true,opacity:.58,depthWrite:false}),1100)
-wraps.frustumCulled=false;wraps.count=0;wraps.renderOrder=4;scene.add(wraps)
+// A single translucent diamond mesh. It stays readable through a canopy, but
+// leaves enough of the silhouette clear to tell neighbouring animals apart.
+const wraps=new T.InstancedMesh(new T.SphereGeometry(1,14,9),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,depthTest:false,
+ vertexShader:`varying vec3 shell;
+ void main(){
+  shell=mat3(modelViewMatrix)*normal;
+  gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying vec3 shell;
+ void main(){
+  vec3 n=normalize(shell);
+  vec2 grid=vec2(n.x+n.y,n.x-n.y)*2.48;
+  vec2 width=max(fwidth(grid),vec2(.005));
+  vec2 edge=abs(fract(grid+.5)-.5)/width;
+  float line=(1.-smoothstep(.12,1.,min(edge.x,edge.y)))*(1.-smoothstep(.26,.65,max(width.x,width.y)));
+  float rim=1.-smoothstep(.18,.48,abs(n.z));
+  gl_FragColor=vec4(mix(vec3(.98,.13,.16),vec3(1.,.44,.28),rim*.4),.065+.56*line+.81*rim);
+ }`}),2048)
+wraps.frustumCulled=false;wraps.visible=false;wraps.count=0;wraps.renderOrder=6;scene.add(wraps)
 let tintGround,tintKey='',tintCells
 function prepareSurface(){
  if(tintGround===ground)return
@@ -8136,7 +8260,7 @@ function drawSurface(){
  const u=areaTint.material.uniforms
  u.catching.value=!!rect;u.placing.value=!!netMode?.batch
  if(rect){
- const c=view.getBoundingClientRect()
+ const c=netMode.drag?.canvas||view.getBoundingClientRect()
  if(netMode.projection)u.selection.value.copy(netMode.projection)
  else u.selection.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
  u.bounds.value.set(2*(rect.left-c.left)/c.width-1,1-2*(rect.bottom-c.top)/c.height,2*(rect.right-c.left)/c.width-1,1-2*(rect.top-c.top)/c.height)
@@ -8162,23 +8286,36 @@ function drawSurface(){
  }
  attr.needsUpdate=true
 }
-function wrapCatch(groups){
- wraps.count=0;redraw=true
+// Map selected individuals to the actual rendered meshes, including slim juveniles,
+// canopy and shoals. The surface samples are the same cells used for algae mass.
+const waterNet207=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xfe6a56,opacity:.47,transparent:true,side:T.DoubleSide,depthWrite:false}),43*43)
+waterNet207.count=0;waterNet207.visible=false;waterNet207.frustumCulled=false;waterNet207.renderOrder=4;scene.add(waterNet207)
+function wrapCatch(groups,cells=[]){
+ wraps.count=waterNet207.count=0;wraps.visible=waterNet207.visible=false;redraw=true
+ if(!groups.length)return
+ const boxes=harvest207.boxes
  for(const g of groups){
- if(algaeGroup(g))continue
- for(const a of g.items){
- const plant=g.base[0]==='p',small=g.base[0]==='t'
- const p=small?patchPose(a,clock):poses.get(a),x=p?.sx??p?.x??a.x,z=p?.sz??p?.z??a.z
- const size=plant?(.76+.36*Math.sin(a.id*7))*(a.k?.58+a.b*.16:.18+a.b*.82)/scaleWorld():1/scaleWorld()
- const high=plant?(isCanopy(a)?2:a.k?.86:.46):small?.3:[.52,.46,.17,.38,1][kind(a)]
- const width=plant?(a.k?.62:.26):small?.23:[.31,.5,.22,.32,.48][kind(a)]
- const y=small?p.y-high*size*.5:plant&&isAquatic(a)||a.wild&&a.k!==2?.07:robotFloor(x,z)
- dummy.position.set(x,y+high*size*.5,z);dummy.rotation.set(0,0,0)
- dummy.scale.set(width*size+.035,high*size*.56+.03,width*size+.035);dummy.updateMatrix()
- wraps.setMatrixAt(wraps.count++,dummy.matrix)
+  if(algaeGroup(g))continue
+  for(const a of g.items){
+   const q=boxes.get(a)
+   if(!q?.parts.length)continue
+   dummy.position.set((q.loX+q.hiX)/2,(q.loY+q.hiY)/2,(q.loZ+q.hiZ)/2)
+   dummy.rotation.set(0,0,0)
+   dummy.scale.set(.58*(q.hiX-q.loX)+.017,.55*(q.hiY-q.loY)+.014,.58*(q.hiZ-q.loZ)+.017)
+   dummy.updateMatrix()
+   wraps.setMatrixAt(wraps.count++,dummy.matrix)
+  }
  }
+ wraps.visible=!!wraps.count;wraps.instanceMatrix.needsUpdate=true
+ if(cells.length&&groups.some(algaeGroup)){
+  dummy.rotation.set(-Math.PI/2,0,0)
+  dummy.scale.set(.174,.174,1)
+  for(const c of cells){
+   dummy.position.set(c.x,.097,c.z);dummy.updateMatrix()
+   waterNet207.setMatrixAt(waterNet207.count++,dummy.matrix)
+  }
+  waterNet207.visible=true;waterNet207.instanceMatrix.needsUpdate=true
  }
- wraps.instanceMatrix.needsUpdate=true
 }
 
 // One instanced draw call for the entire proposed release.
@@ -8194,6 +8331,232 @@ function drawDropMarkers(plan){
  }
  dropPins.instanceMatrix.needsUpdate=true
 }
+
+</script><script>
+// Collection is a temporary, paused view of this globe. Keep identities, not
+// counts or screen rectangles. Separate object references even when ids match.
+const harvest207=(()=>{
+ const info=document.getElementById('catchInfo')
+ const notice=document.createElement('div'),tip=document.createElement('div')
+ notice.id='netGuide207';tip.id='netTip207';tip.hidden=notice.hidden=true
+ notice.innerHTML='<strong>连续收集</strong><span>右键拖网追加</span><span>左键点选增减</span><span>左拖旋转</span><span><kbd>Esc</kbd> 退出</span><button>退出收集</button>'
+ notice.lastElementChild.onclick=()=>select(0)
+ document.body.append(notice,tip)
+ const undo=document.createElement('button')
+ undo.hidden=true;undo.id='undoNet207';undo.textContent='撤销';undo.title='撤销上一次拉网、点选或清空'
+ document.getElementById('cancelNet').before(undo)
+ let hoverFrame=0,session=null,boxes=null,lastX=0,lastY=0,mouse=null
+ const vec=new T.Vector3(),ray=new T.Raycaster(),mesh=new T.Mesh(),hits=[]
+ const matrix=new T.Matrix4()
+ function leave(){
+  if(hoverFrame)cancelAnimationFrame(hoverFrame)
+  hoverFrame=0;tip.hidden=true;mouse=null
+ }
+ function close(){
+  leave();notice.hidden=true;session=null;boxes=null
+  document.body.classList.remove('harvest207')
+  undo.hidden=true
+ }
+ function start(){
+  session=netMode
+  const s=session
+  document.body.classList.add('harvest207')
+  notice.hidden=undo.hidden=false
+  document.getElementById('cancelNet').textContent='清空选择'
+  s.home=w
+  reset()
+ }
+ function reset(message=''){
+  const s=session
+  s.groups=availableLots();s.selected=new Set();s.keep=new Set();s.history=[]
+  boxes=null
+  update(message)
+ }
+ function edit(keys){
+  if(!session)return prepareNet({keys})
+  const s=session
+  s.keys=keys;s.history=[]
+  // Retain selections for every species that remains checked.
+  for(const g of s.groups)if(!keys.has(g.key)&&!algaeGroup(g)){
+   for(const a of g.items){s.selected.delete(a);s.keep.delete(a)}
+  }
+  if(!s.groups.some(g=>keys.has(g.key)&&algaeGroup(g)))for(const a of w.cells)s.selected.delete(a)
+  boxes=null;update()
+ }
+ function remember(){
+  const s=session
+  s.history.push([new Set(s.selected),new Set(s.keep)])
+  if(s.history.length>20)s.history.shift()
+ }
+ function back(){
+  if(!session||!session.history.length||session.drag)return
+  ;[session.selected,session.keep]=session.history.pop()
+  update()
+ }
+ undo.onclick=back
+ function clear(){
+  if(!session||(!session.selected.size&&!session.keep.size))return
+  remember();session.selected.clear();session.keep.clear();update()
+ }
+ function update(message=''){
+  const s=session
+  leave()
+  const out=s.preview=[]
+  const water=w.cells.filter(a=>s.selected.has(a))
+  for(const g of s.groups){
+   if(!s.keys.has(g.key))continue
+   if(algaeGroup(g)){
+    const fraction=water.length/Math.max(1,w.cells.length)
+    const mass=g.items.reduce((sum,a)=>sum+a.share*w.algae*fraction,0)
+    if(mass>=.001)out.push({...g,mass,fraction,all:fraction===1})
+   }else{
+    const items=g.items.filter(a=>s.selected.has(a))
+    if(items.length)out.push({...g,items,all:items.length===g.items.length})
+   }
+  }
+  s.bounds=s.projection=null
+  netNode().hidden=true
+  wrapCatch(out,water)
+  undo.disabled=!s.history.length
+  document.getElementById('cancelNet').disabled=!s.selected.size&&!s.keep.size
+  document.getElementById('confirmNet').disabled=!out.length
+  const label=out.map(g=>lotTitle(g)+' '+lotSize(g)+(g.all?'（全部）':'')).join(' · ')
+  const hasMore=s.groups.some(g=>s.keys.has(g.key))
+  const empty=hasMore?'已勾选 '+s.keys.size+' 种 · 可继续拉网':'本球已无所选物种 · 可改选物种'
+  info.replaceChildren()
+  const title=document.createElement('strong')
+  title.textContent=message||(out.length?'待收集'+(out.length===1?' · '+lotSize(out[0]):' · '+out.length+' 种'):'拉网中 · 时间暂停')
+  const detail=document.createElement('span')
+  detail.textContent=label||empty
+  if(out.length===1&&!message){
+   const g=out[0]
+   const kept=s.groups.find(row=>row.key===g.key).items.filter(a=>s.keep.has(a)).length
+   detail.textContent=lotTitle(g)+(g.all?' · 已全部选中':kept?' · 手动保留 '+amountLabel(g,kept):'')
+  }
+  info.append(title,detail)
+  redraw=true
+ }
+ function invalidate(){
+  boxes=null;leave()
+ }
+ // Cache model envelopes once per camera change. Only the few plausible
+ // targets under the cursor need a triangle test. Never raycast the whole grove.
+ function prepare(){
+  if(boxes)return boxes
+  const items=new Map(),screen=view.getBoundingClientRect()
+  const pixels=screen.width/(cam.right-cam.left)
+  for(const group of session.groups)if(!algaeGroup(group)&&session.keys.has(group.key)){
+   for(const a of group.items)items.set(a,{a,group,parts:[],loX:Infinity,loY:Infinity,loZ:Infinity,hiX:-Infinity,hiY:-Infinity,hiZ:-Infinity})
+  }
+  for(const pool of [life,flora])for(const [shape,m] of Object.entries(pool.parts)){
+   if(!m.count||shape==='shade')continue
+   const b=m.instanceMatrix.array
+   const r=shape==='cube'?.5:1,h=shape==='rock'||shape==='gem'?1:.5
+   for(let i=0,j=0;i<m.count;i++,j+=16){
+    const q=items.get(m.userData.targets[i])
+    if(!q)continue
+    q.parts.push([m,j])
+    const x=b[j+12],y=b[j+13],z=b[j+14]
+    const dx=r*(Math.abs(b[j])+Math.abs(b[j+8]))+h*Math.abs(b[j+4])
+    const dy=r*(Math.abs(b[j+1])+Math.abs(b[j+9]))+h*Math.abs(b[j+5])
+    const dz=r*(Math.abs(b[j+2])+Math.abs(b[j+10]))+h*Math.abs(b[j+6])
+    q.loX=Math.min(q.loX,x-dx);q.hiX=Math.max(q.hiX,x+dx)
+    q.loY=Math.min(q.loY,y-dy);q.hiY=Math.max(q.hiY,y+dy)
+    q.loZ=Math.min(q.loZ,z-dz);q.hiZ=Math.max(q.hiZ,z+dz)
+   }
+  }
+  matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+  const list=[]
+  function project(x,y,z){
+   vec.set(x,y,z).applyMatrix4(matrix)
+   vec.x=screen.left+(1+vec.x)*screen.width*.5
+   vec.y=screen.top+(1-vec.y)*screen.height*.5
+  }
+  for(const q of items.values()){
+   const {a}=q
+   if(!q.parts.length)continue
+   const u=(q.loX+q.hiX)/2,v=(q.loZ+q.hiZ)/2
+   const plant=q.group.base[0]==='p'
+   project(u,(q.loY+q.hiY)/2,v)
+   q.x=vec.x;q.y=vec.y
+   q.radius=.5*pixels*Math.hypot(q.hiX-q.loX,q.hiY-q.loY,q.hiZ-q.loZ)
+   const x=plant?a.x:u,z=plant?a.z:v
+   project(x,Math.max(hasLake()?.084:-2,robotFloor(x,z))+.014,z)
+   q.px=vec.x;q.py=vec.y
+   list.push(q)
+  }
+  const water=[]
+  if(session.groups.some(g=>algaeGroup(g)&&session.keys.has(g.key)))for(const a of w.cells){
+   project(a.x,.098,a.z);water.push({a,x:vec.x,y:vec.y})
+  }
+  boxes={screen,list,water,items}
+  return boxes
+ }
+ function pick(x,y){
+  const {list,screen}=prepare()
+  ray.setFromCamera({x:(x-screen.left)*2/screen.width-1,y:1-(y-screen.top)*2/screen.height},cam)
+  let closest=null,depth=Infinity,near=null,score=Infinity
+  for(const q of list){
+   const dx=x-q.x,dy=y-q.y,d=dx*dx+dy*dy
+   const size=Math.max(10,q.radius+3)
+   if(d>size*size)continue
+   const assist=Math.min(24,Math.max(9,q.radius*.56))
+   if(d<assist*assist&&d<score){near=q;score=d}
+   for(const [m,j] of q.parts){
+    if(m.userData.targets[j/16]!==q.a)continue
+    mesh.geometry=m.geometry;mesh.material=m.material
+    mesh.matrixWorld.fromArray(m.instanceMatrix.array,j)
+    hits.length=0;mesh.raycast(ray,hits)
+    for(const hit of hits)if(hit.distance<depth){closest=q;depth=hit.distance}
+   }
+  }
+  return closest||near
+ }
+ function sweep(r){
+  const {list,water}=prepare(),s=session
+  const inside=(x,y)=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom
+  let n=0
+  function add(a){
+   if(s.keep.has(a)||s.selected.has(a))return
+   if(!n++)remember()
+   s.selected.add(a)
+  }
+  for(const q of list)if(inside(q.px,q.py)||q.group.base[0]!=='p'&&inside(q.x,q.y))add(q.a)
+  for(const q of water)if(inside(q.x,q.y))add(q.a)
+  update(n?'':s.selected.size?'没有新增目标 · 已保留前面的选择':'网内没有可选目标')
+ }
+ function toggle(e){
+  const q=pick(e.clientX,e.clientY)
+  if(!q)return
+  remember()
+  const {selected,keep}=session
+  if(selected.delete(q.a))keep.add(q.a)
+  else{keep.delete(q.a);selected.add(q.a)}
+  update()
+  if(e.pointerType==='mouse')hover(e)
+ }
+ function hover(e){
+  if(!session||e.pointerType==='touch'||dlg.open||session.drag)return
+  lastX=e.clientX;lastY=e.clientY
+  if(hoverFrame)return
+  hoverFrame=requestAnimationFrame(()=>{
+   hoverFrame=0
+   if(!session||dlg.open||session.drag)return
+   const q=pick(lastX,lastY)
+   tip.hidden=!q
+   if(!q)return
+   if(q!==mouse){
+    mouse=q
+    const inNet=session.selected.has(q.a)
+    tip.textContent=(inNet?'− 取消选中  ':'＋ 加入选择  ')+lotTitle(q.group)+' #'+q.a.id
+    tip.classList.toggle('remove',inNet)
+   }
+   tip.style.left=clamp(lastX,115,innerWidth-115)+'px'
+   tip.style.top=(lastY<65?lastY+42:lastY-15)+'px'
+  })
+ }
+ return {start,reset,edit,close,clear,sweep,toggle,hover,leave,invalidate,back,get active(){return session!==null},get boxes(){return prepare().items}}
+})()
 
 </script><div id="botState"></div><div id="diveTag"></div><div id="diveHelp"><button id="leaveFish" hidden>结束跟随</button> <span class="walkHelp205"><kbd>WASD</kbd> 移动 <kbd>空格</kbd> 跳跃 / 上浮 <kbd>Shift</kbd> 轻步精瞄 <span class="keys206"><kbd>0</kbd> 暂停 / 继续 </span><kbd>Esc</kbd> <b id="esc206">离开</b></span><span class="orbitHelp205">移动鼠标环绕观察　<kbd>F</kbd> 结束跟随<span class="keys206">　<kbd>Esc</kbd> 释放鼠标</span></span> <button id="swimBack">后退</button> <button id="swimAhead">前进</button> <button id="rise205">跳跃</button> <button id="act205" hidden></button></div><script>
 // The dive camera uses the live island and organisms, without a second simulation.
@@ -8746,13 +9109,23 @@ function fitArms(){
  let scale=1
  const motion=nature205.reduced||precision||following?0:Math.min(1,nature205.pace*1.45)
  gait206+=nature205.delta*motion*(afloat?4.7:9.4)
- const touching=nature205.reaching
+ const touching=nature205.reaching,gesture=wildlife205.hand()
  for(const {hand,fingers,side} of hands206){
   const reach=side===1?touching:touching*.13
   const swing=Math.sin(gait206)*side*motion
   hand.position.set(side*(.162-reach*.086),-.128+.066*reach+.006*swing,-.105-.069*reach+.012*swing)
   hand.rotation.set(.16*reach-.04*swing,.245*side*reach,-.055*swing)
-  const pinch=.017-.009*reach
+  // The wave and the water sweep use the same checked wrist and fingers.
+  if(gesture&&side===1){
+   const {wave,lift,wet}=gesture
+   hand.position.x+=.021*wave-.008*lift
+   hand.position.y+=(wet?.039:.079)*lift
+   hand.position.z-=.071*lift
+   hand.rotation.z+=.26*wave
+   hand.rotation.x+=(wet?-.14:.23)*lift
+   hand.rotation.y+=.055*lift-.12*wave
+  }
+  const pinch=.017-.009*reach+(gesture&&side===1?.008*gesture.lift:0)
   fingers[0].position.x=-pinch;fingers[1].position.x=pinch
   // Check the actual wrist and finger path, including a reach and walking
   // motion. Retract immediately on impact and ease back out after clearance.
@@ -9694,12 +10067,16 @@ const finder204=document.createElement('aside')
 finder204.id='finder204';finder204.hidden=true;finder204.setAttribute('aria-label','近距离观察')
 finder204.innerHTML='<small></small><strong></strong><p></p><div></div>'
 document.body.appendChild(finder204)
+const signal207=document.createElement('button')
+signal207.id='signal207';signal207.hidden=true
+action205.after(signal207)
+signal207.onclick=()=>wildlife205.gesture()
 let previous204=null,finderTime204=-Infinity
 function canWatch204(a){
  return !!a&&(w.animals.includes(a)||w.pond.includes(a)||w.web.patches.includes(a)&&![3,4].includes(a.k))
 }
 function updateFinder204(a,now){
- if(!a||!waterView||scenic||dlg.open){finder204.hidden=true;action205.hidden=true;previous204=null;return}
+ if(!a||!waterView||scenic||dlg.open){finder204.hidden=true;action205.hidden=signal207.hidden=true;previous204=null;return}
  if(a===previous204&&now-finderTime204<200)return
  previous204=a;finderTime204=now
  const plant=w.plants.includes(a),patch=!plant&&!a.dna
@@ -9737,12 +10114,16 @@ function updateFinder204(a,now){
  }
  action205.hidden=!!following||!verb
  if(action205.textContent!==verb)action205.textContent=verb
- const action=verb+'|'+assistCount
+ const right=wildlife205.verb(a)
+ signal207.hidden=!right||plant||!!following
+ if(signal207.textContent!==right)signal207.textContent=right
+ const action=verb+'|'+assistCount+'|'+right
  if(tools.dataset.action!==action){
   tools.dataset.action=action;tools.replaceChildren()
   function key(text,description){const k=document.createElement('kbd');k.textContent=text;tools.append(k,description)}
   key('左键','详情')
-  if(verb)key('右键 / F',verb)
+  if(right)key(plant?'右键 / F':'右键',right)
+  if(follow)key('F',verb)
   if(assistCount>1)key('Tab','切换 '+assistCount+' 个目标')
  }
  finder204.hidden=false
@@ -10053,7 +10434,7 @@ const wildlife205=(()=>{
  const clampAngle=a=>Math.atan2(Math.sin(a),Math.cos(a))
  const ease=(a,b,rate)=>a+(b-a)*(1-Math.exp(-rate*nature205.delta))
  function reset(){
-  memory=new WeakMap();litPlant=null;touched=-10;world=w;refreshUntil=0
+  memory=new WeakMap();cue=null;litPlant=null;touched=-10;world=w;refreshUntil=0
  }
  function visible(x,y,z){
   // A sheltered animal does not react to a robot on the other side of a hill.
@@ -10072,6 +10453,7 @@ const wildlife205=(()=>{
     const u=x+dx*i/4,v=z+dz*i/4,bed=robotFloor(u,v)
     if(!sameSide({x},{x:u})||u*u+v*v>=19.12||
      (aquatic?bed>(duck?.014:Math.min(-.024,y-.035)):
+      high?blocked(u,y,v,.14):
       !high&&(hasLake()&&bed<.13||Math.abs(bed-start)>.18||blocked(u,bed+.09,v,.035)))){
      clear=false;break
     }
@@ -10082,11 +10464,72 @@ const wildlife205=(()=>{
  }
  const words=['竖耳张望','停步辨声','转向探看','抬头察看','转耳聆听']
  const flight=['跳开避让','侧身让路','加速游离','划水避让','后撤警戒']
+ // A deliberate, short gesture. Keep the arm away from wildlife. Every
+ // response has a delay, a line of sight and a limited reach. Paused field
+ // observations use animation time, never ecological time or its RNG.
+ let cue=null
+ const moods=['转耳辨声','侧头注视','摆尾转向','侧目张望','转耳警戒']
+ function verb(a){
+  if(!a)return ''
+  if(w.plants.includes(a))return reachable(a)?(isAquatic(a)?'轻触水草':'轻触枝叶'):'靠近后轻触'
+  if(a.dna)return kind(a)===2?'轻拨水流':'缓慢挥手'
+  if(a.winter204||['卵','蛹'].includes(lifeStage(a))||a.k===4||a.k===6||a.k===12||a.k===13)return ''
+  if(aquaticTaxon(a.k))return '轻拨水流'
+  if(a.k>=14)return '缓慢挥手'
+  return patchPose(a,clock).fly?'轻扇气流':''
+ }
+ function gesture(a){
+  if(!waterView||dlg.open||scenic||focus206.stopped)return
+  a=a||activeSubject206()
+  if(!a)return toast('将准星对准附近的动植物，右键互动')
+  if(w.plants.includes(a))return touch(a)
+  const word=verb(a)
+  if(!word)return toast('适合静静观察 · 左键查看详情')
+  const time=nature205.elapsed
+  if(cue&&time-cue.at<.94||time-touched<.58)return
+  const patch=!a.dna,k=patch?a.k:kind(a)
+  const wet=word==='轻拨水流',air=word==='轻扇气流'
+  const p=contact206.pose(a)||fishBodies205.get(a)||pose(a)||(patch?patchPose(a,clock):a)
+  const v=rayOwner206===a?raySpot206:p
+  const x=v.x,z=v.z,y=v.y??robotFloor(x,z)+.17
+  const dx=x-swim.x,dy=y-swim.y,dz=z-swim.z,d=Math.hypot(dx,dy,dz)
+  const range=wet?1.34:air?1.06:(k===4&&!patch?2.8:2.18)
+  if(d>range)return toast('再靠近约 '+(d-range+.05).toFixed(1)+' m，按住 Shift 轻步接近')
+  if(!visiblePart({a,x:dx,y:dy,z:dz,t:d},swim))return toast('目标被遮挡，换个角度再试')
+  const u=swim.x+dx*.36,h=swim.z+dz*.36
+  if(wet&&(!hasLake()||!inWater(u,h)||swim.y>waterline+.39))return toast('再靠近水边，或入水后轻拨水流')
+  // Animals already foraging or resting do not all give an equally strong response.
+  const resting=a.rest20||a.action==='休息'||a.action==='孵卵'
+  const strength=(resting?.56:1)*clamp(1.17-d/range*.68,.35,1)
+  cue={a,at:time,wet,air,strength,delay:.15+.13*d,dir:Math.atan2(-dx,-dz),x:u,z:h}
+  if(wet&&swim.y>waterline-.26)nature205.ring(u,h,.45)
+  if(wet||air)soundscape205.touch(wet)
+  refreshUntil=Math.max(refreshUntil,time+2.75)
+  finderTime204=-Infinity;redraw=true
+ }
+ function hand(){
+  if(!cue||nature205.reduced)return null
+  const t=(nature205.elapsed-cue.at)/.93
+  if(t<0||t>=1)return null
+  const lift=Math.sin(Math.PI*t)**2
+  return {lift,wave:lift*Math.sin(3*Math.PI*t),wet:cue.wet}
+ }
+ function impulse(a){
+  if(cue?.a!==a)return 0
+  const t=nature205.elapsed-cue.at-cue.delay
+  return t>0&&t<1.59?cue.strength*Math.min(1,t*6)*Math.exp(-1.64*Math.max(0,t-.43))*clamp((1.59-t)*4,0,1):0
+ }
+ function response(a,k,patch){
+  if(!patch)return moods[k]
+  return k===19?'缩头避让':k===15?'收身警戒':k===14?'抬头摆尾':k===18?'歪头张望':
+   k===20?'转身摆尾':k===21?'摆动触须':k>=14?'探头嗅闻':k===7?'摆尾躲避':k===11?'划动后足':k===5?'随水流摆动':'振翅上升'
+ }
  function observe(a,x,y,z,dir,size,patch=false){
   if(!waterView)return null
   if(world!==w)reset()
   const id=patch?a.k:kind(a),time=nature205.elapsed
-  if(patch&&(a.winter204||id<14&&!(id===0||id===10)))return null
+  const signal=impulse(a)
+  if(patch&&(a.winter204||id<14&&!(id===0||id===10||signal)))return null
   const water=patch?aquaticTaxon(id):id===2||id===3
   const bird=patch&&id===18,flutter=patch&&id<14
   const high=bird||flutter,hide=patch&&(id===15||id===19)
@@ -10094,7 +10537,7 @@ const wildlife205=(()=>{
   const dy=(y+(patch||water?.03:id===4?.56*size:.23*size))-swim.y
   const dx=swim.x-x,dz=swim.z-z,gap2=dx*dx+dy*dy+dz*dz
   let m=memory.get(a)
-  if(!m&&gap2>reach*reach)return null
+  if(!m&&!signal&&gap2>reach*reach)return null
   if(!m){
    m={dx:0,dz:0,turn:0,look:0,alert:0,hush:0,start:-10,scan:-1,extent:0,fly:0,curled:false,last:time,notice:''}
    memory.set(a,m)
@@ -10112,7 +10555,8 @@ const wildlife205=(()=>{
   m.hush=!sees||moving?0:Math.min(5,m.hush+nature205.delta)
   const proximity=clamp(1-distance/reach,0,1)
   const attention=sees?Math.min(1,(.4+proximity)*(moving?1.28:precision?.42:.83)*Math.exp(-.54*m.hush)):0
-  m.alert=ease(m.alert,attention,sees?8:3.6)
+  m.signal=nature205.reduced?0:signal
+  m.alert=ease(m.alert,Math.max(attention,m.signal),sees||signal?8:3.6)
   // Alert, then dodge once. Slow, still observers get a closer look. No
   // perpetual evasion when following, no jumps through shorelines or barriers.
   const alarm=sees&&proximity>(moving?.49:.84)&&!precision
@@ -10140,17 +10584,19 @@ const wildlife205=(()=>{
    m.dx=m.dz=m.extent=0;u=x;v=z
   }
   const turn=clampAngle(Math.atan2(dx,dz)-dir)
-  const heading=unrest&&m.extent?clampAngle(m.angle-dir):patch?clamp(turn,-1.18,1.18)*m.alert:water&&id===2?.55*turn*m.alert:0
+  const avoid=water&&m.signal&&!hide&&(!patch||id===20)
+  const heading=unrest&&m.extent?clampAngle(m.angle-dir):avoid?clamp(clampAngle(cue.dir+Math.PI-dir),-1.21,1.21)*m.signal:
+   patch?clamp(turn,-1.18,1.18)*m.alert:water&&id===2?.55*turn*m.alert:0
   // Heading wraps at ±π. Crossing that seam must not spin the animal.
   m.turn=clampAngle(m.turn+ease(0,clampAngle(heading-m.turn),unrest?11:5.5))
   m.look=ease(m.look,unrest?0:clamp(turn,-.84,.84)*m.alert,8)
   m.dodge=unrest&&!!m.extent?Math.sin(Math.PI*retreat):0
-  m.fly=ease(m.fly,high&&active&&!nature205.reduced?(bird?.23:.105):0,8)
-  m.tuck=ease(m.tuck||0,hide&&active?1:0,10)
+  m.fly=ease(m.fly,high&&active&&!nature205.reduced?(bird?.23:.105):flutter?.118*m.signal:0,8)
+  m.tuck=ease(m.tuck||0,hide?(active?1:m.signal):0,10)
   m.x=u;m.z=v;m.dir=dir+m.turn
   m.notice=active&&hide?(id===15?'蜷身防御':'缩头避让'):
    unrest&&m.extent?(patch?(high?'振翅避让':water?'游开避让':'快步避让'):flight[id]):
-   m.alert>.24?(patch?(high?'侧头张望':water?'感知水流':'停步张望'):words[id]):
+   signal>.06?response(a,id,patch):m.alert>.24?(patch?(high?'侧头张望':water?'感知水流':'停步张望'):words[id]):
    sees&&m.hush>1.65?'恢复平静':''
   if(!near&&age>4&&m.alert<.01&&m.fly<.001&&gap2>reach*reach*1.8){memory.delete(a);return null}
   return m
@@ -10162,10 +10608,13 @@ const wildlife205=(()=>{
   if(!a)return toast('先将准星对准附近的动植物')
   if(canWatch204(a)){beginFollow(a);return}
   if(!w.plants.includes(a))return inspectDive()
+  return touch(a)
+ }
+ function touch(a){
   if(!reachable(a))return toast('再靠近约 '+gap(a).toFixed(1)+' m，按住 Shift 可以轻步精瞄')
   const now=nature205.elapsed
   if(now<touched+.53)return
-  touched=now;litPlant=a;refreshUntil=now+1.85
+  touched=now;litPlant=a;cue=null;refreshUntil=now+1.85
   touchedSurface=rayOwner206===a
   if(touchedSurface)touchPoint.copy(raySpot206)
   nature205.brush(a,touchedSurface?touchPoint:null)
@@ -10202,13 +10651,14 @@ const wildlife205=(()=>{
  }
  function state(a){
   if(litPlant===a&&nature205.elapsed-touched<1.55)return isAquatic(a)?'水草摇曳':'枝叶轻颤'
+  if(cue?.a===a&&nature205.elapsed-cue.at<cue.delay+.08)return cue.wet?'轻拨水流':cue.air?'轻扇气流':'缓慢挥手'
   return memory.get(a)?.notice||''
  }
  function pose(a){
   const m=memory.get(a)
   return m&&nature205.elapsed-m.last<.16?m:null
  }
- return {observe,reset,action,reachable,gap,state,pose,glints,get animate(){return nature205.elapsed<refreshUntil}}
+ return {observe,reset,action,gesture,hand,verb,impulse,reachable,gap,state,pose,glints,get animate(){return nature205.elapsed<refreshUntil}}
 })()
 
 // Use the visible low-poly model, including a swaying insect or a swimming
@@ -10935,7 +11385,7 @@ const focus206=(()=>{
   if(e.button!==0&&e.button!==2)return
   e.preventDefault()
   if(scenic){setScenic(false);return}
-  if(e.button===2)wildlife205.action()
+  if(e.button===2)wildlife205.gesture()
   else inspectDive()
  })
  function lose(){
@@ -11345,6 +11795,9 @@ onkeydown=e=>{
  e.preventDefault();if(!e.repeat)setScenic(!scenic);return
  }
  if(!dlg.open&&following&&e.key==='Escape'){e.preventDefault();endFollow();return}
+ if(harvest207.active&&!dlg.open&&e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)){
+  e.preventDefault();if(!e.repeat)harvest207.back();return
+ }
  if(dlg.open||netMode?.keys&&e.key!=="Escape")return;if(waterView&&['KeyW','KeyS','KeyA','KeyD','Space'].includes(e.code))return swimKey(e);if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('#pause').click()}if(e.key==='Escape')select(0)}
 function resetCam(){stopWatch();exitDive();panX=panZ=0;az=0;el=.49;zoom=1+Math.min(.38,(moduleScale(w)-1)*.58);fit()}
 function zoomBy(f,e){learned20('view');
@@ -11371,7 +11824,7 @@ $('#home').onclick=()=>{
 $('#plus').onclick=()=>zoomBy(1.15);$('#minus').onclick=()=>zoomBy(1/1.15)
 let view=$('#view'),start,finger205
 view.onwheel=e=>{if(netMode?.drag)return;zoomBy(e.deltaY>0?.91:1.1,e)}
-view.oncontextmenu=e=>{e.preventDefault();if(waterView)return focus206.free&&!finger205&&e.pointerType!=='touch'&&wildlife205.action();if(!netMode?.keys&&!scenic)select(0)}
+view.oncontextmenu=e=>{e.preventDefault();if(waterView)return focus206.free&&!finger205&&e.pointerType!=='touch'&&wildlife205.gesture();if(!netMode?.keys&&!scenic)select(0)}
 view.onpointerdown=e=>{
  if(waterView&&focus206.click(e))return
  if(waterView&&e.button===0){
@@ -11381,7 +11834,11 @@ view.onpointerdown=e=>{
   }
   return scenic?setScenic(false):inspectDive()
  }
- if(e.button===2&&netMode?.keys)return beginCatch(e);if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
+ if(netMode?.keys&&(e.button===2||e.pointerType==='touch'&&harvest207.active)){
+  start=null;return beginCatch(e)
+ }
+ if(harvest207.active)harvest207.leave()
+ if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
 view.onpointermove=e=>{
  if(waterView){
   if(e.pointerType!=='touch')return focus206.free&&lookDive(e)
@@ -11395,11 +11852,13 @@ view.onpointermove=e=>{
  }
  if(netMode?.drag)return stretchCatch(e)
  moveNet(e)
- if(!start){probe193(e);return}
+ if(!start){if(harvest207.active)return harvest207.hover(e);probe193(e);return}
  let dx=e.clientX-start[0],dy=e.clientY-start[1]
  if(Math.hypot(dx,dy)>4||start[4]){start[4]=1;learned20('view');az=start[2]-dx*.008;el=clamp(start[3]+dy*.006,-1.56,1.56);camera()}
 }
-view.onpointercancel=()=>{finger205=start=null;clearCatch()}
+view.onpointercancel=()=>{finger205=start=null;abortCast207()}
+view.addEventListener('pointerleave',()=>harvest207.leave())
+view.addEventListener('lostpointercapture',e=>{if(netMode?.drag?.id===e.pointerId)abortCast207()})
 view.onpointerup=e=>{
  if(finger205&&finger205.id===e.pointerId){
   const tap=!finger205.moved;finger205=null
@@ -11412,7 +11871,7 @@ view.onpointerup=e=>{
  let rect=view.getBoundingClientRect(),x=(e.clientX-rect.left)/innerWidth*2-1,y=1-(e.clientY-rect.top)/innerHeight*2
  if(pendingDive)return startDive(x,y)
  if(waterView)return
- if(netMode?.keys)return
+ if(netMode?.keys){if(harvest207.active)harvest207.toggle(e);return}
  if(netMode)return castNet(e,x,y)
  if(!tool){
  let best,range=25
@@ -11484,7 +11943,7 @@ function loadSave(key){try{
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.6','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，右键或 F 跟随动物、轻触枝叶。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ modal('Edenborn　2.0.7','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，对准动物按右键挥手或拨水，对准植物按右键轻触。F 跟随或停止跟随。收集时右键连续拉网，左键点选增减，Esc 退出。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
  const fear=document.createElement('button')
  fear.id='gentle195';fear.className='go'
  const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}

@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
   const comparison=process.argv.includes('--compare')
-  const files=comparison?['Edenborn-V2.0.5.html','Edenborn.html']:['Edenborn.html']
+  const files=comparison?[process.env.BASELINE||'Edenborn-V2.0.6.html','Edenborn.html']:['Edenborn.html']
   const results={}
   for(const file of files){
    const p=await b.newPage({viewport:{width:1280,height:800}})

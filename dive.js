@@ -548,13 +548,23 @@ function fitArms(){
  let scale=1
  const motion=nature205.reduced||precision||following?0:Math.min(1,nature205.pace*1.45)
  gait206+=nature205.delta*motion*(afloat?4.7:9.4)
- const touching=nature205.reaching
+ const touching=nature205.reaching,gesture=wildlife205.hand()
  for(const {hand,fingers,side} of hands206){
   const reach=side===1?touching:touching*.13
   const swing=Math.sin(gait206)*side*motion
   hand.position.set(side*(.162-reach*.086),-.128+.066*reach+.006*swing,-.105-.069*reach+.012*swing)
   hand.rotation.set(.16*reach-.04*swing,.245*side*reach,-.055*swing)
-  const pinch=.017-.009*reach
+  // The wave and the water sweep use the same checked wrist and fingers.
+  if(gesture&&side===1){
+   const {wave,lift,wet}=gesture
+   hand.position.x+=.021*wave-.008*lift
+   hand.position.y+=(wet?.039:.079)*lift
+   hand.position.z-=.071*lift
+   hand.rotation.z+=.26*wave
+   hand.rotation.x+=(wet?-.14:.23)*lift
+   hand.rotation.y+=.055*lift-.12*wave
+  }
+  const pinch=.017-.009*reach+(gesture&&side===1?.008*gesture.lift:0)
   fingers[0].position.x=-pinch;fingers[1].position.x=pinch
   // Check the actual wrist and finger path, including a reach and walking
   // motion. Retract immediately on impact and ease back out after clearance.

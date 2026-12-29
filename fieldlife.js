@@ -7,7 +7,7 @@ const wildlife205=(()=>{
  const clampAngle=a=>Math.atan2(Math.sin(a),Math.cos(a))
  const ease=(a,b,rate)=>a+(b-a)*(1-Math.exp(-rate*nature205.delta))
  function reset(){
-  memory=new WeakMap();litPlant=null;touched=-10;world=w;refreshUntil=0
+  memory=new WeakMap();cue=null;litPlant=null;touched=-10;world=w;refreshUntil=0
  }
  function visible(x,y,z){
   // A sheltered animal does not react to a robot on the other side of a hill.
@@ -26,6 +26,7 @@ const wildlife205=(()=>{
     const u=x+dx*i/4,v=z+dz*i/4,bed=robotFloor(u,v)
     if(!sameSide({x},{x:u})||u*u+v*v>=19.12||
      (aquatic?bed>(duck?.014:Math.min(-.024,y-.035)):
+      high?blocked(u,y,v,.14):
       !high&&(hasLake()&&bed<.13||Math.abs(bed-start)>.18||blocked(u,bed+.09,v,.035)))){
      clear=false;break
     }
@@ -36,11 +37,72 @@ const wildlife205=(()=>{
  }
  const words=['竖耳张望','停步辨声','转向探看','抬头察看','转耳聆听']
  const flight=['跳开避让','侧身让路','加速游离','划水避让','后撤警戒']
+ // A deliberate, short gesture. Keep the arm away from wildlife. Every
+ // response has a delay, a line of sight and a limited reach. Paused field
+ // observations use animation time, never ecological time or its RNG.
+ let cue=null
+ const moods=['转耳辨声','侧头注视','摆尾转向','侧目张望','转耳警戒']
+ function verb(a){
+  if(!a)return ''
+  if(w.plants.includes(a))return reachable(a)?(isAquatic(a)?'轻触水草':'轻触枝叶'):'靠近后轻触'
+  if(a.dna)return kind(a)===2?'轻拨水流':'缓慢挥手'
+  if(a.winter204||['卵','蛹'].includes(lifeStage(a))||a.k===4||a.k===6||a.k===12||a.k===13)return ''
+  if(aquaticTaxon(a.k))return '轻拨水流'
+  if(a.k>=14)return '缓慢挥手'
+  return patchPose(a,clock).fly?'轻扇气流':''
+ }
+ function gesture(a){
+  if(!waterView||dlg.open||scenic||focus206.stopped)return
+  a=a||activeSubject206()
+  if(!a)return toast('将准星对准附近的动植物，右键互动')
+  if(w.plants.includes(a))return touch(a)
+  const word=verb(a)
+  if(!word)return toast('适合静静观察 · 左键查看详情')
+  const time=nature205.elapsed
+  if(cue&&time-cue.at<.94||time-touched<.58)return
+  const patch=!a.dna,k=patch?a.k:kind(a)
+  const wet=word==='轻拨水流',air=word==='轻扇气流'
+  const p=contact206.pose(a)||fishBodies205.get(a)||pose(a)||(patch?patchPose(a,clock):a)
+  const v=rayOwner206===a?raySpot206:p
+  const x=v.x,z=v.z,y=v.y??robotFloor(x,z)+.17
+  const dx=x-swim.x,dy=y-swim.y,dz=z-swim.z,d=Math.hypot(dx,dy,dz)
+  const range=wet?1.34:air?1.06:(k===4&&!patch?2.8:2.18)
+  if(d>range)return toast('再靠近约 '+(d-range+.05).toFixed(1)+' m，按住 Shift 轻步接近')
+  if(!visiblePart({a,x:dx,y:dy,z:dz,t:d},swim))return toast('目标被遮挡，换个角度再试')
+  const u=swim.x+dx*.36,h=swim.z+dz*.36
+  if(wet&&(!hasLake()||!inWater(u,h)||swim.y>waterline+.39))return toast('再靠近水边，或入水后轻拨水流')
+  // Animals already foraging or resting do not all give an equally strong response.
+  const resting=a.rest20||a.action==='休息'||a.action==='孵卵'
+  const strength=(resting?.56:1)*clamp(1.17-d/range*.68,.35,1)
+  cue={a,at:time,wet,air,strength,delay:.15+.13*d,dir:Math.atan2(-dx,-dz),x:u,z:h}
+  if(wet&&swim.y>waterline-.26)nature205.ring(u,h,.45)
+  if(wet||air)soundscape205.touch(wet)
+  refreshUntil=Math.max(refreshUntil,time+2.75)
+  finderTime204=-Infinity;redraw=true
+ }
+ function hand(){
+  if(!cue||nature205.reduced)return null
+  const t=(nature205.elapsed-cue.at)/.93
+  if(t<0||t>=1)return null
+  const lift=Math.sin(Math.PI*t)**2
+  return {lift,wave:lift*Math.sin(3*Math.PI*t),wet:cue.wet}
+ }
+ function impulse(a){
+  if(cue?.a!==a)return 0
+  const t=nature205.elapsed-cue.at-cue.delay
+  return t>0&&t<1.59?cue.strength*Math.min(1,t*6)*Math.exp(-1.64*Math.max(0,t-.43))*clamp((1.59-t)*4,0,1):0
+ }
+ function response(a,k,patch){
+  if(!patch)return moods[k]
+  return k===19?'缩头避让':k===15?'收身警戒':k===14?'抬头摆尾':k===18?'歪头张望':
+   k===20?'转身摆尾':k===21?'摆动触须':k>=14?'探头嗅闻':k===7?'摆尾躲避':k===11?'划动后足':k===5?'随水流摆动':'振翅上升'
+ }
  function observe(a,x,y,z,dir,size,patch=false){
   if(!waterView)return null
   if(world!==w)reset()
   const id=patch?a.k:kind(a),time=nature205.elapsed
-  if(patch&&(a.winter204||id<14&&!(id===0||id===10)))return null
+  const signal=impulse(a)
+  if(patch&&(a.winter204||id<14&&!(id===0||id===10||signal)))return null
   const water=patch?aquaticTaxon(id):id===2||id===3
   const bird=patch&&id===18,flutter=patch&&id<14
   const high=bird||flutter,hide=patch&&(id===15||id===19)
@@ -48,7 +110,7 @@ const wildlife205=(()=>{
   const dy=(y+(patch||water?.03:id===4?.56*size:.23*size))-swim.y
   const dx=swim.x-x,dz=swim.z-z,gap2=dx*dx+dy*dy+dz*dz
   let m=memory.get(a)
-  if(!m&&gap2>reach*reach)return null
+  if(!m&&!signal&&gap2>reach*reach)return null
   if(!m){
    m={dx:0,dz:0,turn:0,look:0,alert:0,hush:0,start:-10,scan:-1,extent:0,fly:0,curled:false,last:time,notice:''}
    memory.set(a,m)
@@ -66,7 +128,8 @@ const wildlife205=(()=>{
   m.hush=!sees||moving?0:Math.min(5,m.hush+nature205.delta)
   const proximity=clamp(1-distance/reach,0,1)
   const attention=sees?Math.min(1,(.4+proximity)*(moving?1.28:precision?.42:.83)*Math.exp(-.54*m.hush)):0
-  m.alert=ease(m.alert,attention,sees?8:3.6)
+  m.signal=nature205.reduced?0:signal
+  m.alert=ease(m.alert,Math.max(attention,m.signal),sees||signal?8:3.6)
   // Alert, then dodge once. Slow, still observers get a closer look. No
   // perpetual evasion when following, no jumps through shorelines or barriers.
   const alarm=sees&&proximity>(moving?.49:.84)&&!precision
@@ -94,17 +157,19 @@ const wildlife205=(()=>{
    m.dx=m.dz=m.extent=0;u=x;v=z
   }
   const turn=clampAngle(Math.atan2(dx,dz)-dir)
-  const heading=unrest&&m.extent?clampAngle(m.angle-dir):patch?clamp(turn,-1.18,1.18)*m.alert:water&&id===2?.55*turn*m.alert:0
+  const avoid=water&&m.signal&&!hide&&(!patch||id===20)
+  const heading=unrest&&m.extent?clampAngle(m.angle-dir):avoid?clamp(clampAngle(cue.dir+Math.PI-dir),-1.21,1.21)*m.signal:
+   patch?clamp(turn,-1.18,1.18)*m.alert:water&&id===2?.55*turn*m.alert:0
   // Heading wraps at ±π. Crossing that seam must not spin the animal.
   m.turn=clampAngle(m.turn+ease(0,clampAngle(heading-m.turn),unrest?11:5.5))
   m.look=ease(m.look,unrest?0:clamp(turn,-.84,.84)*m.alert,8)
   m.dodge=unrest&&!!m.extent?Math.sin(Math.PI*retreat):0
-  m.fly=ease(m.fly,high&&active&&!nature205.reduced?(bird?.23:.105):0,8)
-  m.tuck=ease(m.tuck||0,hide&&active?1:0,10)
+  m.fly=ease(m.fly,high&&active&&!nature205.reduced?(bird?.23:.105):flutter?.118*m.signal:0,8)
+  m.tuck=ease(m.tuck||0,hide?(active?1:m.signal):0,10)
   m.x=u;m.z=v;m.dir=dir+m.turn
   m.notice=active&&hide?(id===15?'蜷身防御':'缩头避让'):
    unrest&&m.extent?(patch?(high?'振翅避让':water?'游开避让':'快步避让'):flight[id]):
-   m.alert>.24?(patch?(high?'侧头张望':water?'感知水流':'停步张望'):words[id]):
+   signal>.06?response(a,id,patch):m.alert>.24?(patch?(high?'侧头张望':water?'感知水流':'停步张望'):words[id]):
    sees&&m.hush>1.65?'恢复平静':''
   if(!near&&age>4&&m.alert<.01&&m.fly<.001&&gap2>reach*reach*1.8){memory.delete(a);return null}
   return m
@@ -116,10 +181,13 @@ const wildlife205=(()=>{
   if(!a)return toast('先将准星对准附近的动植物')
   if(canWatch204(a)){beginFollow(a);return}
   if(!w.plants.includes(a))return inspectDive()
+  return touch(a)
+ }
+ function touch(a){
   if(!reachable(a))return toast('再靠近约 '+gap(a).toFixed(1)+' m，按住 Shift 可以轻步精瞄')
   const now=nature205.elapsed
   if(now<touched+.53)return
-  touched=now;litPlant=a;refreshUntil=now+1.85
+  touched=now;litPlant=a;cue=null;refreshUntil=now+1.85
   touchedSurface=rayOwner206===a
   if(touchedSurface)touchPoint.copy(raySpot206)
   nature205.brush(a,touchedSurface?touchPoint:null)
@@ -156,13 +224,14 @@ const wildlife205=(()=>{
  }
  function state(a){
   if(litPlant===a&&nature205.elapsed-touched<1.55)return isAquatic(a)?'水草摇曳':'枝叶轻颤'
+  if(cue?.a===a&&nature205.elapsed-cue.at<cue.delay+.08)return cue.wet?'轻拨水流':cue.air?'轻扇气流':'缓慢挥手'
   return memory.get(a)?.notice||''
  }
  function pose(a){
   const m=memory.get(a)
   return m&&nature205.elapsed-m.last<.16?m:null
  }
- return {observe,reset,action,reachable,gap,state,pose,glints,get animate(){return nature205.elapsed<refreshUntil}}
+ return {observe,reset,action,gesture,hand,verb,impulse,reachable,gap,state,pose,glints,get animate(){return nature205.elapsed<refreshUntil}}
 })()
 
 // Use the visible low-poly model, including a swaying insect or a swimming

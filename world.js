@@ -45,6 +45,7 @@ function maxZoom202(){
  return 6*moduleScale(w)*(has('size')?1.25:1)*baseDiameter202/diam
 }
 function camera(){
+ if(document.body.classList.contains("harvest207"))harvest207.invalidate()
  redraw=true
  cam.right=innerWidth*5.1/diam/zoom;cam.left=-cam.right
  cam.top=innerHeight*5.1/diam/zoom;cam.bottom=-cam.top
@@ -421,10 +422,26 @@ function fishHeight196(a,bed,t,low=clamp((68-wetOxygen())/32,0,1)){
 // bed with its nose or tail. Support the whole moving silhouette. Corrections
 // are local to the mesh and never affect predation, oxygen or patch membership.
 const fishBodies205=new WeakMap()
-function positionKoi205(a,x,z,r,s,t,low){
+// Sample the twelve real vertices of the moving tail. A narrow ridge
+// can sit inside the broad envelope on a heavily expanded shoreline.
+const tailVertices207=(()=>{
+ const attr=forms.gem.attributes.position,out=[]
+ for(let i=0;i<attr.count;i++){
+  const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i)
+  if(!out.some(v=>v.x===x&&v.y===y&&v.z===z))out.push({x,y,z})
+ }
+ return out
+})()
+function tailOffset207(a,t,reaction,bank){
+ const startle=reaction?.dodge||0,beat=(reaction?.signal||0)*Math.sin(12*nature205.elapsed+a.id)
+ return .042*clamp(Math.sin(t*(a.action==='悬停'?3:9)+a.id+startle*7)*(.75+.25*startle)+.31*bank+.53*beat,-1,1)
+}
+function positionKoi205(a,x,z,r,s,t,low,reaction){
  let p=fishBodies205.get(a)
  if(!p){p={};fishBodies205.set(a,p)}
  const sine=Math.sin(r),cos=Math.cos(r),tail=a.dna[7],now=nature205.elapsed
+ p.tail=tailOffset207(a,t,reaction,posture205.get(a)?.bank||0)
+ const lift=.035+.008*Math.sin(t*3+a.id)
  const top=.08-.104*s,desired=fishHeight196(a,robotFloor(x,z),t,low)
  const reuse=p.groundId===ground.id&&now-p.last<.33&&Math.abs(p.rx-x)+Math.abs(p.rz-z)<.12
  let u=x,v=z
@@ -436,7 +453,7 @@ function positionKoi205(a,x,z,r,s,t,low){
  let required=-Infinity,highX=u,highZ=v
  function check(side,along,pad){
   const X=u+s*(side*cos+along*sine),Z=v+s*(along*cos-side*sine)
-  const h=robotFloor(X,Z)+pad*s+.003
+  const h=robotFloor(X,Z)+pad*s+.004
   if(h>required){required=h;highX=X;highZ=Z}
  }
  function measure(){
@@ -450,6 +467,9 @@ function positionKoi205(a,x,z,r,s,t,low){
    check((.043+.082*tail)*side,-.144-.046*tail,.014)
    check((.043+.054*tail)*side,-.144-.067*tail,.009)
    check(.05*side,-.144-.076*tail,.008)
+  }
+  if(desired<required+.11*s){
+   for(const v of tailVertices207)check(p.tail+v.x*.094*tail,-.144+v.z*.076*tail,-lift-v.y*.034)
   }
  }
  measure()
@@ -532,7 +552,7 @@ function render(t){
  }
  if(a.wild&&k!==2){
   if(k===0){
-   const pose=positionKoi205(a,x,z,r,s,t,lowOxygen196)
+   const pose=positionKoi205(a,x,z,r,s,t,lowOxygen196,reaction)
    x=pose.x;y=pose.y;z=pose.z
    if(reaction){reaction.x=x;reaction.z=z;reaction.y=y}
    if(y>-.048&&a.speed196>.18)nature205.wake(a,x,z,.31)
@@ -642,6 +662,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const stalk=a.action==='潜伏'
  const rest=a.action==='休息'||a.action==='孵卵'
  const feeding=a.action==='饮水'||a.action==='吃草'||a.action==='吃树叶'||a.action==='底栖觅食'||a.action==='浅水滤食'||a.action==='取食残余'||a.action==='亲代哺育'
+ const signal=reaction?.signal||0,beat=signal?signal*Math.sin(12*nature205.elapsed+id):0
  const alert=reaction?.alert||0,startle=reaction?.dodge||0,blink=!far&&(t+.73*id)%3.76<.114
  const duck=a.wild&&k===1,fish=a.wild&&k===0,deer=a.wild&&k===2
  const resting=rest&&alert<.42&&startle<.1&&!fish
@@ -656,15 +677,20 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const sniff=far?0:Math.sin(7*t+id)*Math.max(0,Math.sin(t*1.24+id))
  const pitch=eating*((deer?1.34:duck?1.11:.86)+.073*Math.sin(t*4+id))*(1-alert)
   +(1-eating)*(.18*low+(stalk?.23:0)+.043*sniff)-.24*alert
- const yaw=(reaction?.look||0)+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
+ const yaw=(reaction?.look||0)+.12*beat+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
- const ear=far?0:.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
+ const ear=far?0:.18*beat+.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
  let jump=a.wild?0:k===1?.014*(1+Math.sin(cycle*2))*gait:Math.max(0,Math.sin(cycle))*.075*gait+.048*startle
  function part(c,u,v,h,l,m,n,rx=0,rz=0,type='cube',paw=false){
   let face=r
   const head=!fish&&(deer?v>.44&&h>.1:duck?v>.18&&h>.08:v>.18&&h>.09)
   if(head){
    const pivot=deer?.35:duck?.125:.18,neck=deer?.131:.09
+   if(signal&&!deer){
+    const tilt=signal*(duck?.1:k?.18:.092)*(id%2?1:-1)
+    const c=Math.cos(tilt),q=Math.sin(tilt),up=v-(duck?.245:.267)
+    v+=u*q+up*(c-1);u=u*c-up*q;rz+=tilt
+   }
    const along=h-neck,up=v-pivot,forward=up*sp+along*cp
    v=pivot+up*cp-along*sp
    h=neck+forward*cy-u*sy;u=u*cy+forward*sy
@@ -685,7 +711,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  jump=.008*Math.sin(t*3+id)
  part(coat,0,.036,0,.077,.055,.155,0,0,'rock')
  if(!far)part(0xfff6c2,0,.04,.036,.079,.059,.03*pattern,0,0,'rock')
- part(0xef6422,.042*clamp(Math.sin(t*(a.action==='悬停'?3:9)+id+startle*7)*(.75+.25*startle)+.31*bank,-1,1),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
+ part(0xef6422,(d===life.draw?fishBodies205.get(a)?.tail:null)??tailOffset207(a,t,reaction,bank),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
  if(!far)for(let j of [-1,1])part(0x394040,j*.039,.068,.066,.018,.018,.018)
  }else if(k===1){
  jump=.012*Math.sin(t*3+id)
@@ -694,7 +720,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0xffad23,0,.223,.265,.124,.041,.121*length)
  for(let j of [-1,1]){
  part(0x282724,j*.085,.267,.201,.028,blink?.006:.03,.03)
- part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank,j*(.4*startle+.08*Math.sin(cycle)*gait),'rock')
+ part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank-.11*signal,j*(.4*startle+.08*Math.sin(cycle)*gait),'rock')
  }
  }else{
  jump=.023*startle
@@ -706,7 +732,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0x35251e,j*.106,.71,.376,.032,blink?.008:.04,.034)
  if(a.age==null||stageOf(a)!=='幼年'){part(0x75432a,j*.111,.85,.236,.035,.255,.039,0,-j*.38)
  part(0x75432a,j*.153,.895,.238,.105,.029,.032)}
- part(0xedb379,j*.143,.75,.266,.14*length,.07,.055,-.35*alert,j*(.4+ear))
+ part(0xedb379,j*.143,.75,.266,.14*length,.07,.055,-.35*alert+.19*beat*j,j*(.4+ear))
  for(let q of [-1,1]){
  part(0x713b26,j*.099,.132,q*.18,.055,.3,.063,stepAngle*j*q,0,'cube',true)
  part(0xffefce,j*.147,.386,q*.1,.02,.049*pattern,.052*pattern)
@@ -723,12 +749,12 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0x35292c,0,.25,.31,.044,.038,.027)
  for(let j of [-1,1]){
  part(0x252631,j*.074,.29,.257,.036,blink?.009:.05,.022)
- part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear,-j*(.14+ear))
- if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear,-j*(.14+ear))
+ part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear+.22*j*signal,-j*(.14+ear))
+ if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear+.22*j*signal,-j*(.14+ear))
  for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,.1-.045*low,.092,(k?stepAngle*j*h:stepAngle*h),0,'cube',true)
  }
  if(k){
-  const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low
+  const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low+.17*beat
   const sw=Math.sin(sweep),cw=Math.cos(sweep)
   // A resting tail lifts along an uphill bank without moving the feet.
   const rear=-.39*cw,side=-.23*sw

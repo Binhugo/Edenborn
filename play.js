@@ -369,6 +369,9 @@ onkeydown=e=>{
  e.preventDefault();if(!e.repeat)setScenic(!scenic);return
  }
  if(!dlg.open&&following&&e.key==='Escape'){e.preventDefault();endFollow();return}
+ if(harvest207.active&&!dlg.open&&e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)){
+  e.preventDefault();if(!e.repeat)harvest207.back();return
+ }
  if(dlg.open||netMode?.keys&&e.key!=="Escape")return;if(waterView&&['KeyW','KeyS','KeyA','KeyD','Space'].includes(e.code))return swimKey(e);if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('#pause').click()}if(e.key==='Escape')select(0)}
 function resetCam(){stopWatch();exitDive();panX=panZ=0;az=0;el=.49;zoom=1+Math.min(.38,(moduleScale(w)-1)*.58);fit()}
 function zoomBy(f,e){learned20('view');
@@ -395,7 +398,7 @@ $('#home').onclick=()=>{
 $('#plus').onclick=()=>zoomBy(1.15);$('#minus').onclick=()=>zoomBy(1/1.15)
 let view=$('#view'),start,finger205
 view.onwheel=e=>{if(netMode?.drag)return;zoomBy(e.deltaY>0?.91:1.1,e)}
-view.oncontextmenu=e=>{e.preventDefault();if(waterView)return focus206.free&&!finger205&&e.pointerType!=='touch'&&wildlife205.action();if(!netMode?.keys&&!scenic)select(0)}
+view.oncontextmenu=e=>{e.preventDefault();if(waterView)return focus206.free&&!finger205&&e.pointerType!=='touch'&&wildlife205.gesture();if(!netMode?.keys&&!scenic)select(0)}
 view.onpointerdown=e=>{
  if(waterView&&focus206.click(e))return
  if(waterView&&e.button===0){
@@ -405,7 +408,11 @@ view.onpointerdown=e=>{
   }
   return scenic?setScenic(false):inspectDive()
  }
- if(e.button===2&&netMode?.keys)return beginCatch(e);if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
+ if(netMode?.keys&&(e.button===2||e.pointerType==='touch'&&harvest207.active)){
+  start=null;return beginCatch(e)
+ }
+ if(harvest207.active)harvest207.leave()
+ if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
 view.onpointermove=e=>{
  if(waterView){
   if(e.pointerType!=='touch')return focus206.free&&lookDive(e)
@@ -419,11 +426,13 @@ view.onpointermove=e=>{
  }
  if(netMode?.drag)return stretchCatch(e)
  moveNet(e)
- if(!start){probe193(e);return}
+ if(!start){if(harvest207.active)return harvest207.hover(e);probe193(e);return}
  let dx=e.clientX-start[0],dy=e.clientY-start[1]
  if(Math.hypot(dx,dy)>4||start[4]){start[4]=1;learned20('view');az=start[2]-dx*.008;el=clamp(start[3]+dy*.006,-1.56,1.56);camera()}
 }
-view.onpointercancel=()=>{finger205=start=null;clearCatch()}
+view.onpointercancel=()=>{finger205=start=null;abortCast207()}
+view.addEventListener('pointerleave',()=>harvest207.leave())
+view.addEventListener('lostpointercapture',e=>{if(netMode?.drag?.id===e.pointerId)abortCast207()})
 view.onpointerup=e=>{
  if(finger205&&finger205.id===e.pointerId){
   const tap=!finger205.moved;finger205=null
@@ -436,7 +445,7 @@ view.onpointerup=e=>{
  let rect=view.getBoundingClientRect(),x=(e.clientX-rect.left)/innerWidth*2-1,y=1-(e.clientY-rect.top)/innerHeight*2
  if(pendingDive)return startDive(x,y)
  if(waterView)return
- if(netMode?.keys)return
+ if(netMode?.keys){if(harvest207.active)harvest207.toggle(e);return}
  if(netMode)return castNet(e,x,y)
  if(!tool){
  let best,range=25
@@ -508,7 +517,7 @@ function loadSave(key){try{
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.6','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，右键或 F 跟随动物、轻触枝叶。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ modal('Edenborn　2.0.7','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，对准动物按右键挥手或拨水，对准植物按右键轻触。F 跟随或停止跟随。收集时右键连续拉网，左键点选增减，Esc 退出。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
  const fear=document.createElement('button')
  fear.id='gentle195';fear.className='go'
  const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}

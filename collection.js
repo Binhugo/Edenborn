@@ -59,7 +59,7 @@ function sharedProjects(){
 let netMode=null
 const stockpile=()=>w.lab.hold??=[]
 const netNode=()=>document.getElementById('net')
-function cancelNet(){clearDropMarkers();wrapCatch([]);tintKey="";netMode=null;netNode().hidden=true;netNode().removeAttribute('style');document.body.classList.remove('netting')}
+function cancelNet(){harvest207.close();clearDropMarkers();wrapCatch([]);tintKey="";netMode=null;netNode().hidden=true;netNode().removeAttribute('style');document.body.classList.remove('netting')}
 function moveNet(e){
  if(!netMode?.lot||netMode.batch)return
  const n=netNode()
@@ -103,7 +103,10 @@ function prepareNet(mode){
  document.body.classList.add('netting')
  $('#confirmNet').textContent=mode.batch?'确认投放':'确认收集'
  $('#editNet').textContent=mode.batch?'调整数量':'改选物种'
- clearCatch()
+ if(mode.batch){
+  $('#cancelNet').disabled=false;$('#cancelNet').textContent='取消'
+  clearCatch()
+ }else harvest207.start()
  }
  $('#net').classList.toggle('drop',!!mode.lot&&!mode.batch)
  $('#hint').textContent=mode.lot?'点选适生位置放入 '+lotTitle(mode.lot)+' · 右键取消':'左键旋转 · 右键拉网 · Esc 退出'
@@ -177,10 +180,10 @@ function collectPanel(prev){
  if(!canEditBall(w))return
  limits(true);const groups=availableLots().map(g=>({...g,reasons:harvestAdvice(g)})).sort((a,b)=>b.reasons.length-a.reasons.length)
  const cards=groups.map((g,i)=>'<label class="offer catchCard'+(g.shine?' iceLot':'')+'"><input type="checkbox" data-net="'+i+'" '+(prev?.has?.(g.key)?'checked':'')+'>'+plate(g.base,g.shine)+'<b>'+(g.node?'✦ ':'')+escapeText(lotTitle(g))+' · '+lotSize(g)+'</b>'+(g.reasons.length?'<span class="caution">建议疏减 · '+g.reasons.join('，')+'</span>':'<span>暂无疏减建议</span>')+'</label>').join('')
- wide('收集 · '+w.name,'<p>可多选。优先列出受环境或资源限制的种群。建议仅供参考，尽量保留繁殖个体。</p><div id="netChoices"><button id="suggestOnly">仅选推荐</button> <button id="checkAll">全选</button> <button id="clearChecks">清空</button></div><div class="offerGrid">'+cards+'</div>'+(groups.length?'':'暂无可以收集的种群。'),{开始拉网:()=>prepareNet({keys:chosen()}),共享仓库:storePanel})
+ wide('收集 · '+w.name,'<p>'+(harvest207.active?'取消勾选会移除该种的选择。其余已选个体会保留。':'可多选。先列出受环境或资源限制的种群。右键可反复拉网，左键单独增减，按 Esc 退出。')+'</p><div id="netChoices"><button id="suggestOnly">仅选推荐</button> <button id="checkAll">全选</button> <button id="clearChecks">清空</button></div><div class="offerGrid">'+cards+'</div>'+(groups.length?'':'暂无可以收集的种群。'),{开始拉网:()=>harvest207.edit(chosen()),...(harvest207.active?{}:{共享仓库:storePanel})})
  const boxes=[...all('[data-net]')],go=$('#actions button')
  function chosen(){return new Set(boxes.filter(b=>b.checked).map(b=>groups[b.dataset.net].key))}
- function sync(){const n=chosen().size;go.disabled=!n;go.textContent='开始拉网 · '+n+' 种'}
+ function sync(){const n=chosen().size;go.disabled=!n;go.textContent=(harvest207.active?'应用筛选':'开始拉网')+' · '+n+' 种'}
  function mark(fn){boxes.forEach((b,i)=>b.checked=fn(groups[i]));sync()}
  boxes.forEach(b=>b.onchange=sync)
  $('#suggestOnly').disabled=!groups.some(g=>g.reasons.length)
@@ -207,6 +210,7 @@ function castNet(e,x,y){
 }
 function clearCatch(){
  if(!netMode?.keys)return
+ if(!netMode.batch)return harvest207.clear()
  wrapCatch([]);netMode.projection=null;netMode.bounds=null;netMode.preview=[];netMode.drag=null
  netNode().hidden=true;$('#confirmNet').disabled=true
  clearDropMarkers()
@@ -215,63 +219,41 @@ function clearCatch(){
  $('#catchInfo').textContent=lotTitle(netMode.lot)+' · '+amountLabel(netMode.lot,netMode.amount)+'　左键旋转 · 右键拖选投放区域 · 绿可投，红禁投'
  return
  }
- $('#catchInfo').textContent='已选 '+netMode.keys.size+' 种 · 左键旋转 · 右键拖网，松开预览'
 }
 function beginCatch(e){
  if(netMode.drag)return
- clearCatch()
- netMode.drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+ if(netMode.batch)clearCatch()
+ else harvest207.leave()
+ netMode.drag={x:e.clientX,y:e.clientY,id:e.pointerId,canvas:view.getBoundingClientRect()}
  view.setPointerCapture(e.pointerId)
 }
 function stretchCatch(e){
  const d=netMode.drag
  if(!d||d.id!==e.pointerId)return
  const left=Math.min(d.x,e.clientX),top=Math.min(d.y,e.clientY),width=Math.abs(d.x-e.clientX),height=Math.abs(d.y-e.clientY)
- const n=netNode()
- n.hidden=width<6||height<6
- redraw=true;netMode.bounds=n.hidden?null:{left,top,right:left+width,bottom:top+height}
- Object.assign(n.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
+ // The terrain shader paints the rectangle. Avoid DOM writes on every pointer event.
+ redraw=true;netMode.bounds=width<6||height<6?null:{left,top,right:left+width,bottom:top+height}
 }
 function endCatch(e){
  if(netMode.drag?.id!==e.pointerId)return
- stretchCatch(e);netMode.drag=null
- if(!netMode.bounds)return clearCatch()
+ const d=netMode.drag;stretchCatch(e);netMode.drag=null
+ if(!netMode.bounds){
+  netNode().hidden=true
+  if(harvest207.active&&e.pointerType==='touch'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)harvest207.toggle(e)
+  return
+ }
+ if(!netMode.batch)return harvest207.sweep(netMode.bounds)
  netMode.projection=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
- if(netMode.batch)return previewDrop()
- const preview=netMode.preview=previewCatch(netMode.keys,netMode.bounds)
- wrapCatch(preview);$('#confirmNet').disabled=!preview.length
- $('#catchInfo').textContent=preview.map(g=>lotTitle(g)+' '+lotSize(g)+(g.all?'（全部）':'')).join('　')||'网内没有勾选的物种，请重新拖动'
+ previewDrop()
 }
-function previewCatch(keys,rect){
- const vec=new T.Vector3(),canvas=view.getBoundingClientRect(),out=[]
- let fraction
- for(const group of availableLots()){
- if(!keys.has(group.key))continue
- const {base}=group
- function inside(a){
- let u=a.x,z=a.z,h=.08
- if(!algaeGroup(group)){
- if(base[0]==='t'){const p=patchPose(a,clock);u=p.x;z=p.z;h=p.y}
- else if(base[0]==='p')h=robotFloor(u,z)+.06
- else{const p=poses.get(a);u=p?.sx??u;z=p?.sz??z;h=a.wild&&a.k!==2?.08:robotFloor(u,z)+.2}
- }
- vec.set(u,Math.max(hasLake()?.084:-2,robotFloor(u,z))+.014,z).project(cam)
- const x=canvas.left+(1+vec.x)*canvas.width/2,y=canvas.top+(1-vec.y)*canvas.height/2
- return x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom
- }
- if(algaeGroup(group)){
- fraction??=w.cells.filter(inside).length/Math.max(1,w.cells.length)
- const mass=group.items.reduce((sum,a)=>sum+a.share*w.algae*fraction,0)
- if(mass>=.001)out.push({...group,mass,fraction,all:fraction===1})
- }else{
- const items=group.items.filter(inside)
- if(items.length)out.push({...group,items,all:items.length===group.items.length})
- }
- }
- return out
+function abortCast207(){
+ if(!netMode?.keys)return
+ if(netMode.batch)return clearCatch()
+ netMode.drag=netMode.bounds=null
+ netNode().hidden=true;harvest207.invalidate();redraw=true
 }
 function confirmCatch(){
- if(!netMode?.preview?.length||!canEditBall(w))return
+ if(!netMode?.preview?.length||netMode.home!==w||netMode.drag||!canEditBall(w))return
  const caught=new Set(),lots=[]
  const before=w.algae
  let removed=0
@@ -297,12 +279,19 @@ function confirmCatch(){
  w.web.patches=w.web.patches.filter(a=>!caught.has(a))
  const receipt=lots.map(g=>lotTitle(g)+' '+lotSize(g)).join('、')
  stockpile().push(...lots);mergeStock()
- select(0);note('入库 '+receipt);refreshStock();toast(lots.length+' 种已进入共享仓库')
+ note('入库 '+receipt);refreshStock()
+ // Keep the frozen editing session and its checked species. Only committed
+ // items leave the globe. Never let a double click reuse the previous draft.
+ harvest207.reset('已入库 · '+receipt)
 }
 document.getElementById('confirmNet').onclick=()=>netMode?.batch?confirmDrop():confirmCatch()
-document.getElementById('cancelNet').onclick=()=>select(0)
-document.getElementById('editNet').onclick=()=>{if(netMode.batch)return storePanel(netMode.lot,netMode.amount);const keys=netMode.keys;select(0);collectPanel(keys)}
-window.addEventListener('resize',clearCatch)
+document.getElementById('cancelNet').onclick=()=>netMode?.batch?select(0):harvest207.clear()
+document.getElementById('editNet').onclick=()=>{
+ if(netMode.batch)return storePanel(netMode.lot,netMode.amount)
+ harvest207.leave();collectPanel(netMode.keys)
+}
+window.addEventListener('resize',abortCast207)
+window.addEventListener('blur',()=>{if(netMode?.drag)abortCast207()})
 // Fractional proceeds are accumulated in thousandths. Never round each catch up.
 const lotAmount=g=>algaeGroup(g)?g.mass:g.items.length
 const amountLabel=(g,n)=>decimal(n)+(algaeGroup(g)?' 藻量':({t:' 群',p:' 株',a:' 只'}[g.base[0]]))

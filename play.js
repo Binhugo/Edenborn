@@ -25,10 +25,8 @@ const track=$('#track'),dlg=$('dialog')
 const builtIn=track.src
 const scores191=[['湖畔晨光',builtIn],['草间微风','meadow.mp3'],['月下浅湾','moon.mp3']]
 let song191=0,repeat191='list',pendingMusic208=false,wantMusic208=true
-try{wantMusic208=localStorage.getItem('edenborn.musicEnabled')!=='off'}catch{}
 function preference208(on){
  started=true;pendingMusic208=false;wantMusic208=on
- try{localStorage.setItem('edenborn.musicEnabled',on?'on':'off')}catch{}
 }
 // Autoplay may require user activation. Never toggle an already playing song
 // or mistake an internal track change for the player's pause preference.
@@ -44,7 +42,7 @@ try{
  const [i,m,v]=JSON.parse(localStorage.getItem('habitat.playlist')||'[]')
  if(scores191[i]){song191=i;track.src=scores191[i][1]}else pendingMusic208=i>=3
  if(['list','one','random'].includes(m))repeat191=m
- if(Number.isFinite(v))track.volume=v
+ if(Number.isFinite(v)&&v>0&&v<=1)track.volume=v
 }catch{}
 function syncPlayer(){
  const name=scores191[song191]?.[0]||'本地配乐'
@@ -149,6 +147,7 @@ for(const event of ['pointerdown','pointerup','keydown','click']){
  },true)
 }
 document.addEventListener('visibilitychange',welcomeMusic208)
+soundscape205.start()
 if(pendingMusic208)setTimeout(()=>{pendingMusic208=false;welcomeMusic208()},1800)
 else welcomeMusic208()
 function toast(s){clearTimeout(timer);$('#toast').textContent=s;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,2800)}

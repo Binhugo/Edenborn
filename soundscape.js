@@ -7,7 +7,7 @@ const soundscape205=(()=>{
  const samples=new Map()
  try{
   const volume=localStorage.getItem('edenborn.ambient')
-  if(volume!=null&&Number.isFinite(+volume))level=clamp(+volume,0,1)
+  if(+volume>0&&Number.isFinite(+volume))level=clamp(+volume,0,1)
  }catch{}
  function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1}
  function make(name,seconds){
@@ -169,14 +169,16 @@ const soundscape205=(()=>{
  document.addEventListener('visibilitychange',hush)
  function unlock(){
   start()
-  if(master||unavailable){
+  if(ctx?.state==='running'||unavailable){
+   document.removeEventListener('pointerup',unlock,true)
    document.removeEventListener('pointerdown',unlock,true)
    document.removeEventListener('keydown',unlock,true)
   }
  }
  document.addEventListener('pointerdown',unlock,true)
+ document.addEventListener('pointerup',unlock,true)
  document.addEventListener('keydown',unlock,true)
- return {mix,setLevel,noise,rustle,touch:water=>strike(water?'water':'leaves',.68),splash:()=>strike('water',.94),
+ return {start,mix,setLevel,noise,rustle,touch:water=>strike(water?'water':'leaves',.68),splash:()=>strike('water',.94),
   get volume(){return level},get active(){return liveCount},get count(){return voices},
   get context(){return ctx},get output(){return master}}
 })()

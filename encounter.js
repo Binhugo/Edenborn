@@ -99,7 +99,7 @@ function previewTray204(root){
 // Short, non-musical placement sounds. Never use the ecology RNG to generate noise.
 let fxContext204,fxAmount204=.42,fxLast204=-Infinity
 const buffers204=new Map()
-try{const n=localStorage.getItem('edenborn.effects');if(n!==null&&Number.isFinite(+n))fxAmount204=clamp(+n,0,1)}catch{}
+try{const n=localStorage.getItem('edenborn.effects');if(+n>0&&Number.isFinite(+n))fxAmount204=clamp(+n,0,1)}catch{}
 function dropAudio204(kind){
  if(!fxAmount204||track.muted||performance.now()-fxLast204<60)return
  try{

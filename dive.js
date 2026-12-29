@@ -40,7 +40,7 @@ function robotFloor(x,z){
  const det=ux*vz-vx*uz
  if(Math.abs(det)<1e-9)continue
  addToGrid(floorGrid,X+Math.min(0,ux,vx),Z+Math.min(0,uz,vz),X+Math.max(0,ux,vx),Z+Math.max(0,uz,vz),
- {X,Z,ux,uz,vx,vz,det,y:a[j+1],du:a[j+4]-a[j+1],dv:a[j+7]-a[j+1]})
+ {X,Z,ux,uz,vx,vz,det,check:0,y:a[j+1],du:a[j+4]-a[j+1],dv:a[j+7]-a[j+1]})
  }
  }
  for(const t of floorGrid.get(cellAt(x,z))||[]){
@@ -361,6 +361,37 @@ function visiblePart(p,o){
  }
  return true
 }
+// Walk the indexed cells crossed by the sight line, testing the same
+// triangles as the terrain mesh instead of raycasting the entire island.
+let eyePass208=0
+function bankBetween208(o,v,far){
+ if(indexedGround!==ground)robotFloor(o.x,o.z)
+ const stamp=++eyePass208
+ let x=Math.floor(o.x*4),z=Math.floor(o.z*4)
+ const sx=Math.sign(v.x),sz=Math.sign(v.z)
+ let tx=sx?((x+(sx>0?1:0))*.25-o.x)/v.x:Infinity
+ let tz=sz?((z+(sz>0?1:0))*.25-o.z)/v.z:Infinity
+ const stepX=sx?.25/Math.abs(v.x):Infinity,stepZ=sz?.25/Math.abs(v.z):Infinity
+ for(let j=0;j<64;j++){
+  const shapes=floorGrid.get(x+64*z)
+  if(shapes)for(const a of shapes){
+   if(a.check===stamp)continue
+   a.check=stamp
+   const h=o.x-a.X,k=o.z-a.Z
+   const u=h*a.vz-k*a.vx,w=k*a.ux-h*a.uz
+   const du=v.x*a.vz-v.z*a.vx,dw=v.z*a.ux-v.x*a.uz
+   const denom=v.y*a.det-du*a.du-dw*a.dv
+   if(Math.abs(denom)<1e-12)continue
+   const t=((a.y-o.y)*a.det+u*a.du+w*a.dv)/denom
+   if(t<0||t>far)continue
+   const p=(u+t*du)/a.det,q=(w+t*dw)/a.det
+   if(p>=-1e-8&&q>=-1e-8&&p+q<=1.00000001)return true
+  }
+  if(Math.min(tx,tz)>far)break
+  if(tx<tz){x+=sx;tx+=stepX}else{z+=sz;tz+=stepZ}
+ }
+ return false
+}
 function reticleTarget(cycle=false){
  sampleLook206.copy(subCam.quaternion);sampleEye206.copy(subCam.position);sampleZoom206=subCam.zoom/subCam.fov
  diveRay.setFromCamera(centerPoint,subCam)
@@ -389,7 +420,7 @@ function reticleTarget(cycle=false){
  for(const hit of hits)if(hit.distance<diveRay.far){target=a;diveRay.far=hit.distance}
  }
  }
- if(target&&(diveRay.intersectObject(ground,false).length||diveRay.intersectObject(scenery.parts.rock,false).length))target=null
+ if(target&&(bankBetween208(o,v,diveRay.far)||diveRay.intersectObject(scenery.parts.rock,false).length))target=null
  const choices=[]
  if(target)choices.push({a:target})
  for(const p of [...candidates.values()].sort((a,b)=>a.score-b.score).slice(0,9)){
@@ -554,18 +585,19 @@ function fitArms(){
   const swing=Math.sin(gait206)*side*motion
   hand.position.set(side*(.162-reach*.086),-.128+.066*reach+.006*swing,-.105-.069*reach+.012*swing)
   hand.rotation.set(.16*reach-.04*swing,.245*side*reach,-.055*swing)
-  // The wave and the water sweep use the same checked wrist and fingers.
+  // Water sweeps and small puffs of air use separate trajectories.
   if(gesture&&side===1){
    const {wave,lift,wet}=gesture
-   hand.position.x+=.021*wave-.008*lift
+   hand.position.x+=(wet?.061:.032)*wave-.033*lift
    hand.position.y+=(wet?.039:.079)*lift
    hand.position.z-=.071*lift
-   hand.rotation.z+=.26*wave
+   hand.rotation.z+=(wet?.53:.26)*wave
    hand.rotation.x+=(wet?-.14:.23)*lift
    hand.rotation.y+=.055*lift-.12*wave
   }
   const pinch=.017-.009*reach+(gesture&&side===1?.008*gesture.lift:0)
   fingers[0].position.x=-pinch;fingers[1].position.x=pinch
+  if(side===1)care208.update(hand,fingers)
   // Check the actual wrist and finger path, including a reach and walking
   // motion. Retract immediately on impact and ease back out after clearance.
   wrist206.copy(hand.position).applyQuaternion(subCam.quaternion)
@@ -581,6 +613,7 @@ function fitArms(){
    }
   }
  }
+ scale=care208.limit(scale,hands206[1].hand,hands206[1].fingers)
  const previous=arms.scale.x
  if(previous<scale)scale=previous+(scale-previous)*(1-Math.exp(-nature205.delta*15))
  // The fingers move independently at the end of the reach. Verify their
@@ -599,6 +632,7 @@ function fitArms(){
   }
  }
  arms.scale.setScalar(scale)
+ care208.finish(scale)
 }
 function renderDive(t){
 

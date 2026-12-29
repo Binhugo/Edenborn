@@ -7,7 +7,7 @@ const wildlife205=(()=>{
  const clampAngle=a=>Math.atan2(Math.sin(a),Math.cos(a))
  const ease=(a,b,rate)=>a+(b-a)*(1-Math.exp(-rate*nature205.delta))
  function reset(){
-  memory=new WeakMap();cue=null;litPlant=null;touched=-10;world=w;refreshUntil=0
+  care208.reset();memory=new WeakMap();cue=null;litPlant=null;touched=-10;world=w;refreshUntil=0
  }
  function visible(x,y,z){
   // A sheltered animal does not react to a robot on the other side of a hill.
@@ -37,7 +37,7 @@ const wildlife205=(()=>{
  }
  const words=['竖耳张望','停步辨声','转向探看','抬头察看','转耳聆听']
  const flight=['跳开避让','侧身让路','加速游离','划水避让','后撤警戒']
- // A deliberate, short gesture. Keep the arm away from wildlife. Every
+ // A deliberate, short gesture. Respect the visible surface. Every
  // response has a delay, a line of sight and a limited reach. Paused field
  // observations use animation time, never ecological time or its RNG.
  let cue=null
@@ -45,21 +45,22 @@ const wildlife205=(()=>{
  function verb(a){
   if(!a)return ''
   if(w.plants.includes(a))return reachable(a)?(isAquatic(a)?'轻触水草':'轻触枝叶'):'靠近后轻触'
-  if(a.dna)return kind(a)===2?'轻拨水流':'缓慢挥手'
+  if(a.dna)return kind(a)===2?'轻拨水流':care208.label(a)
   if(a.winter204||['卵','蛹'].includes(lifeStage(a))||a.k===4||a.k===6||a.k===12||a.k===13)return ''
   if(aquaticTaxon(a.k))return '轻拨水流'
-  if(a.k>=14)return '缓慢挥手'
+  if(a.k>=14)return care208.label(a)
   return patchPose(a,clock).fly?'轻扇气流':''
  }
  function gesture(a){
   if(!waterView||dlg.open||scenic||focus206.stopped)return
   a=a||activeSubject206()
   if(!a)return toast('将准星对准附近的动植物，右键互动')
+  if(following)return toast('先按 F 停止跟随，再靠近互动')
   if(w.plants.includes(a))return touch(a)
   const word=verb(a)
   if(!word)return toast('适合静静观察 · 左键查看详情')
   const time=nature205.elapsed
-  if(cue&&time-cue.at<.94||time-touched<.58)return
+  if(cue&&time-cue.at<(cue.soft?1.37:.94)||time-touched<.73)return
   const patch=!a.dna,k=patch?a.k:kind(a)
   const wet=word==='轻拨水流',air=word==='轻扇气流'
   const p=contact206.pose(a)||fishBodies205.get(a)||pose(a)||(patch?patchPose(a,clock):a)
@@ -74,14 +75,17 @@ const wildlife205=(()=>{
   // Animals already foraging or resting do not all give an equally strong response.
   const resting=a.rest20||a.action==='休息'||a.action==='孵卵'
   const strength=(resting?.56:1)*clamp(1.17-d/range*.68,.35,1)
-  cue={a,at:time,wet,air,strength,delay:.15+.13*d,dir:Math.atan2(-dx,-dz),x:u,z:h}
+  const soft=!wet&&!air
+  if(soft)care208.begin(a,new T.Vector3(x,y,z))
+  else care208.reset()
+  cue={a,at:time,wet,air,soft,strength,delay:soft?.24:.15+.13*d,dir:Math.atan2(-dx,-dz),x:u,z:h}
   if(wet&&swim.y>waterline-.26)nature205.ring(u,h,.45)
   if(wet||air)soundscape205.touch(wet)
   refreshUntil=Math.max(refreshUntil,time+2.75)
   finderTime204=-Infinity;redraw=true
  }
  function hand(){
-  if(!cue||nature205.reduced)return null
+  if(!cue||cue.soft||nature205.reduced)return null
   const t=(nature205.elapsed-cue.at)/.93
   if(t<0||t>=1)return null
   const lift=Math.sin(Math.PI*t)**2
@@ -95,7 +99,7 @@ const wildlife205=(()=>{
  function response(a,k,patch){
   if(!patch)return moods[k]
   return k===19?'缩头避让':k===15?'收身警戒':k===14?'抬头摆尾':k===18?'歪头张望':
-   k===20?'转身摆尾':k===21?'摆动触须':k>=14?'探头嗅闻':k===7?'摆尾躲避':k===11?'划动后足':k===5?'随水流摆动':'振翅上升'
+   k===16?'竖耳轻嗅':k===17?'收耳探看':k===20?'转身摆尾':k===21?'摆动触须':k>=14?'探头嗅闻':k===7?'摆尾躲避':k===11?'划动后足':k===5?'随水流摆动':'振翅上升'
  }
  function observe(a,x,y,z,dir,size,patch=false){
   if(!waterView)return null
@@ -128,8 +132,9 @@ const wildlife205=(()=>{
   m.hush=!sees||moving?0:Math.min(5,m.hush+nature205.delta)
   const proximity=clamp(1-distance/reach,0,1)
   const attention=sees?Math.min(1,(.4+proximity)*(moving?1.28:precision?.42:.83)*Math.exp(-.54*m.hush)):0
+  m.calm=care208.press(a)
   m.signal=nature205.reduced?0:signal
-  m.alert=ease(m.alert,Math.max(attention,m.signal),sees||signal?8:3.6)
+  m.alert=ease(m.alert,Math.max(attention,m.signal)*(1-.79*m.calm),sees||signal?8:3.6)
   // Alert, then dodge once. Slow, still observers get a closer look. No
   // perpetual evasion when following, no jumps through shorelines or barriers.
   const alarm=sees&&proximity>(moving?.49:.84)&&!precision
@@ -186,10 +191,12 @@ const wildlife205=(()=>{
  function touch(a){
   if(!reachable(a))return toast('再靠近约 '+gap(a).toFixed(1)+' m，按住 Shift 可以轻步精瞄')
   const now=nature205.elapsed
-  if(now<touched+.53)return
+  if(now<touched+.72||cue&&now-cue.at<.77)return
   touched=now;litPlant=a;cue=null;refreshUntil=now+1.85
   touchedSurface=rayOwner206===a
   if(touchedSurface)touchPoint.copy(raySpot206)
+  else touchPoint.set(a.x,isAquatic(a)?.06:robotFloor(a.x,a.z)+(a.k?.44:.13),a.z)
+  care208.begin(a,touchPoint,true)
   nature205.brush(a,touchedSurface?touchPoint:null)
   if(typeof soundscape205!=='undefined')soundscape205.touch(isAquatic(a))
   finderTime204=-Infinity;redraw=true
@@ -209,22 +216,30 @@ const wildlife205=(()=>{
   if(!a||!waterView||scenic||nature205.reduced||t<.04||t>1.03||!w.plants.includes(a))return
   const aquatic=isAquatic(a),petals=!aquatic&&flower(a)&&nature205.daylight>.2
   const moist=!!w.env.rainfall||humidity()>78
-  if(!aquatic&&!petals&&!moist)return
+  const leafy=!moist&&!aquatic&&!petals&&isCanopy(a)
+  if(!leafy&&!moist&&!aquatic&&!petals)return
   const size=(.76+.36*Math.sin(a.id*7))/scaleWorld()*(a.k?.58+a.b*.16:.18+a.b*.82)
   const base=touchedSurface?touchPoint.y:aquatic?.045:robotFloor(a.x,a.z)+size*(a.k?.77:.23)
   const X=touchedSurface?touchPoint.x:a.x,Z=touchedSurface?touchPoint.z:a.z
   for(let j=0;j<6;j++){
-   const f=clamp((t-.09-j*.042)/.81,0,1),angle=j*2.4+a.id
+   const f=clamp((t-.16-j*.037)/.69,0,1),angle=j*2.4+a.id
    const r=(.039+.068*f)*size,k=.008*Math.sin(f*Math.PI)*Math.min(1,size)
    if(k<.0001)continue
    const x=X+r*Math.sin(angle)+.092*f,z=Z+r*Math.cos(angle)
    const y=base+(aquatic?.34*f:.39*f-(petals?.27:.57)*f*f)*size
-   if(y>=robotFloor(x,z))d('gem',petals?0xffe394:0xc6f7fa,x,y,z,k,k*(petals?1:1.3),k)
+   if(y<robotFloor(x,z))continue
+   if(leafy){
+    if(j<2)d('gem',j?0x96bf42:0xb8d45e,x,y,z,k*1.5,k*.45,k*2.5,.41+f*4,angle+f*3)
+   }else if(aquatic||petals||moist){
+    d('gem',petals?0xffe394:0xc6f7fa,x,y,z,k,k*(petals?1:1.3),k)
+   }
   }
  }
  function state(a){
-  if(litPlant===a&&nature205.elapsed-touched<1.55)return isAquatic(a)?'水草摇曳':'枝叶轻颤'
-  if(cue?.a===a&&nature205.elapsed-cue.at<cue.delay+.08)return cue.wet?'轻拨水流':cue.air?'轻扇气流':'缓慢挥手'
+  if(litPlant===a&&nature205.elapsed-touched<1.55)return isAquatic(a)?'水草摇曳':flower(a)?'花序轻颤':isCanopy(a)?'枝叶沙沙':'草叶回弹'
+  const feedback=care208.message(a)
+  if(feedback)return feedback
+  if(cue?.a===a&&nature205.elapsed-cue.at<cue.delay+.08)return cue.wet?'轻拨水流':cue.air?'轻扇气流':'轻轻伸手'
   return memory.get(a)?.notice||''
  }
  function pose(a){
@@ -281,6 +296,20 @@ function visit205(a,wantsLock=false){
  const sub=aquatic&&hasLake()&&y<.04
  const reach=clamp(.54+maxSize*1.24,patch?.40:.55,a.dna?1.13:plant?.78:1.08)
  const heading=(a.dir??a.dir20??az)+Math.PI+.65
+ // A nearby tail, head or wing may be well above the animal's map point.
+ // Collect close rendered envelopes just once, outside the candidate loop.
+ const nearParts=[]
+ for(const shape of ['cube','rock']){
+  const inst=life.parts[shape],b=inst.instanceMatrix.array
+  for(let j=0,i=0;i<inst.count;i++,j+=16){
+   const other=inst.userData.targets[i]
+   if(!other||other===a)continue
+   const xx=b[j+12],yy=b[j+13],zz=b[j+14]
+   if((xx-x)**2+(zz-z)**2>8)continue
+   const radius=(shape==='cube'?.5:1)*Math.sqrt(b[j]**2+b[j+1]**2+b[j+2]**2+b[j+4]**2+b[j+5]**2+b[j+6]**2+b[j+8]**2+b[j+9]**2+b[j+10]**2)
+   nearParts.push({xx,yy,zz,clearance:(radius+.065)**2})
+  }
+ }
  let best,quality=-Infinity
  const consider=(yaw,d)=>{
   const u=x-Math.sin(yaw)*d,v=z-Math.cos(yaw)*d,base=robotFloor(u,v)
@@ -289,6 +318,7 @@ function visit205(a,wantsLock=false){
   const eye=sub?Math.max(base+.076,Math.min(.007,y+.066)):
    Math.max(base+eyeHeight,onWater?floatEye:-2)
   if(sub&&eye>.014||!clearEye(u,eye,v)||bodyBlocked206(u,eye,v,base))return
+  for(const p of nearParts)if((p.xx-u)**2+(p.yy-eye)**2+(p.zz-v)**2<p.clearance)return
   const rise=y-eye,dist=Math.hypot(d,rise)
   const p={x:x-u,y:rise,z:z-v,t:dist,a}
   if(!visiblePart(p,{x:u,y:eye,z:v}))return

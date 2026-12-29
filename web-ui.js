@@ -321,18 +321,21 @@ const faunaScale202=[1.06,.94,.76,.73,.86,1,.77,.65]
 function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
  const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest&&!(reaction?.dodge)?0:Math.sin(t*4.4)
- const alert=reaction?.alert||0,tuck=reaction?.tuck||0
+ const calm=reaction?.calm||0,alert=reaction?.alert||0,tuck=reaction?.tuck||0
  const signal=reaction?.signal||0,wiggle=signal?signal*Math.sin(nature205.elapsed*13+k):0
  const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)+.57*wiggle
- const wag=.032*(Math.sin(t*2.4)+.64*alert)+.061*wiggle
+ const wag=.032*(Math.sin(t*2.4)+.64*alert)+.046*wiggle+.044*calm
  const glance=(reaction?.look||0)*.52
- const headMove=.008*twitch+.026*alert
- const blink=k<19&&!roll&&(t%5.85)<.13
+ const headMove=.008*twitch+.026*alert-.015*calm+(k===18?.014*wiggle:0)
+ const blink=k<19&&!roll&&((t%5.85)<.13||calm>.63)
  s*=faunaScale202[k-14]
  function part(c,u,v,h,l,m,n,rx=0,type='cube',paw=false){
   let face=dir
   if(!paw&&k<=19&&h>=.10&&!(k===15&&roll)){
-   v+=headMove-(k===19?.025*tuck:0)
+   v+=headMove-(k===19?.025*tuck:k===15?.021*tuck:0)
+   if(k===16||k===17)h+=k===16?.014*wiggle:-.021*signal
+   if(k===15)h-=.041*tuck
+   if(k===18)u+=.023*signal
    h-=(k===19?.13*tuck:0)
    u+=.012*Math.sin(t*1.8)
    if(glance&&k!==19){

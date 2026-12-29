@@ -663,7 +663,8 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const rest=a.action==='休息'||a.action==='孵卵'
  const feeding=a.action==='饮水'||a.action==='吃草'||a.action==='吃树叶'||a.action==='底栖觅食'||a.action==='浅水滤食'||a.action==='取食残余'||a.action==='亲代哺育'
  const signal=reaction?.signal||0,beat=signal?signal*Math.sin(12*nature205.elapsed+id):0
- const alert=reaction?.alert||0,startle=reaction?.dodge||0,blink=!far&&(t+.73*id)%3.76<.114
+ const calm=reaction?.calm||0,alert=reaction?.alert||0,startle=reaction?.dodge||0
+ const blink=!far&&((t+.73*id)%3.76<.114||calm>.54&&!a.wild)
  const duck=a.wild&&k===1,fish=a.wild&&k===0,deer=a.wild&&k===2
  const resting=rest&&alert<.42&&startle<.1&&!fish
  const stride=(a.pace??0)>0&&!resting&&!feeding?Math.min(1,a.speed196??a.pace??.6)*(stalk?.63:1):0
@@ -676,7 +677,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const breathing=far?0:Math.sin(t*(resting?2.65:3.75)+id)
  const sniff=far?0:Math.sin(7*t+id)*Math.max(0,Math.sin(t*1.24+id))
  const pitch=eating*((deer?1.34:duck?1.11:.86)+.073*Math.sin(t*4+id))*(1-alert)
-  +(1-eating)*(.18*low+(stalk?.23:0)+.043*sniff)-.24*alert
+  +(1-eating)*(.18*low+(stalk?.23:0)+.043*sniff)-.24*alert+(deer?.17:k?.047:.075)*calm
  const yaw=(reaction?.look||0)+.12*beat+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
  const ear=far?0:.18*beat+.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
@@ -732,7 +733,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0x35251e,j*.106,.71,.376,.032,blink?.008:.04,.034)
  if(a.age==null||stageOf(a)!=='幼年'){part(0x75432a,j*.111,.85,.236,.035,.255,.039,0,-j*.38)
  part(0x75432a,j*.153,.895,.238,.105,.029,.032)}
- part(0xedb379,j*.143,.75,.266,.14*length,.07,.055,-.35*alert+.19*beat*j,j*(.4+ear))
+ part(0xedb379,j*.143,.75,.266,.14*length,.07,.055,-.35*alert+.19*beat*j+.31*calm,j*(.4+ear))
  for(let q of [-1,1]){
  part(0x713b26,j*.099,.132,q*.18,.055,.3,.063,stepAngle*j*q,0,'cube',true)
  part(0xffefce,j*.147,.386,q*.1,.02,.049*pattern,.052*pattern)
@@ -749,12 +750,12 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0x35292c,0,.25,.31,.044,.038,.027)
  for(let j of [-1,1]){
  part(0x252631,j*.074,.29,.257,.036,blink?.009:.05,.022)
- part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear+.22*j*signal,-j*(.14+ear))
- if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear+.22*j*signal,-j*(.14+ear))
+ part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear+.22*j*signal-(k?.08:.42)*calm,-j*(.14+ear))
+ if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear+.22*j*signal-(k?.08:.42)*calm,-j*(.14+ear))
  for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,.1-.045*low,.092,(k?stepAngle*j*h:stepAngle*h),0,'cube',true)
  }
  if(k){
-  const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low+.17*beat
+  const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low+.17*beat+.19*calm
   const sw=Math.sin(sweep),cw=Math.cos(sweep)
   // A resting tail lifts along an uphill bank without moving the feet.
   const rear=-.39*cw,side=-.23*sw
@@ -762,5 +763,5 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
   part(c,-.14*sw,.254+.039*low+.66*tilt,-.2-.14*cw,.15,.15,.35,.44)
   part(0xffedd3,-.32*sw,.333+.039*low+tilt,-.2-.32*cw,.15,.15,.11,.44)
  }
- else part(0xffffff,0,.18,-.17,.081,.081,.08,0,0,far?'cube':'rock')
+ else part(0xffffff,0,.18+.016*calm,-.17,.081,.081,.08,0,0,far?'cube':'rock')
 }

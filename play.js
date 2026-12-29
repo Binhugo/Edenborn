@@ -24,14 +24,25 @@ let tool=0,rate=1,paused=false,clock=0,timer,started=false
 const track=$('#track'),dlg=$('dialog')
 const builtIn=track.src
 const scores191=[['湖畔晨光',builtIn],['草间微风','meadow.mp3'],['月下浅湾','moon.mp3']]
-let song191=0,repeat191='list'
+let song191=0,repeat191='list',pendingMusic208=false,wantMusic208=true
+try{wantMusic208=localStorage.getItem('edenborn.musicEnabled')!=='off'}catch{}
+function preference208(on){
+ started=true;pendingMusic208=false;wantMusic208=on
+ try{localStorage.setItem('edenborn.musicEnabled',on?'on':'off')}catch{}
+}
+// Autoplay may require user activation. Never toggle an already playing song
+// or mistake an internal track change for the player's pause preference.
+function welcomeMusic208(){
+ if(started||!wantMusic208||pendingMusic208||document.hidden||!track.src||!track.paused)return
+ track.play().then(()=>{started=true}).catch(()=>{})
+}
 function rememberMusic(){
  try{localStorage.setItem('habitat.playlist',JSON.stringify([song191,repeat191,track.volume]))}catch{}
 }
 track.volume=.65
 try{
  const [i,m,v]=JSON.parse(localStorage.getItem('habitat.playlist')||'[]')
- if(scores191[i]){song191=i;track.src=scores191[i][1]}
+ if(scores191[i]){song191=i;track.src=scores191[i][1]}else pendingMusic208=i>=3
  if(['list','one','random'].includes(m))repeat191=m
  if(Number.isFinite(v))track.volume=v
 }catch{}
@@ -102,18 +113,19 @@ function addLocalSongs(files){
 syncPlayer()
 soundStore('readonly',store=>{store.get(1).onsuccess=e=>{
  const files=e.target.result
- if(!files)return
+ if(!files){pendingMusic208=false;welcomeMusic208();return}
  addLocalSongs(Array.isArray(files)?files:[files])
- let selected=3
- try{selected=JSON.parse(localStorage.getItem('habitat.playlist')||'[3]')[0]}catch{}
+ let selected=0
+ try{selected=JSON.parse(localStorage.getItem('habitat.playlist')||'[0]')[0]}catch{}
  if(!started&&selected>=3&&scores191[selected]){
   song191=selected;track.src=scores191[selected][1];syncPlayer()
  }
+ pendingMusic208=false;welcomeMusic208()
  if(dlg.open&&$('#addMusic'))player191()
 }})
 async function music(){
  if(!track.src){chooseAudio.click();return}
- started=true
+ preference208(track.paused)
  if(!track.paused)track.pause()
  else try{await track.play()}catch(e){if(e.name!=='AbortError')toast('无法播放，请在配乐列表中换一首')}
  musicIcon()
@@ -128,8 +140,17 @@ chooseAudio.onchange=()=>{
   request.onerror=()=>toast('本机空间不足，本次加入的曲目仅在当前页面可用')
  })
 }
-$('#music').onclick=()=>{started=true;player191()}
-document.addEventListener('click',e=>{if(track.src&&!started&&!e.target.closest('#music'))music()})
+$('#music').onclick=player191
+for(const event of ['pointerdown','pointerup','keydown','click']){
+ document.addEventListener(event,e=>{
+  if(!e.isTrusted||started||!wantMusic208||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.target.closest?.('#toggle191,#prev191,#next191,[data-song],#chooseAudio'))return
+  welcomeMusic208()
+ },true)
+}
+document.addEventListener('visibilitychange',welcomeMusic208)
+if(pendingMusic208)setTimeout(()=>{pendingMusic208=false;welcomeMusic208()},1800)
+else welcomeMusic208()
 function toast(s){clearTimeout(timer);$('#toast').textContent=s;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,2800)}
 function modal(title,html,actions={}){
  focus206.modal()
@@ -517,7 +538,7 @@ function loadSave(key){try{
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.7','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，对准动物按右键挥手或拨水，对准植物按右键轻触。F 跟随或停止跟随。收集时右键连续拉网，左键点选增减，Esc 退出。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ modal('Edenborn　2.0.8','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，停稳后按右键试着轻抚动物，水边可拨水，靠近植物可拂过枝叶。F 跟随或停止跟随。收集时右键连续拉网，左键点选增减，Esc 退出。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
  const fear=document.createElement('button')
  fear.id='gentle195';fear.className='go'
  const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}

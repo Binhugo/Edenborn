@@ -169,7 +169,8 @@ function carryingTable(){
  const q=limits(true),hints=['草丛 → 兔 → 狐，先恢复地被','先让兔群稳定繁殖，给越冬和幼狐留足猎物','水藻、水蚤与蝌蚪，保留浅岸','浅水滤食藻类、水蚤与螺，留出湖岸','保留灌木与草地，和兔分摊嫩叶']
  const links=['野花与三叶草提供花蜜','三叶草、野花、莎草与灌木','先建蚜虫群，留足繁殖空间','保湿表土，留枯落物','与蚯蚓共享枯落物','给水藻留光，减少鱼群','保留藻类和适宜水质','留有藻类的浅水及湿岸','岸边搭配蚱蜢、蚜虫与蚯蚓','草地配野花，避免与兔争食','成虫需花源，幼虫需蚜虫','先建立水蚤群，水草可为猎物提供庇护','与水生真菌共享底泥有机物，避免鱼群过密','保留底泥有机物和溶氧，搭配水虱']
  const plants=['留草地供兔和蚱蜢','间隔种植，避免遮蔽草地','','冷凉湿地，减少遮阴','与仙人掌共用干地','乔木下保湿','给蚜虫和鹿留嫩叶','浅水留光，保留开阔水面','干燥向阳，减少灌水','留出林窗给蕨类','配野蜂和食蚜蝇','供蚜虫取食，配传粉者','种在湿岸，给水生动物提供庇护']
- const rows=allIds().map(id=>{
+ const ids=allIds(),present=new Set(ids.filter(id=>quantity(id)>.01))
+ const rows=ids.sort((a,b)=>Number(present.has(b))-Number(present.has(a))).map(id=>{
  const k=+id.slice(1),i=k>=5?k-5:k
  let n,cap,unit,tip,fit
  if(id==='algae'){
@@ -186,10 +187,11 @@ function carryingTable(){
  cap=Math.max(0,q.animal[i]-other)
  if(i<2)tip+=' · 共享同类额度'
  }
+ const advice201=stockAdvice201(id,q);if(advice201)tip=advice201
  if(!fit)cap=0
  const ceiling=id==='algae'?Math.floor(Math.max(12,w.waterArea*8*area())*1.2):id[0]==='p'?Math.max(0,q.totalPlants-w.plants.length+n):id[0]==='t'?Math.min(q.limit[k],patchCapacity()-w.web.patches.length+n):Math.max(0,q.stock[i]-(i<2?q.pop[k>=5?i:i+5]:0))
  const target=cap?Math.max(1,Math.round(cap*.35))+'–'+cap:'0'
- return '<tr><th>'+subjectName(id)+'</th><td>'+n+' '+unit+'</td><td>'+target+'</td><td>'+ceiling+'</td><td>'+(!fit?'环境不适':!cap?'资源不足':n>cap?'超出建议量':n?'可观察':'可考虑引入')+' · '+tip+'</td></tr>'
+ return '<tr><th>'+subjectName(id)+'</th><td>'+n+' '+unit+'</td><td>'+target+'</td><td>'+ceiling+'</td><td>'+(!fit?'环境不适':!cap?'资源不足':n>cap?'超出建议量':n||advice201?'先观察':'可考虑引入')+' · '+tip+'</td></tr>'
  })
  return '<p>按当前水陆面积、食物、氧气和适生条件估算。每行假定其他种群保持现状，共享资源不能重复分配。自然繁殖受资源与环境限制。人工投放上限含已有数量，仅按空间计算。过量投放会加剧竞争。观赏模式保护名册动物，资源不足仍会限制繁殖。</p><table><tr><th>物种</th><th>当前</th><th>建议量</th><th>投放上限</th><th>搭配与限制</th></tr>'+rows.join('')+'</table>'
 }

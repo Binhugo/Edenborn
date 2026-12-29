@@ -208,9 +208,20 @@ function landscape(){
  scenery.finish();refreshRim()
 }
 const lake=new T.Mesh(new T.CircleGeometry(4.47,88).rotateX(-Math.PI/2).translate(0,.08,0),new T.MeshStandardMaterial({map:depthMap,color:0x35cbda,roughness:.3,transparent:true,opacity:.42,depthWrite:false}));scene.add(lake)
-function plants(){
+let distantGrass201=false,shadowTime201=-Infinity
+function grassLOD201(){
+ if(waterView||quality==='high'||w.plants.length<300)return false
+ const projected=diam*zoom/(10.2*scaleWorld())
+ return projected<(distantGrass201?64:55)
+}
+function plants(periodic=false){
+ distantGrass201=grassLOD201()
  refreshRim()
- redraw=true;renderer.shadowMap.needsUpdate=true
+ redraw=true
+ const now=performance.now()
+ if(!periodic||w.plants.length<300||quality==='high'||now-shadowTime201>1200){
+  renderer.shadowMap.needsUpdate=true;shadowTime201=now
+ }
  flora.clear()
  const d=flora.draw
  for(let p of w.plants){
@@ -224,7 +235,9 @@ function plants(){
  if(deep>0)for(let j=-1;j<=1;j++)d('rock',j?0x388755:0x5cbb74,x+j*.06,y+.42*deep,z,.046,deep*.56,.025,0,id,j*.15)
  y=.086
  }
- plantShape(d,p,x,y,z,s,id,genome)
+ if(distantGrass201&&!p.k&&!p.flora&&s<1.2){
+  d('pine',p.risk>.56?0xb7a44b:season()===2&&w.ctrl.scene!==4?0xbcb54a:id%2?0x519f37:0x81bd28,x,y+.09*s,z,.091*s,.27*s,.072*s,0,id)
+ }else plantShape(d,p,x,y,z,s,id,genome)
  }
  flora.finish();plantRevision++
 }
@@ -289,7 +302,7 @@ function render(t){
  breeze196.value=quality==='fast'?0:t
  redraw=false
  if(shownSurface!==surfaceKey())landscape()
- if(shownSeason!==season()){shownSeason=season();plants()}
+ if(shownSeason!==season()||grassLOD201()!==distantGrass201){shownSeason=season();plants()}
  const phase=Math.max(0,w.day-(1-blend)*.025)
  let light=sunlight(phase)
  const horizon=Math.abs(phase%1-.5)-lightHours()/48
@@ -324,6 +337,8 @@ function render(t){
  }
  const lowOxygen196=hasLake()?clamp((68-wetOxygen())/32,0,1):0
  const worldSize=scaleWorld()
+ const overview=!waterView&&!watchAnimal&&quality!=='high'&&w.animals.length+w.pond.length>65
+ const pixels201=diam*zoom/10.2
  for(const group of [w.animals,w.pond])for(const a of group){
  let {x,z,dir:r,k,id}=a
  const p=poses.get(a)
@@ -348,7 +363,7 @@ function render(t){
   }
  }
  d('shade',0x173c29,x,y+.036,z,.2*s,.16*s,1,-Math.PI/2)
- life.target(a);animalShape(d,a,x,y,z,r,s,t);life.target(null)
+ life.target(a);animalShape(d,a,x,y,z,r,s,t,overview&&pixels201*s<52);life.target(null)
  }
  if(!scenic&&w.evo.divider){
  for(let i=-22;i<=22;i++){
@@ -412,7 +427,7 @@ function plantShape(d,p,x,y,z,s,id,genome,forest=w.ctrl.scene===4,quarter=season
  for(let j=-2;j<=2;j++)d('pine',j%2?0xd8a945:0xaf8936,x+j*.052*s,y+.13*s,z,.045*s,.32*s,.042*s,0,id,-j*.37)
  }else for(let j=-1;j<=1;j++)d('pine',p.risk>.56?0xb7a44b:quarter===2&&!forest?0xbcb54a:j?0x519f37:0x81bd28,x+j*.053*s,y+.09*s,z,.05*s,(j?.19:.29)*s,.052*s,0,id,-j*.43)
 }
-function animalShape(d,a,x,y,z,r,s,t){
+function animalShape(d,a,x,y,z,r,s,t,far=false){
  const {k,id}=a,cr=Math.cos(r),sr=Math.sin(r)
  const resting=['休息','孵卵','潜伏'].includes(a.action),feeding=['饮水','吃草','吃树叶','底栖觅食','浅水滤食'].includes(a.action)
  const gait=(a.pace??.6)>0&&!resting&&!feeding?Math.min(1,a.pace??.6):0
@@ -438,9 +453,9 @@ function animalShape(d,a,x,y,z,r,s,t){
  if(k===0){
  jump=.008*Math.sin(t*3+id)
  part(coat,0,.036,0,.077,.055,.155,0,0,'rock')
- part(0xfff6c2,0,.04,.036,.079,.059,.03*pattern,0,0,'rock')
+ if(!far)part(0xfff6c2,0,.04,.036,.079,.059,.03*pattern,0,0,'rock')
  part(0xef6422,.042*Math.sin(t*(a.action==='悬停'?3:9)+id),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
- for(let j of [-1,1])part(0x394040,j*.039,.068,.066,.018,.018,.018)
+ if(!far)for(let j of [-1,1])part(0x394040,j*.039,.068,.066,.018,.018,.018)
  }else if(k===1){
  jump=.012*Math.sin(t*3+id)
  part(0xe7ddd1,0,.096,0,.174,.119,.248,0,0,'rock')
@@ -478,9 +493,9 @@ function animalShape(d,a,x,y,z,r,s,t){
  for(let j of [-1,1]){
  part(0x252631,j*.074,.29,.257,.036,.05,.022)
  part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2,-j*.14)
- part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2,-j*.14)
+ if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2,-j*.14)
  for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,resting?.055:.1,.092,stepAngle*j*h)
  }
  if(k){part(c,0,.21,-.34,.15,.15,.35,.44);part(0xffedd3,0,.289,-.5,.15,.15,.11,.44)}
- else part(0xffffff,0,.18,-.17,.081,.081,.08,0,0,'rock')
+ else part(0xffffff,0,.18,-.17,.081,.081,.08,0,0,far?'cube':'rock')
 }

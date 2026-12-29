@@ -32,7 +32,11 @@ function advice194(g){
  const k=g.k,r=lifeRules[k],young=g.ages[0]+g.ages[1],foods=['草丛','兔群','藻类和小型水生动物','藻类与水生无脊椎动物','草丛和嫩叶']
  const messages=[]
  if(g.loss)messages.push('未来 3 天内有 '+g.loss+' 只将达到寿命上限，优先保留年轻个体。')
- if(g.total>=g.cap)messages.push('同类已达繁殖容量，先恢复'+foods[k]+'或扩大适生空间，暂缓加放。')
+ if(g.total>=g.cap){
+  if(young||g.brood)messages.push('已有幼体或正在繁殖，先暂停投放，观察'+foods[k]+'能否恢复。')
+  else if(g.total===g.cap&&!g.loss)messages.push('当前数量已合适，无需加放。')
+  else messages.push('当前 '+g.total+' 只，繁殖参考容量 '+g.cap+' 只。先恢复'+foods[k]+'，避免继续加放。')
+ }
  if(g.brood)messages.push((k===2||k===3?'孵化中':'孕育中')+' '+g.brood+' 只，预留食物和幼体空间。')
  if(g.ages[2]<2){
   const need=(2-g.ages[2])+' 只同分支成体'
@@ -44,7 +48,7 @@ function advice194(g){
  }
  if(g.legacyPair)return '旧版年龄快照，配对条件已更新。'
  if(!messages.length)messages.push(young?'已有后备幼体，保持食源和隐蔽空间。':'当前具备配对条件，继续观察幼体能否存活。')
- return messages.join('')
+ return messages.slice(0,2).join('')
 }
 function popCards194(current,initial,roster){
  if(!current)return ''

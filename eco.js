@@ -76,7 +76,7 @@ function step(){
  if(Math.floor(w.day)!==day){
  successionDay();webDay();gardenDay()
  const resources=w.resources20??=[]
- resources.push([stats()[0],w.algae]);if(resources.length>6)resources.shift()
+ const census201=stats();resources.push([census201[0],w.algae,census201[1]]);if(resources.length>6)resources.shift()
  recordFamilies();dailySeries();census();record();monitorGlobe();if(!w.closed)w.funds=Math.min(cap(),w.funds+income())
  let [g,r,c]=stats()
  if(!r&&n)note('兔群消失了')
@@ -215,7 +215,7 @@ function stepWild(dt,light){
 // Life history uses accelerated game days. Reproductive windows are season indices.
 const lifeRules=[
  {adult:3,old:80,term:1.3,rest:1.1,seasons:[0,1,2],food:6.1,loss:.42,group:.76},
- {adult:6,old:126,term:2.4,rest:5,seasons:[3,0],food:10.8,loss:0.32,group:0},
+ {adult:6,old:126,term:2.4,rest:5,seasons:[3,0],food:10.8,loss:0.31,group:0},
  {adult:4,old:110,term:1,rest:2,seasons:[0,1],food:2.85,loss:.125,group:.58},
  {adult:5,old:57,term:1.8,rest:3,seasons:[0,1],food:4.6,loss:.41,group:.82},
  {adult:8,old:82,term:5.5,rest:6,seasons:[2],food:7.7,loss:.58,group:1.15}
@@ -263,7 +263,7 @@ function changeLifeMode(mode){
 }
 function stageOf(a){
  const r=lifeRules[kind(a)],age=a.age+(a.ageOffset||0)
- return age<r.adult*.45?'幼年':age<r.adult?'亚成年':age>=r.old*(a.longevity196||1)*.8?'老年':'成年'
+ return age<r.adult*.45?'幼年':age<r.adult?'亚成年':age>=r.old*(a.longevity196||1)*(kind(a)===1?.95:kind(a)===2?.91:.8)?'老年':'成年'
 }
 function setupAnimal(a,newborn=false){
  if(a.ageOffset!=null&&a.events)return
@@ -345,7 +345,7 @@ function breedingWindow(a){
  return (!enabledLife(4)||!w.ctrl.seasons||lifeRules[k].seasons.includes(season()))&&(k!==2||!enabledLife(8)||w.env.waterTemp>=18)&&(k!==3||hasLake())
 }
 function partnerOf(a,group){
- return nearest(a,group,b=>b!==a&&b.e>0&&b.sid===a.sid&&!b.brood&&!(b.cooldown>0)&&stageOf(b)==='成年'&&b.strain<.55&&connected(a,b),[5.6,2.2,6][pairingStyle()])
+ return nearest(a,group,b=>b!==a&&b.e>0&&b.sid===a.sid&&!b.brood&&!(b.cooldown>0)&&stageOf(b)==='成年'&&b.strain<.55&&connected(a,b),[5.6,2.2,6][pairingStyle()]*(kind(a)===1?1.4:1))
 }
 function parentRecord(a){
  const {id,sid,k,wild,dna,v,g,depth,shine,changes,variants,depth09,offspring}=a
@@ -363,7 +363,7 @@ function barrier194(a,k,limit,count){
  if(count>=limit)return '承载量'
  if(a.strain>.36||a.risk>.55)return '环境压力'
  if(enabledLife(2)&&a.thirst>.8)return '饮水'
- if(a.e<lifeRules[k].food*a.dna[4]*[.87,1,.78][style]*(k===1?0.76:k===2?.85:1))return '能量'
+ if(a.e<lifeRules[k].food*a.dna[4]*[.87,1,.78][style]*(k===1?0.8:k===2?.85:1))return '能量'
  if(k===2&&style===1&&height(a.x,a.z)<-.55)return '浅水'
  if(k===3&&style===1&&!micro(a).bank&&height(a.x,a.z)<-.4)return '湿岸'
  return ''
@@ -376,6 +376,8 @@ function reproduction(a,k,group,limit,counts){
  const brood=a.brood
  delete a.brood
  a.cooldown=r.rest
+ // The dam's reserves can carry a litter through a brief drop in prey after conception.
+ if(k===1&&Number.isInteger(brood.limit))limit=Math.max(limit,Math.min(brood.limit,limits().stock[1]))
  if(a.e<r.food*.43||a.strain>.78||counts[k]>=limit){lifeEvent(a,'繁殖中止 · 能量、压力或空间受限');return}
  const father=group.find(b=>b.id===brood.sire.id&&b.sid===a.sid)||brood.sire
  const n=Math.min(brood.count,limit-counts[k]),budget=a.e*(n>1?.48:.37)
@@ -395,7 +397,7 @@ function reproduction(a,k,group,limit,counts){
  const mate=partnerOf(a,group)
  if(!closeMate194(a,mate)||R()>fecundity(a)*[5,3.5,7][style])return
  const eggs=k===2||k===3
- a.brood={left:k===4&&enabledLife(4)&&w.ctrl.seasons?12:r.term,sire:parentRecord(mate),count:k===4?1:k===1?(counts[0]>20&&a.e>r.food?2:1):R()<.42?2:1}
+ a.brood={limit,left:k===4&&enabledLife(4)&&w.ctrl.seasons?12:r.term,sire:parentRecord(mate),count:k===4?1:k===1?(counts[0]>24&&a.e>r.food?2:1):R()<.42?2:1}
  if(eggs){
  const shore=nearest(a,nearShore(),p=>zone(p,true)===zone(a),1.35)
  a.brood.site={x:shore?.x??a.x,z:shore?.z??a.z}
@@ -428,14 +430,14 @@ function chooseActivity(a,k,group,cells,counts,quota){
  if(micro(a).bank||dist(a,target)<.4){a.thirst=.04;action='饮水';speed=0}
  }else if(a.brood&&k===3&&a.brood.site&&hunger>.64&&dist(a,a.brood.site)>.18){
  target=a.brood.site;action='返回巢区';speed=.85
- }else if(!a.brood&&!a.cooldown&&stageOf(a)==='成年'&&hunger>[.87,1,.78][pairingStyle()]*(k===1?0.76:k===2?.85:1)&&breedingWindow(a)&&a.strain<.36&&
+ }else if(!a.brood&&!a.cooldown&&stageOf(a)==='成年'&&hunger>[.87,1,.78][pairingStyle()]*(k===1?0.8:k===2?.85:1)&&breedingWindow(a)&&a.strain<.36&&
  counts[k]<quota.breeding[k]&&(target=partnerOf(a,group))&&dist(a,target)>.54){
  action='接近配偶';speed=1.14
  }else if(hunger>.55&&(!active&&hunger>.88&&(w.day*3+a.id*.37)%1<.46||detailedNeeds()&&(a.stamina<.19||!active&&hunger>.78&&a.stamina<.96)||a.brood&&k===3&&dist(a,a.brood.site)<.21)){
  action=a.brood&&k===3?'孵卵':k===2?'悬停':'休息';speed=0
  }else if((k===0||k===4)&&hunger<1.16&&(target=localForage(a,cells,k===4))){
  action=dist(a,target)<.28?(target.k?'吃树叶':'吃草'):'寻找嫩叶';speed=k===0?1.36:1.18
- }else if(k===1&&hunger<1.09&&w.day>=(a.restHunt||0)&&(target=nearest(a,group,b=>!b.k&&b.e>0&&sameSide(a,b)&&visibleTo(a,b)&&connected(a,b),5))){
+ }else if(k===1&&hunger<0.93&&w.day>=(a.restHunt||0)&&(target=nearest(a,group,b=>!b.k&&b.e>0&&sameSide(a,b)&&visibleTo(a,b)&&connected(a,b),6))){
  action=dist(a,target)>1.6?'潜伏':'追逐猎物';speed=action==='潜伏'?(hunger<.5?1.38:1.05):2.3
  }else if((k===2||k===3)&&hunger<1.12){
  action=k===2?'底栖觅食':'浅水滤食';speed=.34
@@ -531,7 +533,7 @@ function moveAnimals(dt){
   }
   loss193(kinds[k],a.e?'达到寿命':stress?'环境压力 · '+a.limiting:'能量耗尽',metric,detail)
  }
- depositDetritus(a.e,k===2);a.e=0;counts[k]--;continue}
+ if((k===0||k===4)&&a.e>0)w.carrion20=(w.carrion20||0)+a.e*.65;depositDetritus(a.e,k===2);a.e=0;counts[k]--;continue}
  const decide=(tick+a.id)%4===0||!intentions.has(a)
  const heading=a.dir
  if(decide)intentions.set(a,chooseActivity(a,k,group,cells,counts,quota))
@@ -544,10 +546,10 @@ function moveAnimals(dt){
  }
  if(k===1&&target.k===0&&target.e>0&&a.action==='追逐猎物'){
  const cover=micro(target).shadow
- const scarcity=clamp(counts[0]/Math.max(5*quota.landArea,3.25*counts[1]),0,1)
+ const scarcity=clamp(counts[0]/Math.max(5*quota.landArea,3.6*counts[1]),0,1)
  const chance=clamp(scarcity*(1-.65*cover)*(.22+.78*scarcity),.01,1)
  if(!enabledLife(128)){a.restHunt=w.day+.7;setAction(a,'结束追逐')}
- else if(R()<chance){flow(speciesOf(target).name,speciesOf(a).name,target.e);const gain=Math.min(target.e*.78,Math.max(0,r.food*a.dna[4]*1.42-a.e));a.e+=gain;w.waste+=target.e-gain;w.carrion20=(w.carrion20||0)+target.e-gain;if(w.closed&&typeof loss193==='function')loss193('兔子','被狐狸捕食',4);target.e=0;counts[0]--;lifeEvent(a,'捕获兔子 #'+target.id);a.restHunt=w.day+.65+.48*(1-scarcity)}
+ else if(R()<chance){flow(speciesOf(target).name,speciesOf(a).name,target.e);const gain=Math.min(target.e*.78,Math.max(0,r.food*a.dna[4]*1.42-a.e));a.e+=gain;w.waste+=target.e-gain;w.carrion20=(w.carrion20||0)+target.e-gain;if(w.closed&&typeof loss193==='function')loss193('兔子','被狐狸捕食',4);target.e=0;counts[0]--;lifeEvent(a,'捕获兔子 #'+target.id);a.restHunt=w.day+.65+gain*0.23+.55*(1-scarcity)}
  else{a.restHunt=w.day+.43+(1-scarcity)*.55;setAction(a,'追捕落空')}
  }
  }
@@ -566,8 +568,8 @@ function moveAnimals(dt){
    prey.b-=meal;a.e+=meal*.75;w.waste+=meal*.25;flow(prey.k,speciesOf(a).name,meal)
   }
  }
- if(k===1&&a.e<r.food*.55&&w.carrion20>0){
-  const bite=Math.min(w.waste,w.carrion20,dt*.83)
+ if(k===1&&a.e<r.food*.93&&w.carrion20>0){
+  const bite=Math.min(w.waste,w.carrion20,dt*1.24)
   w.waste-=bite;w.carrion20-=bite;a.e+=bite;flow('猎物残余',speciesOf(a).name,bite)
  }
  if(decide&&a.e>r.food*.48&&a.risk>.24&&a.action!=='接近配偶'&&a.action!=='寻找嫩叶'&&a.action!=='潜伏'&&a.pace>0&&a.pace<1.4&&a.action!=='前往水边')findShelter(a)

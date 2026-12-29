@@ -36,6 +36,11 @@ function suggest20(id,L){
   score=(missing?85:support&&!count?68:gap?57:goal?40:15)+(lots.length?6:0)+(q?.focus===id?4:0)
   if(score>=35){label='优先推荐';why=missing?'追踪课题尚缺此种群':support?'先建立课题所需的食物基础':gap?'补足食物网缺口':'课题相关，可少量补充'}
  }
+ const hint=stockAdvice201(id,L)
+ if(hint&&!blocked){
+  if(score>=0&&!(id==='a1'&&!L.pop[1]&&!L.pop[6]&&L.pop[0]+L.pop[5]>=12)){score=1;label='先观察'}
+  why=score===-60?why+'。'+hint:hint
+ }
  return {score,label,why:(goal&&score<10?'课题相关，但':'')+why,count,unit,cap,add:score>5?Math.max(0,Math.min(target-count,Math.ceil(cap*.18))):0,temp,water,stock:lots.map(lotSize).join('、')}
 }
 function hover20(b,id,h){
@@ -46,7 +51,7 @@ function hover20(b,id,h){
  function open(){
   close()
   if(!b.isConnected||!b.getClientRects().length)return
-  const [type,range,help]=description(id),guide=fieldGuide[id]
+  h=suggest20(id,limits());const [type,range,help]=description(id),guide=fieldGuide[id]
   learned20('tip');tip=document.createElement('aside');tip.className='tip20';tip.setAttribute('role','tooltip')
   tip.innerHTML=plate(id)+'<b>'+subjectName(id)+'</b><br><i>'+guide[1]+'</i><p>'+type+' · '+range+'<br>'+help+'</p><p>实测 '+h.temp.toFixed(1)+' °C · '+(h.water?'溶氧 '+wetOxygen().toFixed(0)+'%':'湿度 '+humidity().toFixed(0)+'% · 土水 '+Math.round(w.env.ground))+'<br>当前 '+h.count+h.unit+' · 建议容量 '+h.cap+h.unit+'<br>本次建议补充 '+h.add+h.unit+(h.stock?'<br>仓库已有 '+h.stock+'，优先调入':'')+'</p><strong>'+h.label+' · '+h.why+'</strong>'
   document.body.appendChild(tip)
@@ -73,7 +78,7 @@ function learned20(key){
  if(progress&&!progress[key]){progress[key]=true;hud()}
 }
 document.addEventListener('click',event=>{
- const key=event.target.closest('#season,#foodWeb,#forecast,#papers,#analytics,#mail198')?.id
+ const key=event.target.closest('#season,#foodWeb,#papers,#analytics,#mail198')?.id
  if(key)learned20(key)
 },true)
 function tour20(){
@@ -86,7 +91,7 @@ function tour20(){
  [p.season||started,'造景 · 查看环境台与气候目标','environment'],
  [hasLake()||started||w.ctrl.target===2,'造景 · 注水建立水域','water'],
  [p.preset||started,'造景 · 填入参考值并应用','climate'],
- [started||!inRange(w.env.ground,...climates[w.ctrl.target][3]),'造景 · 等待土水达标或调整灌排','wait'],
+ [started||!inRange(w.env.ground,...climates[w.ctrl.target][3]),'土水 '+Math.round(w.env.ground)+'，目标 '+climates[w.ctrl.target][3].join('–')+(w.ctrl.soilOn?' · '+(paused?'恢复运行':'等待稳定'):' · 检查灌排'),w.ctrl.soilOn?'wait':'environment'],
  [p.tip,'建群 · 悬停查看物种需求',plant],
  [started,'建群 · 在绿色区域投放生产者',plant],
  [p.foodWeb,'平衡 · 查看食物网与搭配建议','web'],
@@ -96,4 +101,23 @@ function tour20(){
  if(problem()&&w.mode!==3&&rows.slice(0,-2).every(t=>t[0]))return null
  if(rows.every(row=>row[0])){p.done=true;return null}
  return rows
+}
+
+
+// Suggestions read live state. Never place animals or change settings from a hint.
+function stockAdvice201(id,q){
+ const rabbits=q.pop[0]+q.pop[5],foxes=q.pop[1]+q.pop[6]
+ if(id==='a2'&&hasLake()&&enabledLife(8)&&w.env.waterTemp<18)
+  return '锦鲤产卵需要水温达到 18°C，当前 '+w.env.waterTemp.toFixed(1)+'°C。'+(w.ctrl.seasons?'等春夏回暖再判断，暂不补鱼。':'若长期偏冷，可在造景台检查水温设置。')
+ if(id==='a2'&&q.pop[2]&&q.pop[2]>=q.animal[2])return '现有 '+q.pop[2]+' 条，当前参考容量 '+q.animal[2]+' 条。先等水藻恢复，保持浅岸，暂不补鱼。'
+ if(id==='a1'||id==='a6'){
+  if(!rabbits)return '球内还没有兔群。先种草、引入兔子，看到幼兔后再考虑狐狸。'
+  if(rabbits<Math.max(12,6*(foxes+1)))return '当前有 '+rabbits+' 只兔和 '+foxes+' 只狐。先让兔群恢复，暂不加狐。'
+  if(!foxes&&rabbits>=12&&id==='a1')return '先观察兔群能否连续繁殖，食物充足时再分次引入两只同种狐狸。'
+ }
+ if(id==='t2'&&webMass(1)<1.65*(1+q.patches[2]))return '先种三叶草或野花，再建立蚜虫群。等蚜虫恢复后再加瓢虫。'
+ if(id==='t1'&&!w.plants.some(aphidHost))return '还没有可取食的宿主，先种三叶草、灌木或野花。'
+ if((id==='t3'||id==='t4')&&w.waste<2)return '落叶还不够，等植物长成、枯落物积累后再引入。'
+ if((id==='t12'||id==='t13')&&hasLake()&&waterLitter()<2)return '底泥有机物太少，等待水中枯叶积累，暂不补充分解者。'
+ return ''
 }

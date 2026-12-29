@@ -25,6 +25,7 @@ function forecastPanel(){
   g.air=Math.min(g.air,oxygen())
   g.carbon=Math.min(g.carbon,w.env.co2)
   if(hasLake()){
+   if(enabledLife(8))g.peakTemp201=Math.max(g.peakTemp201??-Infinity,w.env.waterTemp)
    g.lake=Math.min(g.lake,w.env.lake)
    g.food=Math.min(g.food,w.algae)
    const t=(n?w.env.sun:sunlight(w.day))>0?'day':'night'
@@ -50,7 +51,7 @@ function forecastPanel(){
    marker.textContent='模拟进度　'+(n/40).toFixed(1)+' / '+days+' 天'
    return requestAnimationFrame(frame)
   }
-  forecasts193.set(owner,sim.trial193)
+  forecasts193.set(owner,sim.trial193);learned20('forecast')
   links['预演曲线']=()=>review193(sim.trial193,true)
   const reason=sim.study.failure||'未达成目标'
   wide('封闭预演 · '+(n/40).toFixed(2)+' 天','<div id="forecastResult"><b>'+(result&&result!=='win'?'预计中断 · '+reason:'预演期内未中断')+'</b>　正式目标 '+duration()+' 天<p class="muted">按当前模式和辅助策略模拟一次。最低值包含起点，短期结果无法保证全程成功。正式球未改变。同一页面内，下次封闭同一课题时自动对比本次预演。</p>'+groups.map(report).join('')+'</div>',links)
@@ -62,6 +63,7 @@ function forecastPanel(){
   if(g.air<17)risks.push('空气缺氧，检查有效日照和分解负荷。')
   if(g.carbon<24)risks.push('二氧化碳储量最低 '+g.carbon.toFixed(1)+'，暂缓加种，等待呼吸与分解释放碳。')
   if(g.lake<43&&!g.dry)risks.push('湖水最低 '+g.lake.toFixed(1)+'，封闭前检查水量和灌排取水。')
+  if(g.base[3]&&g.peakTemp201<18)risks.push('预演最高水温 '+g.peakTemp201.toFixed(1)+'°C，未达到锦鲤产卵所需的 18°C。短期存活不受此条件限制，长期观察可等春夏回暖。')
   if(g.base[3]&&g.food<6)risks.push('水藻最低 '+g.food.toFixed(1)+'，暂缓加鱼，恢复光照并检查水中养分。')
   if(g.base[2]&&g.end[1]>0&&g.end[1]<5)risks.push('兔群少于 5 只，先恢复草量和兔群，暂缓增加狐狸。')
   if(g.wet&&g.dry)risks.push('水面消失，检查灌排和蒸发。')
@@ -74,7 +76,7 @@ function forecastPanel(){
   if(g.wet)food.push('藻量 '+g.algae.toFixed(1)+' → '+g.last.toFixed(1))
   return '<section class="forecastGroup"><b>'+(i?'对照组':'实验组')+'　最低气氧 '+fmt(g.air)+' · 期末土水 '+Math.round(g.ground)+'</b>'+
    (g.phase.size?'<p>最低溶氧饱和度　白天 '+fmt(g.day)+'　夜间 '+fmt(g.night)+'</p><p>'+[...g.phase].join(' → ')+' · 期末底泥有机物 '+g.silt.toFixed(1)+'</p>':'')+
-   '<p>'+food.join('　')+'</p>'+risks.map(x=>'<div>• '+x+'</div>').join('')+balance194(group)+popCards194(group.current194,group.initial194,false)+'</section>'
+   '<p>'+food.join('　')+'</p>'+(risks.length?'<p class="box"><b>优先处理</b>　'+escapeText(risks[0])+'</p>'+(risks.length>1?'<details><summary>其他建议 · '+(risks.length-1)+' 项</summary>'+risks.slice(1).map(x=>'<p>'+escapeText(x)+'</p>').join('')+'</details>':''):'<p>短期内未发现紧急问题，可先观察，无需额外投放。</p>')+balance194(group)+popCards194(group.current194,group.initial194,false)+'</section>'
  }
  requestAnimationFrame(frame)
 }

@@ -1,0 +1,242 @@
+function networkDiagram(rows){
+ if(!rows.length)return '<div class="emptyWeb"><b>等待第一条生态联系</b><p>在造景台种植野花和三叶草，随后引入野蜂、蚜虫和瓢虫。恢复运行后，图中会出现实际取食和传粉记录。</p></div>'
+ const labels=[...new Set(rows.flatMap(r=>r.slice(0,2)))]
+ const rank=n=>{
+ const k=taxa.findIndex(t=>t[0]===n)
+ if(n==='铵态氮')return 2
+ if(['枯落物','水藻','底泥有机物'].includes(n)||tolerances.slice(7).some(t=>t[0]===n))return 0
+ if(k>=0)return [2,8,11].includes(k)?2:1
+ const animal=w.evo.nodes.find(a=>a.name===n)
+ return [0,4].includes(animal?.root)?1:2
+ }
+ const cols=[0,1,2].map(j=>labels.filter(n=>rank(n)===j))
+ const h=Math.max(176,Math.max(...cols.map(c=>c.length))*43+38)
+ const pos=new Map()
+ let nodes=''
+ const colors=['#385f39','#146965','#845327']
+ cols.forEach((col,j)=>{
+ const x=90+j*260
+ nodes+='<text x="'+x+'" y="18" fill="#687d70" font-size="12">'+['植物与碎屑','初级消费者与分解者','捕食、杂食与矿化'][j]+'</text>'
+ col.forEach((n,i)=>{
+ const y=30+(h-30)*(i+.5)/col.length
+ pos.set(n,[x,y])
+ nodes+='<g data-spec="'+labels.indexOf(n)+'" style="cursor:pointer"><rect x="'+(x-73)+'" y="'+(y-16)+'" width="146" height="32" rx="11" fill="'+colors[j]+'"/><text x="'+x+'" y="'+(y+5)+'" fill="white" font-size="14">'+escapeText(n.length>9?n.slice(0,8)+'…':n)+'</text></g>'
+ })
+ })
+ const links=rows.map(([a,b,t,n])=>{
+ let [x,y]=pos.get(a),[u,v]=pos.get(b),dir=Math.sign(u-x)||1
+ const col=t==='传粉'?'#d28a22':t==='取食'?'#4a9280':t==='矿化'||t==='死亡'?'#9f6842':'#8063bf'
+ if(t==='传粉'){y+=8;v+=8}
+ let start=x+dir*74,end=u-(u===x?-1:dir)*79
+ return '<path d="M'+start+' '+y+' C'+(start+dir*64)+' '+y+' '+(end+(u===x?1:-dir)*64)+' '+v+' '+end+' '+v+'" stroke="'+col+'" fill="none" stroke-width="'+Math.min(4,1.5+Math.sqrt(n)*.65)+'" '+(t==='取食'?'':'stroke-dasharray="5 3"')+' marker-end="url(#edge)"><title>'+escapeText(a+' → '+b+' · '+t+' '+n.toFixed(2))+'</title></path>'
+ }).join('')
+ return '<svg class="foodChart" viewBox="0 0 700 '+h+'" text-anchor="middle"><defs><marker id="edge" refX="6" refY="3" markerWidth="7" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L7 3 L0 6Z" fill="#57746b"/></marker></defs>'+links+nodes+'</svg>'
+}
+function foodPanel(tab=0,focus=''){
+ const m=bioMetrics(),locked=w.closed||w.pending||w.report
+ const allRows=Object.entries(networkFlows()).map(([key,n])=>[...key.split('|'),n]).sort((a,b)=>b[3]-a[3])
+ const rows=allRows.filter(r=>!focus||r.slice(0,2).includes(focus))
+ const names=[...new Set(rows.flatMap(r=>r.slice(0,2)))]
+ let content=''
+ if(tab===0){
+ content='<p>最近 3 个完整日及今天 · 实线从食物指向摄食者，橙色虚线为传粉，紫色为变态或繁殖，棕色为死亡或矿化。点击物种筛选。</p>'+(focus?'<button id="webClear">显示全部 · '+escapeText(focus)+'</button>':'')+networkDiagram(rows)
+ if(rows.length)content+='<table><tr><th>来源</th><th>去向</th><th>关系</th><th>累计量</th></tr>'+rows.map(([a,b,t,n])=>'<tr><td>'+escapeText(a)+'</td><td>'+escapeText(b)+'</td><td>'+t+'</td><td>'+(t==='传粉'?n+' 次':n.toFixed(3))+'</td></tr>').join('')+'</table>'
+ }
+ if(tab===1)content='<p>'+(locked?'封闭或结算期间仅可查看。':'点击卡片，随后在球内选择投放位置。每次引入 0.8 单位生物量。')+'　◆ '+w.funds+'　温度单位 °C</p><div class="ggrid">'+taxa.map(([n,type,l,h,a,b,c,tip],k)=>'<button class="gcard" data-release="'+k+'" style="--tone:'+ (aquaticTaxon(k)?'#4a99b1':k===3||k===4?'#9d755a':'#478b5d')+'" '+(locked||w.funds<c?'disabled':'')+'><b>'+n+'<em>◆ '+c+'</em></b><span>'+type+' · '+l+'–'+h+'°</span><span>'+(aquaticTaxon(k)?'溶氧 ≥ '+a+'%':(k===3||k===4?'土水 ':'湿度 ')+a+'–'+b+(k===3||k===4?'':'%'))+'</span><span>'+tip+'</span></button>').join('')+'</div>'
+ if(tab===2){
+ const data=w.web.days
+ content='<p>小型生物按局部种群模拟。折线为最近 14 天的生物量，每行独立缩放。蝌蚪和成蛙合计一种。</p><table><tr><th>种群</th><th>生物量</th><th>变化</th><th>当前限制</th></tr>'+taxa.map(([name],k)=>{
+ const group=w.web.patches.filter(a=>a.k===k)
+ const v=data.map(x=>x.mass[k]??0).concat(webMass(k))
+ const points=v.map((n,i)=>i*110/Math.max(1,v.length-1)+','+(25-23*n/Math.max(.1,...v))).join(' ')
+ return '<tr><td>'+name+'</td><td>'+webMass(k).toFixed(2)+'</td><td><svg width="100" height="28" viewBox="0 0 110 28"><polyline points="'+points+'" stroke="#267967" stroke-width="2" fill="none"/></svg></td><td>'+(group.length?[...new Set(group.map(a=>a.reason))].join(' / '):v.some(Boolean)?'已消失':'未引入')+'</td></tr>'
+ }).join('')+'</table><p>香农指数和均匀度按各物种生物量占比计算。丰富度相同的生态球，单一物种占比越高，均匀度越低。</p>'
+ }
+ if(tab===3)content='<h3>食物网观察 · 12 天</h3><p>维持植物或水藻，以及至少三种小型生物。其中需有初级消费者，并保留蚯蚓、腐生真菌、水虱或水生真菌之一。主界面选择「食物网观察」后封闭。</p><div class="box"><b>草甸观察</b><p>先种野花和三叶草，再放野蜂、蚜虫、腐生真菌。等蚜虫建立种群后，引入瓢虫。观察传粉、取食和捕食是否持续。</p></div><div class="box"><b>浅水观察</b><p>先注水并引藻，再栽水草。引入水蚤、水虱与水生真菌，待水蚤充足再少量引入仰泳蝽。岸边留出湿润草地和昆虫。蝌蚪需要足够食物和适宜水质才能变态。</p></div><div class="box"><b>碎屑循环</b><p>植物凋落及生物死亡产生有机碎屑。蚯蚓和真菌利用碎屑，呼吸与矿化将养分送回环境。未引入时仍有基础分解。</p></div><p>研究证据看物种丰富度、摄食联系、均匀度与近 8 天的稳定性。温湿度范围、种群大小与时间均为游戏简化值。</p>'
+ if(tab===4)content=carryingTable()
+ if(hasLake()&&[1,2,4].includes(tab)){
+  const food=webMass(5)+w.web.patches.reduce((n,a)=>n+(a.k===7&&a.age<2?a.b:0),0)
+  const msg=wetOxygen()<55?'溶氧偏低，先减少有机物负荷，暂缓添加分解者。':food<Math.max(1.6,webMass(11)*3)?'先补充水藻与水蚤，待猎物群稳定再放仰泳蝽。':waterLitter()<1?'沉水碎屑较少，暂缓增加水虱和水生真菌。':'猎物与碎屑充足，可在水蚤附近少量引入仰泳蝽。'
+  content='<div class="box"><b>浅水食物链</b>　猎物 '+food.toFixed(1)+' · 仰泳蝽 '+webMass(11).toFixed(1)+' · 底泥有机物 '+waterLitter().toFixed(1)+'<p>'+msg+'</p></div>'+content
+ }
+ if(tab!==4&&(tab===1||tab===2||webMass(2)||w.study.active?.targets.includes('t1')))content='<div class="box"><b>蚜虫与瓢虫</b><p>'+aphidGuide()+'</p></div>'+content
+ wide('食物网 · '+sceneName(),'<div class="gardenHead"><div>物种数<b>'+m.rich+'</b></div><div>香农指数<b>'+m.H+'</b></div><div>均匀度<b>'+m.even+'%</b></div><div>近期联系<b>'+allRows.length+'</b></div></div><div class="gTabs">'+['联系图','引入生物','种群监测','观察指南','搭配建议'].map((n,i)=>'<button data-web="'+i+'" class="'+(i===tab?'chosen':'')+'">'+n+'</button>').join('')+'</div>'+content,{种植:()=>studio(2),环境台:climateConsole})
+ all('[data-web]').forEach(el=>el.onclick=()=>foodPanel(+el.dataset.web))
+ all('[data-spec]').forEach(el=>el.onclick=()=>foodPanel(0,names[+el.dataset.spec]))
+ if($('#webClear'))$('#webClear').onclick=()=>foodPanel()
+ all('[data-release]').forEach(el=>el.onclick=()=>{
+ const k=+el.dataset.release
+ dlg.close();setBrush({id:'taxon'+k,label:webName(k),tip:k===1?'点选三叶草、野花、灌木或莎草旁的陆地':k===2?'点选蚜虫群附近，先少量投放':aquaticTaxon(k)?'点击水面':k===8?'点击湿润岸边':'点击食物附近的陆地'})
+ })
+}
+function patchPose(a,t){
+ const k=a.k,water=aquaticTaxon(k),fly=(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
+ const s=clamp(Math.sqrt(a.b),.55,1.35)/scaleWorld()
+ const phase=t*1.6+a.id*17
+ if(k>=14){
+  const prev=a.prev20,f=prev?clamp((w.day-prev[2]+blend*.025)*4,0,1):1
+  const x=prev?prev[0]+(a.x-prev[0])*f:a.x,z=prev?prev[1]+(a.z-prev[1])*f:a.z
+  const bed=height(x,z),bask=k===19&&w.env.sun>.3&&bed>-.3
+  const up=k===18?(a.rest20?.48:.62+.16*Math.sin(phase)):k===14&&micro(a).shadow>.25?.32+.22*Math.sin(phase*.7):0
+  const y=water?bask?.078:Math.max(bed+.04,k===21?bed+.05:-.12+.018*Math.sin(phase)):bed+.085*s+up*s
+  return {x,y,z,s,phase,fly:false}
+ }
+ const x=a.x+(fly?.21*Math.cos(phase):0),z=a.z+(fly?.21*Math.sin(phase):0)
+ const y=water?Math.max(height(x,z)+.025,[6,12,13].includes(k)?height(x,z)+.035:-.11):height(x,z)+(fly?.45+.09*Math.sin(phase*2):.07*s)
+ return {x,y,z,s,phase,fly}
+}
+function inspectPatch(a){
+ smallGenes(a)
+ const [name,group,lo,hi,l,h,cost,tip]=taxa[a.k],m=micro(a),water=aquaticTaxon(a.k)
+ const [reason,pressure]=webSite(a.k,a)
+ const site=water?waterLabel()+' · 溶氧 '+Math.round(wetOxygen())+'%':'气温 '+m.temp.toFixed(1)+' °C · 湿度 '+Math.round(m.rh)+'% · 土水 '+Math.round(m.soil)
+ const progress=a.k===7?'变态进度 '+Math.min(100,Math.floor(a.age*20))+'% · 还需足够生物量和湿润岸边':a.k===8?'繁殖进度 '+Math.min(100,Math.floor(a.age/6*100))+'% · 还需食物和合适的水域':'适宜温度 '+lo+'–'+hi+' °C'
+ wide(name+' · 种群 #'+a.id,'<div class="career"><b>'+group+' · 生物量 '+a.b.toFixed(2)+'</b><b>'+a.reason+'</b></div><p>'+tip+'</p><div class="box">'+site+'<br>'+progress+'<br>'+lifeStage(a)+' · F'+a.generation+' · 亲代 '+(a.parent?'#'+a.parent:'初始种群')+'</div>'+traitBars(smallLabels,a.traits)+'<p>环境压力 '+Math.round(pressure*100)+'%'+(pressure>.01?' · '+reason:'')+'　近期连续缺食 '+(a.hungry||0).toFixed(1)+' 天</p><p>一个模型代表当地一个种群。生物量随摄食、繁殖、代谢和捕食变化。</p>',{查看联系:()=>foodPanel(0,name),种群监测:()=>foodPanel(2)})
+}
+function drawWebLife(t,d){
+ for(const a of w.web.patches){
+ const k=a.k,{x,y,z,s,phase,fly}=patchPose(a,t)
+ const stage=lifeStage(a)
+ life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a);life.target(null)
+ }
+}
+let gentle195=false
+try{gentle195=localStorage.getItem('habitat.gentle195')==='1'}catch{}
+const charms195=[0xe9ac35,0x89bd59,0xd35742,0xb98361,null,0x489cce,null,null,null,0x4ba56c,0xe49235,0x5878b5,0x8499ac]
+function patchShape(d,k,x,y,z,s,phase,fly,stage,a){
+ if(k>=14)return faunaShape20(d,k,x,y,z,s,phase,a?.dir20||0,a?.rest20,a?.curl20)
+ if(gentle195&&charms195[k]){
+  const c=charms195[k],tilt=.16*Math.sin(phase)
+  d('gem',c,x,y,z,.103*s,.096*s,.099*s,0,phase*.3,tilt)
+  d('gem',0xfff6cb,x+.03*s,y+.068*s,z+.032*s,.033*s,.027*s,.031*s)
+  for(const j of [-1,1])d('rock',j===1?0xbee47e:0x4f996c,x+j*.044*s,y+.104*s,z,.066*s,.026*s,.034*s,0,0,j*.5+tilt)
+  return
+ }
+ if(stage==='卵'||stage==='蛹'){
+ for(let i=-1;i<=1;i++)d('rock',stage==='卵'?0xffe8b3:0xa66b33,x+i*.055*s,y,z,.035*s,.06*s,.039*s)
+ }else if(stage==='幼虫'||stage==='若虫'||stage==='若蚜'){
+ for(let i=-2;i<=2;i++)d('rock',i%2?0xa8c361:0x607c38,x+i*.035*s,y,z+.022*Math.sin(i+phase),.036*s)
+ }else if(k===11){
+ d('rock',0x485645,x,y,z,.11*s,.047*s,.055*s)
+ d('rock',0xe6cd89,x+.075*s,y,z,.045*s)
+ for(const j of [-1,1]){
+ d('cube',0x917443,x-.045*s,y,z+j*.099*s,.021*s,.018*s,.162*s,0,j*(.52+.25*Math.sin(phase*4)))
+ d('rock',0x231d24,x+.087*s,y+.022*s,z+j*.034*s,.018*s)}
+ }else if(k===12){
+ for(let j=-3;j<=3;j++){d('rock',j%2?0x846954:0xb79b75,x+j*.033*s,y,z,.034*s,.035*s,(.071-.009*Math.abs(j))*s)
+ d('cube',0x674937,x+j*.033*s,y-.016*s,z,.012*s,.015*s,.172*s)}
+ }else if(k===13){
+ for(let j=0;j<6;j++){
+ const u=x+.078*s*Math.sin(j),v=z+.078*s*Math.cos(j)
+ d('rock',0xae6f39,u,y,v,.084*s,.025*s,.045*s)
+ d('rock',0xffefc6,u,y+.027*s,v,.044*s,.036*s,.038*s)}
+ }else if(k===4){
+ for(let i=-1;i<=1;i++){d('log',0xfce5bd,x+i*.105*s,y,z,.03*s,.18*s,.03*s);d('rock',i?0xc88652:0xaf653a,x+i*.105*s,y+(.1-.04*Math.abs(i))*s,z,.104*s,.066*s,.105*s)}
+ }else if(k===3){
+ for(let i=-3;i<=3;i++)d('rock',0xbb6950,x+i*.044*s,y-.025,z+Math.sin(i+phase)*.042,.034*s,.028*s,.033*s)
+ }else if(k===8){
+ d('rock',0x538e35,x,y+.026,z,.155*s,.115*s,.138*s)
+ for(let j of [-1,1]){d('rock',0x7db346,x+j*.128*s,y-.02,z-.054*s,.09*s,.07*s,.13*s);d('rock',0xf9efa4,x+j*.067*s,y+.103*s,z+.08*s,.052*s);d('rock',0x243632,x+j*.067*s,y+.11*s,z+.121*s,.025*s)}
+ }else if(k===6){
+ d('rock',0xb77543,x,y+.04,z,.09*s,.095*s,.07*s)
+ d('rock',0xffcf77,x+.02,y+.045,z+.064*s,.04*s)
+ }else if(k===7||k===5){
+ for(let j=0;j<(k===5?5:2);j++){
+ const u=x+.105*Math.sin(phase+j*4),v=z+.108*Math.cos(phase+j*4)
+ d('rock',k===5?0xf6c383:0x31473e,u,y,v,(k===5?.025:.05)*s)
+ if(k===7)d('cube',0x455c4b,u-.055*s,y,v,.134*s,.018*s,.022*s,0,.3*Math.sin(phase*3))
+ }
+ }else{
+ const hue=[0xe6a528,0x8cbe39,0xe04635,0,0,0,0,0,0,0x80a13e,0xffbc33][k]
+ d('rock',hue,x,y,z,.093*s,.063*s,.067*s)
+ d('rock',0x253c34,x+.079*s,y,z,.046*s)
+ for(let j of [-1,1]){
+ if(fly)d('rock',0xe4f9ff,x,y+.063*s,z+j*.065*s,.044*s,.018*s,.098*s,.55*Math.sin(phase*13))
+ if(k===2||fly)d('rock',0x342e2e,x+j*.037*s,y+.05*s,z,.017*s,.018*s,(fly?.047:.016)*s)
+ if(k===9)d('log',0x637622,x-.064*s,y,z+j*.063*s,.014*s,.19*s,.014*s,0,0,.96)
+ }
+ }
+ if([0,1,2,9,10].includes(k)&&stage==='成虫'){
+ for(const j of [-1,1]){
+ for(let i=-1;i<=1;i++)d('log',0x253c34,x+i*.054*s,y-.032*s,z+j*.062*s,.006*s,.11*s,.006*s,-j*.87,0,i*.44)
+ d('log',0x253c34,x+.125*s,y+.042*s,z+j*.026*s,.005*s,.08*s,.005*s,j*.6,0,-.54)
+ if(k===2)for(let i=-1;i<=1;i++)d('rock',0x222831,x+i*.048*s,y+(.052-.012*Math.abs(i))*s,z+j*.031*s,.012*s)
+ }
+ }
+}
+
+function carryingTable(){
+ const q=limits(true),hints=['草丛 → 兔 → 狐，先恢复地被','先让兔群稳定繁殖，给越冬和幼狐留足猎物','水藻、水蚤与蝌蚪，保留浅岸','浅水滤食藻类、水蚤与螺，留出湖岸','保留灌木与草地，和兔分摊嫩叶']
+ const links=['野花与三叶草提供花蜜','三叶草、野花、莎草与灌木','先建蚜虫群，留足繁殖空间','保湿表土，留枯落物','与蚯蚓共享枯落物','给水藻留光，减少鱼群','保留藻类和适宜水质','留有藻类的浅水及湿岸','岸边搭配蚱蜢、蚜虫与蚯蚓','草地配野花，避免与兔争食','成虫需花源，幼虫需蚜虫','先建立水蚤群，水草可为猎物提供庇护','与水生真菌共享底泥有机物，避免鱼群过密','保留底泥有机物和溶氧，搭配水虱']
+ const plants=['留草地供兔和蚱蜢','间隔种植，避免遮蔽草地','','冷凉湿地，减少遮阴','与仙人掌共用干地','乔木下保湿','给蚜虫和鹿留嫩叶','浅水留光，保留开阔水面','干燥向阳，减少灌水','留出林窗给蕨类','配野蜂和食蚜蝇','供蚜虫取食，配传粉者','种在湿岸，给水生动物提供庇护']
+ const rows=allIds().map(id=>{
+ const k=+id.slice(1),i=k>=5?k-5:k
+ let n,cap,unit,tip,fit
+ if(id==='algae'){
+ n=+w.algae.toFixed(1);unit='藻量';cap=Math.floor(w.waterArea*8*area()*.72);tip='保留受光水面，控制鱼、螺与水蚤';fit=canStock(9)
+ }else if(id[0]==='p'){
+ n=q.plants[k];unit='株';tip=plants[k];fit=canStock(7+k)
+ cap=q.seedlings[k]
+ }else if(id[0]==='t'){
+ n=q.patches[k];unit='群';tip=links[k]||taxa[k][7];cap=q.tiny[k]
+ const test=webSpot(k);fit=!!test&&test.r<.8
+ }else{
+ n=q.pop[k];unit='只';tip=hints[i];fit=canStock(k)
+ const other=i<2?q.pop[k>=5?i:i+5]:0
+ cap=Math.max(0,q.animal[i]-other)
+ if(i<2)tip+=' · 共享同类额度'
+ }
+ if(!fit)cap=0
+ const ceiling=id==='algae'?Math.floor(Math.max(12,w.waterArea*8*area())*1.2):id[0]==='p'?Math.max(0,q.totalPlants-w.plants.length+n):id[0]==='t'?Math.min(q.limit[k],patchCapacity()-w.web.patches.length+n):Math.max(0,q.stock[i]-(i<2?q.pop[k>=5?i:i+5]:0))
+ const target=cap?Math.max(1,Math.round(cap*.35))+'–'+cap:'0'
+ return '<tr><th>'+subjectName(id)+'</th><td>'+n+' '+unit+'</td><td>'+target+'</td><td>'+ceiling+'</td><td>'+(!fit?'环境不适':!cap?'资源不足':n>cap?'超出建议量':n?'可观察':'可考虑引入')+' · '+tip+'</td></tr>'
+ })
+ return '<p>按当前水陆面积、食物、氧气和适生条件估算。每行假定其他种群保持现状，共享资源不能重复分配。自然繁殖受资源与环境限制。人工投放上限含已有数量，仅按空间计算。过量投放会加剧竞争。观赏模式保护名册动物，资源不足仍会限制繁殖。</p><table><tr><th>物种</th><th>当前</th><th>建议量</th><th>投放上限</th><th>搭配与限制</th></tr>'+rows.join('')+'</table>'
+}
+
+function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false){
+ const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
+ const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest?0:Math.sin(t*4.4)
+ s*=[1.06,.94,.76,.73,.86,1,.77,.65][k-14]
+ function part(c,u,v,h,l,m,n,rx=0,type='cube'){
+  d(type,c,x+s*(u*cs+h*sn),y+s*v,z+s*(h*cs-u*sn),l*s,m*s,n*s,rx,dir)
+ }
+ if(k===15&&roll){part(0x825436,0,.03,0,.13,.13,.13,0,'rock');return}
+ if(k===20||k===21){
+  const fish=k===20
+  part(coat,0,0,0,.062,.071,.19,0,'rock')
+  part(coat,.045*beat,0,-.17,.075,.075,.086,0,'gem')
+  for(const j of [-1,1]){
+   part(ink,j*.037,.02,.117,.024,.026,.023)
+   if(fish)for(let r=-1;r<=1;r++)part(0x244460,j*(.054-.01*Math.abs(r)),r*.024,0,.009,.012,.2)
+   else{
+    part(0xffb095,j*.025,.03,.2,.008,.009,.18,-.31)
+    for(let r=-1;r<=1;r++)part(coat,j*.045,-.043,r*.06,.014,.08,.014,.3*beat)
+   }
+  }
+  return
+ }
+ const bird=k===18,turtle=k===19
+ part(coat,0,.014,0,.107,bird?.12:.09,.149,0,'rock')
+ if(turtle)part(0x445537,0,.047,-.02,.146,.093,.17,0,'rock')
+ const head=bird?.137:turtle?.015:k===15?.01:.081
+ part(bird?ink:k===15?cream:coat,0,head,.116,.14,.132,.129)
+ for(const j of [-1,1]){
+  part(ink,j*.048,head+.013,.181,.023,.029,.016)
+  if(bird){
+   part(cream,j*.072,head-.016,.13,.012,.055,.064)
+   part(0x4d7082,j*.101,.04,-.03,.052,.104,.19,.55+beat*.53)
+  }else if(!turtle&&k!==15){
+   part(coat,j*.049,head+.076,.1,.046,k===14?.085:.054,.038)
+   part(0xffba98,j*.049,head+.075,.12,.025,.037,.009)
+  }
+  for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*.081,.043,.066,.05,beat*j*r*.55)
+ }
+ part(bird?0xe28923:ink,0,head-.017,.19,.035,.026,bird?.068:.024)
+ if(k===14){
+  part(coat,0,.09,-.155,.07,.146,.07,-.42,'rock')
+  part(0xe88943,0,.226,-.17,.084,.112,.084,.55,'rock')
+ }else if(k===15){
+  for(let r=-1;r<=1;r++)for(let j=-1;j<=1;j++)part(j?0x724332:0x925e40,j*.058,.08,r*.067,.052,.13,.05,-.5,'pine')
+ }else if(!turtle)part(bird?ink:coat,0,.013,-.168,bird?.075:.024,.024,k===16?.23:.145,.2)
+}

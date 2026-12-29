@@ -1,0 +1,99 @@
+
+// One snapshot per tray. Never rescore inside sort or on animation frames.
+function suggest20(id,L){
+ const q=w.study.active?.uid===w.lab.tracked?w.study.active:null
+ const goal=q?.targets?.includes(id),missing=goal&&quantity(id)<.035
+ const species=id==='algae'||/^[pat]\d+$/.test(id)
+ if(!species){
+  const needsWater=q?.water||[1,2].includes(w.mode)
+  const score=id==='water'&&!hasLake()&&needsWater?95:id==='climate'&&q&&researchTasks(q).some(x=>!x[0]&&x[2]==='apply')?85:id==='web'&&w.mode===4?60:0
+  return {score,label:score?'优先推荐':''}
+ }
+ const k=+id.slice(1),a=id[0]==='a'&&id!=='algae',t=id[0]==='t',algae=id==='algae',root=a&&k>=5?k-5:k
+ const count=algae?Math.round(w.algae):a?L.pop[k]:t?L.patches[k]:L.plants[k]
+ const cap=algae?Math.round(lakeSize()):a?Math.max(0,L.animal[root]-(root<2?L.pop[k>=5?root:root+5]:0)):t?L.tiny[k]:L.seedlings[k]
+ const water=needWater(id)
+ const temp=water&&id!=='a3'&&id!=='t8'?w.env.waterTemp:w.env.temp
+ const [,lo,hi]=t?taxa[k].slice(1):tolerances[a?k:algae?9:k+7]
+ const lots=stockpile().filter(l=>l.base===id)
+ const food=a?['先恢复草地','先建立稳定兔群','先恢复藻类和水蚤','补足浅水食物','先恢复乔木和草地'][root]:t?taxa[k][7]:'检查土壤和光照'
+ const unit=algae?' 藻量':a?' 只':t?' 群':' 株'
+ let label='适宜投放',score=15,why='环境与承载量允许，按需引入'
+
+ const locked=a&&(k>=5?rank()<introductions[k-5].level:!has('duck')&&k===3||!has('deer')&&k===4)
+ const blocked=water&&!hasLake()?'需要先建立水域':locked?'尚未解锁':!canEditBall(w)?'实验或结算期间不可投放':intakeReason(id,L)
+ const lowO=water&&id!=='a3'&&id!=='t8'&&wetOxygen()<55
+ const target=cap>0?Math.max(1,Math.floor(.72*cap)):0
+ if(blocked){score=-100;label='无法投放';why=blocked}
+ else if(temp<lo||temp>hi||lowO||a&&!canStock(k)||!t&&!a&&plantStress(algae?2:k)>.33||t&&!water&&(humidity()<taxa[k][4]||humidity()>taxa[k][5])){
+  score=-60;label='暂缓投放';why=lowO?'溶氧不足':temp<lo?'温度偏低':temp>hi?'温度偏高':'环境压力较高，核对湿度、光照与水分'
+ }else if(!cap||count>=cap){score=-45;label='暂缓投放';why=cap?'已达建议容量，先观察或适量收集':food}
+ else if(count>=target&&count>0||a&&root===1&&L.pop[0]+L.pop[5]<6*(1+L.pop[1]+L.pop[6])||w.ctrl.seasons&&season()===2&&lo>8){
+  score=1;label='谨慎投放';why=count>=target?'接近建议容量，先观察变化':root===1&&a?'兔群可能不足以支撑新增捕食者':'临近冬季，留意低温'
+ }else{
+  const support=q?.targets?.some(x=>({'a0':['p0','p11'],'a1':['a0','p0'],'a2':['algae','t5'],'t1':['p11','p10'],'t2':['t1','p11']})[x]?.includes(id))
+  const gap=!count&&((!w.plants.length&&id==='p0')||(w.waste>12&&[3,4].includes(k)&&t&&!activeTaxa().has(3)&&!activeTaxa().has(4))||id==='algae'&&hasLake()&&w.pond.length)
+  score=(missing?85:support&&!count?68:gap?57:goal?40:15)+(lots.length?6:0)+(q?.focus===id?4:0)
+  if(score>=35){label='优先推荐';why=missing?'追踪课题尚缺此种群':support?'先建立课题所需的食物基础':gap?'补足食物网缺口':'课题相关，可少量补充'}
+ }
+ return {score,label,why:(goal&&score<10?'课题相关，但':'')+why,count,unit,cap,add:score>5?Math.max(0,Math.min(target-count,Math.ceil(cap*.18))):0,temp,water,stock:lots.map(lotSize).join('、')}
+}
+function hover20(b,id,h){
+ if(!h.unit)return
+ b.removeAttribute('title')
+ let timer,tip,held=false
+ function close(){clearTimeout(timer);tip?.remove();tip=null}
+ function open(){
+  close()
+  if(!b.isConnected||!b.getClientRects().length)return
+  const [type,range,help]=description(id),guide=fieldGuide[id]
+  learned20('tip');tip=document.createElement('aside');tip.className='tip20';tip.setAttribute('role','tooltip')
+  tip.innerHTML=plate(id)+'<b>'+subjectName(id)+'</b><br><i>'+guide[1]+'</i><p>'+type+' · '+range+'<br>'+help+'</p><p>实测 '+h.temp.toFixed(1)+' °C · '+(h.water?'溶氧 '+wetOxygen().toFixed(0)+'%':'湿度 '+humidity().toFixed(0)+'% · 土水 '+Math.round(w.env.ground))+'<br>当前 '+h.count+h.unit+' · 建议容量 '+h.cap+h.unit+'<br>本次建议补充 '+h.add+h.unit+(h.stock?'<br>仓库已有 '+h.stock+'，优先调入':'')+'</p><strong>'+h.label+' · '+h.why+'</strong>'
+  document.body.appendChild(tip)
+  const r=b.getBoundingClientRect(),y=r.top-tip.offsetHeight-9
+  tip.style.left=clamp(r.x,6,innerWidth-tip.offsetWidth-6)+'px'
+  tip.style.top=Math.max(5,y)+'px'
+ }
+ b.onpointerenter=e=>{if(e.pointerType!=='touch')timer=setTimeout(open,300)}
+ b.onpointerleave=b.onblur=close
+ b.onfocus=()=>{if(b.matches(':focus-visible'))timer=setTimeout(open,300)}
+ b.onpointerdown=e=>{close();held=false;if(e.pointerType==='touch')timer=setTimeout(()=>{held=true;open()},480)}
+ b.onpointercancel=close
+ b.onpointerup=()=>clearTimeout(timer)
+ b.addEventListener('click',e=>{if(held){e.stopImmediatePropagation();held=false}else close()},true)
+}
+function clearTip20(){document.querySelectorAll('.tip20').forEach(el=>el.remove())}
+document.addEventListener('pointerdown',clearTip20,true)
+document.addEventListener('scroll',clearTip20,true)
+
+
+// Store milestones on the shared lab. Older saves opt in from the handbook.
+function learned20(key){
+ const progress=w?.lab?.learn20
+ if(progress&&!progress[key]){progress[key]=true;hud()}
+}
+document.addEventListener('click',event=>{
+ const key=event.target.closest('#season,#foodWeb,#forecast,#papers,#analytics,#mail198')?.id
+ if(key)learned20(key)
+},true)
+function tour20(){
+ const p=w.lab.learn20
+ if(!p||p.done)return null
+ const plant=['p0','p12','p3','p4','p9'][w.ctrl.target]||'p0'
+ const started=w.plants.some(a=>a.b>.08)||w.algae>.5
+ const rows=[
+ [p.view,'观察 · 拖动视角或滚轮缩放','view'],
+ [p.season||started,'造景 · 查看环境台与气候目标','environment'],
+ [hasLake()||started||w.ctrl.target===2,'造景 · 注水建立水域','water'],
+ [p.preset||started,'造景 · 填入参考值并应用','climate'],
+ [started||!inRange(w.env.ground,...climates[w.ctrl.target][3]),'造景 · 等待土水达标或调整灌排','wait'],
+ [p.tip,'建群 · 悬停查看物种需求',plant],
+ [started,'建群 · 在绿色区域投放生产者',plant],
+ [p.foodWeb,'平衡 · 查看食物网与搭配建议','web'],
+ [p.forecast,'实验 · 查看封闭预演','forecast'],
+ [p.report,'实验 · 完成一次封闭实验',problem()? (w.mode===3?plant:'study'):'seal'],
+ [p.papers||p.mail198,'实验 · 查看研究室或投稿进度','papers']]
+ if(problem()&&w.mode!==3&&rows.slice(0,-2).every(t=>t[0]))return null
+ if(rows.every(row=>row[0])){p.done=true;return null}
+ return rows
+}

@@ -1,0 +1,218 @@
+// Elapsed time is measured in simulation ticks (40/day). The preview belongs
+// to the open globe only until sealing, then becomes part of the saved trial.
+const forecasts193=new WeakMap(),observed193=new WeakMap()
+function loss193(name,reason,k,info=''){
+ const ref=observed193.get(w)
+ if(!ref?.t.live)return
+ const {t,g}=ref,losses=g.losses??=[]
+ const item=losses.find(a=>a.name===name&&a.reason===reason)
+ if(item){item.count++;return}
+ if(losses.length>=60)return
+ losses.push({name,reason,k,info,count:1,n:t.offset+Math.round((w.day-t.start)*40)})
+}
+const metrics193=['时刻','空气氧气 %','溶氧饱和度 %','草量','兔子','狐狸','锦鲤','水藻','底泥有机物','水中养分','气温 °C','相对湿度 %','土水','湖水','水温 °C','藻华强度 %','二氧化碳','小型生物种数','研究对象存量','辅助功率 %','土壤养分','绿头鸭','梅花鹿','底泥耗氧速率 / 天','有效光照 h']
+const day193=n=>+(n/40).toFixed(3)
+function start193(legacy){
+ const q=w.study.active,plan=forecasts193.get(w)
+ const key=JSON.stringify([w.mode,q?.uid,q?.focus,q?.branchTag,q?.key,q?.a,q?.b,q?.pair,duration(),styleIndex(),ruleMask()])
+ const conditions=JSON.stringify([w.env.air,w.env.dissolved,w.env.co2,w.env.ground,w.env.temp,w.env.waterTemp,w.env.silt,w.env.lakeN,w.waste,w.web.patches.length,w.ctrl,w.garden.layers,w.garden.filter,w.assistMode,w.openPower,w.id,w.soil,w.env.lake,w.day,stats(),w.algae])
+ if(w.trial193?.reason)w.failed193=w.trial193
+ const t=w.trial193={key,conditions,start:w.day,live:true,legacy,offset:legacy?Math.round(w.streak*40):0,title:q?.name||modes[w.mode],goal:duration(),groups:[],status:'进行中'}
+ if(q?.focus)t.subject=subjectName(q.focus)
+ if(plan?.key===key&&!legacy){
+  t.plan=plan.groups.map(g=>g.rows)
+  t.changed=plan.conditions!==conditions
+ }
+ forecasts193.delete(w)
+ sample193(true)
+}
+function sample193(force){
+ const t=w.trial193,q=w.study.active,n=t.offset+Math.round((w.day-t.start)*40)
+ const record=force||n% (n<=320?10:20)===0
+ function capture(i){
+  const g=t.groups[i]??={rows:[],events:[],minAir:100,minWet:null}
+  if(observed193.get(w)?.t!==t)observed193.set(w,{t,g})
+  if(!g.initial194){g.initial194=population194();g.current194=g.initial194;g.since194=n}
+  if(force||n%40===0)g.current194=n===t.offset?g.initial194:population194()
+  const e=w.env,wet=hasLake(),air=oxygen(),do2=wet?wetOxygen():null
+  const prior=g.events.length
+  function flag(key,msg,k){
+   if(!g.events.some(a=>a[1]===key))g.events.push([n,key,msg,k])
+  }
+  const lowAir=air<g.minAir,lowWater=wet&&(g.minWet==null||do2<g.minWet)
+  if(lowAir){g.minAir=air;g.airAt=n}
+  if(lowWater){g.minWet=do2;g.wetAt=n}
+  if(air<17)flag('air','空气氧气降至警戒范围 · '+air.toFixed(1)+'%',1)
+  if(wet&&do2<55)flag('wet',(e.sun>0?'白天':'夜间')+'溶氧偏低 · '+do2.toFixed(1)+'%',2)
+  if(g.rows.at(-1)?.[0]===n)return
+  if(!record&&prior===g.events.length&&!lowAir&&!lowWater)return
+  const [grass,r,f,fish,duck,deer]=stats(),small=activeTaxa()
+  const row=[n,air,do2,grass,r,f,fish,w.algae,e.silt||0,e.lakeN||0,e.temp,humidity(),e.ground,e.lake,wet?e.waterTemp:null,100*(e.bloom||0),e.co2,small.size,q?(q.branchTag?branchMass(q):focusValue(q.focus)):null,100*supportPower(),w.soil,duck,deer,40*(e.flux?.benthic||0),effectiveLight()]
+  const first=g.rows[0]
+  const point=row.map(v=>Number.isFinite(v)?Math.round(v*100)/100:null)
+  if(lowAir)g.airPoint=point
+  if(lowWater)g.waterPoint=point
+  if(!record&&prior===g.events.length)return
+  g.rows.push(point)
+  if(first?.[2]!=null&&!wet)flag('dry','湖水不足，水面消失',13)
+  if(wet&&lakeState()==='藻华')flag('bloom','出现藻华 · 藻量 '+w.algae.toFixed(1),7)
+  if(wet&&lakeState()==='藻华衰退')flag('crash','藻华衰退，检查底泥耗氧',23)
+  if(wet&&waterLitter()>lakeSize()*.42)flag('silt','底泥有机物堆积 · '+waterLitter().toFixed(1),8)
+  if(wet&&fish&&w.algae<6)flag('algae','锦鲤饵料偏少 · 藻量 '+w.algae.toFixed(1),7)
+  if((r||deer)&&grass<28)flag('grass','草量低于 28 · 余 '+grass,3)
+  if(f&&r<5)flag('rabbit','狐狸猎物少于 5 只 · 余 '+r,4)
+  if(e.co2<24)flag('carbon','二氧化碳储量低于 24',16)
+  if(first)for(const k of [4,5,6,21,22,18])if(first[k]>0&&row[k]<.01)flag('lost'+k,metrics193[k]+'归零',k)
+  const hungry=w.web.patches.find(a=>a.hungry>=1)
+  if(hungry)flag('hungry',webName(hungry.k)+'持续缺食',17)
+  const stressed=creatures().find(a=>a.strain>.45&&a.risk>.62)
+  if(stressed)flag('stress',kinds[kind(stressed)]+'承压 · '+stressed.limiting,kind(stressed)===2?14:10)
+  if(q?.tier===3){
+   const risk=alerts().find(a=>a.risk===2)
+   if(risk){flag('danger','危机 · '+risk.label+' '+risk.x,1);g.crisis=risk.label+' '+risk.x+'。'+risk.tip}
+  }
+ }
+ capture(0)
+ if(w.study.twin)withControl(w.study.twin,()=>capture(1))
+}
+function finish193(status,reason=''){
+ const t=w.trial193
+ if(!t?.live)return
+ sample193(true)
+ t.live=false;t.status=status;t.reason=reason
+ const q=w.study.active
+ if(q){
+  t.missing=q.targets.filter(id=>focusValue(id)<.01).map(subjectName)
+  if(q.branchTag)t.branch=[w.review.verification?.['tag'+q.branchTag]||0,verificationDays(q)]
+ }
+ if(w.mode===7)t.advance=w.review.long.advance
+ if(reason)delete w.failed193
+}
+function advice193(t,g){
+ const rows=g.rows,last=rows.at(-1),has=k=>g.events.some(a=>a[1]===k),tips=[]
+ const add=(k,text)=>tips.push([k,text])
+ const why=t.reason||''
+ for(const a of (g.losses||[]).filter(a=>why.includes(a.name)||a.name==='锦鲤'&&why.includes('鱼')||t.subject===a.name||t.missing?.includes(a.name))){
+  if(a.reason==='达到寿命')add(a.k,a.name+'有 '+a.count+' 只达到寿命。查看动物名册中的年龄结构，保留不同代的幼体和成年配偶。')
+  if(a.reason==='被狐狸捕食')add(4,'已记录 '+a.count+' 次狐狸捕食兔子。增加灌丛掩护，待兔群产生下一代再封闭。')
+  if(a.reason==='能量耗尽')add(a.k,a.name+'有 '+a.count+' 只耗尽能量。检查食物分布和取食距离，减少同一区域竞争。')
+  if(a.reason.startsWith('环境压力'))add(a.k,a.name+'首次因累积环境压力死亡时，'+a.info+'。先调整附近微环境，再重新测量。')
+ }
+ if(t.branch&&t.branch[0]<t.branch[1]&&why)add(18,'复核只记录到 '+t.branch[0]+' 天，需要 '+t.branch[1]+' 天。先恢复指定分支，确认它在当前球繁殖后再封闭。')
+ if(t.missing?.length&&g===t.groups[0]&&/种群/.test(why))add(18,'终点缺少 '+t.missing.join('、')+'。先恢复它们依赖的食物或寄主，再从仓库补回。')
+ if(t.advance!=null&&t.advance<4&&why)add(17,'连续更新 '+t.advance+' / 4 代。查看演化树，保留可繁殖成体与幼体，避免在繁殖窗口前收集亲代。')
+ if(/危机/.test(why)&&g.crisis)add(1,g.crisis)
+ if(/鱼|锦鲤/.test(why)||has('wet')||has('dry')){
+  if(has('dry')||last[13]<43)add(13,'湖水只剩 '+last[13]+'。先注水，降低灌排取水量，确认撤除辅助后湖面仍在。')
+  if(has('wet')){
+   const before=k=>g.events.some(a=>a[1]===k&&a[0]<g.wetAt)
+   const bloom=g.events.find(a=>a[1]==='bloom'),crash=g.events.find(a=>a[1]==='crash')
+   const chain=before('bloom')&&before('crash')&&bloom[0]<crash[0]&&rows.some(r=>r[0]>=crash[0]&&r[0]<=g.wetAt&&r[23]>rows[0][23])
+   add(2,(chain?'低谷前记录到藻华、衰退和底泥耗氧增加，分解可能加重缺氧。':'')+'溶氧最低 '+g.minWet.toFixed(2)+'%。先减小鱼群负荷，保留水草，复测夜间最低值能否保持在 55% 以上。')
+  }
+  if(has('algae'))add(7,'鱼群在藻量低于 6 时仍有摄食需求。先暂停放鱼，检查透光与水中养分，再观察藻量能否恢复。')
+  if(/鱼|锦鲤/.test(why)){
+   const vals=rows.map(r=>r[14]).filter(Number.isFinite)
+   if(vals.length)add(14,'记录水温 '+Math.min(...vals)+'–'+Math.max(...vals)+' °C，锦鲤基础适温 14–26 °C。'+(vals.some(v=>v<14||v>26)?'检查昼夜温差和水温设定。':'优先核对溶氧、饵料和年龄。'))
+  }
+ }
+ if(has('grass')||/草量/.test(why))add(3,'草量 '+rows[0][3]+' → '+last[3]+'。先分散兔、鹿，补种草丛，等草量回到 28 以上再观察两个昼夜。')
+ if(has('rabbit')||/兔|狐狸/.test(why)&&last[4]<5)add(4,'兔群 '+rows[0][4]+' → '+last[4]+'，狐狸剩 '+last[5]+'。猎物偏少时先减少狐狸，待兔群恢复至 5 只以上再配对。')
+ if(has('air'))add(1,'气氧最低 '+g.minAir.toFixed(2)+'%。检查光照与枯落物负荷，逐步降低外部换气功率，观察停机后气氧能否保持 17% 以上。')
+ if(has('carbon'))add(16,'碳源偏低会限制光合作用。先暂停加种，观察呼吸释放的二氧化碳能否补回。')
+ if(has('bloom')||has('silt'))add(8,'分批收集过密藻类，减少径流养分输入。底泥较多且缺氧时，暂缓增加分解者。')
+ if(has('stress'))add(10,'在生态图层核对受压物种的活动区，优先调整遮阴和水源。对照研究保留原定实验变量。')
+ if(/分解者|小型生物|初级消费者/.test(why)||has('hungry'))add(17,'食物网需要至少 3 种小型生物。先建生产者，再搭配初级消费者和分解者。水虱取食底泥，蚯蚓依赖陆地枯落物。')
+ if(/生产者|植被|栽植/.test(why))add(24,'先建立稳定植被或藻群。草丛需要至少 7 小时有效光照，检查树冠遮阴和根区土水。')
+ if(why&&g===t.groups[0]&&t.groups[1]&&why.includes('对照'))add(1,'中断来自对照组，切到对照组检查危机指标。')
+ if(!tips.length&&why)add(18,'核对终点条件和目标种群。当前记录不足以定位诱因，下一轮只改一个条件，并保留对照组。')
+ return tips
+}
+
+function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes('对照')&&t.groups[1]?1:0){
+ const g=t.groups[i],rows=g.rows.slice()
+ for(const p of [g.airPoint,g.waterPoint])if(p&&!rows.some(r=>r[0]===p[0]))rows.push(p)
+ rows.sort((a,b)=>a[0]-b[0])
+ const last=rows.at(-1),plan=t.plan?.[i]||[],esc=escapeText
+ const tips=advice193(t,g),other=w.failed193===t?w.trial193:w.failed193
+ const pick=t.reason?.includes('对照')&&i===0&&t.groups[1]
+ const actions={生态图层:fieldPanel,食物网:()=>foodPanel(4),环境台:climateConsole}
+ if(!preview&&other&&other!==t)actions[other===w.trial193?'本轮实验':'上次中断']=()=>review193(other)
+ const buttons=t.groups.map((_,j)=>'<button data-group193="'+j+'" class="'+(i===j?'go':'')+'">'+(j?'对照组':'实验组')+'</button>').join('')
+ const ranges=metrics193.map((name,k)=>k&&rows.some(r=>r[k]!=null)?'<option value="'+k+'">'+name+(k===18&&t.subject?' · '+esc(t.subject):'')+'</option>':'').join('')
+ const event=(n,msg,k)=>'<button data-k193="'+Number(k)+'" data-n193="'+Number(n)+'"><b>第 '+day193(n)+' 天</b> '+esc(msg)+'</button>'
+ const causes=(g.losses||[]).filter(a=>t.reason&&(t.reason.includes(a.name)||a.name==='锦鲤'&&t.reason.includes('鱼')||t.subject===a.name||t.missing?.includes(a.name)))
+ const summary=causes.length?'<div class="trCause">相关损失记录　'+causes.map(a=>esc(a.name)+' · '+esc(a.reason)+' × '+Number(a.count)).join('，')+'</div>':''
+ const timeline=g.events.map(([n,key,msg,k])=>[n,msg,k])
+ for(const a of g.losses||[])timeline.push([a.n,a.name+' · '+a.reason+(a.info?'（'+a.info+'）':'')+(a.count>1?' · 首次，累计 '+a.count+' 次':''),a.k])
+ if(g.wetAt!=null)timeline.push([g.wetAt,'溶氧低谷 '+g.minWet.toFixed(2)+'%',2])
+ if(g.airAt!=null)timeline.push([g.airAt,'气氧低谷 '+g.minAir.toFixed(2)+'%',1])
+ timeline.sort((a,b)=>a[0]-b[0])
+ wide(preview?'预演曲线':t.reason?'实验中断 · 失败复盘':'实验复盘 · '+esc(t.status),
+ '<div id="trace193"><div class="trStatus"><strong>'+esc(t.title)+'　'+day193(last[0])+' / '+Number(t.goal)+' 天</strong>'+
+ (t.reason?'<p>中断条件　'+esc(t.reason)+(pick?' · 请切换至对照组':'')+'</p>':'')+
+ (t.legacy?'<p>旧档续接，仅展示升级后取得的记录。</p>':'')+'</div>'+
+ summary+'<div class="trHead">'+(t.groups.length>1?buttons:'')+'<select id="metric193" aria-label="曲线指标">'+ranges+'</select></div>'+
+ '<div id="plot193"></div><input id="seek193" type="range" aria-label="采样时间" min="0" max="'+(rows.length-1)+'" value="'+(rows.length-1)+'"><div id="values193"></div>'+
+ '<p class="muted">'+(preview?'预演为单次模拟，封闭后在「实验追踪」查看对比。':plan.length?'虚线为预演，按封闭后经过的时间对齐。'+(t.changed?'起点或设置已变化，差异包含准备阶段的影响。':'只比较重合采样点。'):'本轮没有匹配的预演。封闭前运行同一课题的预演可自动对比。')+'</p>'+
+ balance194(g)+((g.since194||0)>t.offset?'<small>年龄记录从第 '+day193(g.since194)+' 天开始</small>':'')+popCards194(g.current194,g.initial194,false)+
+ '<div class="trCols"><section><b>实测时间线 · 点击定位</b>'+timeline.map(a=>event(...a)).join('')+event(last[0],t.reason||t.status,0)+'</section>'+
+ '<section><b>可能诱因与调整建议</b>'+tips.map(([k,v])=>'<button data-k193="'+k+'">'+esc(v)+'</button>').join('')+
+ (!tips.length?'<p>暂未捕捉到明显异常。</p>':'')+'<small>先后次序只能提供线索。每次改变一项条件，再做对照。</small></section></div></div>',actions)
+ all('[data-group193]').forEach(b=>b.onclick=()=>review193(t,preview,+b.dataset.group193))
+ const sel=$('#metric193'),slider=$('#seek193'),plot=$('#plot193')
+ const available=k=>sel.querySelector('option[value="'+k+'"]')
+ const preferred=/草量/.test(t.reason)?3:/兔/.test(t.reason)?4:/狐狸/.test(t.reason)?5:/鱼/.test(t.reason)?6:/种群|分支/.test(t.reason)?18:tips[0]?.[0]||2
+ sel.value=available(preferred)?preferred:1
+ const lookup=new Map(plan.map(r=>[r[0],r]))
+ if(plan.length){
+  const common=rows.findLastIndex(r=>lookup.has(r[0]))
+  if(common>=0)slider.value=common
+ }
+ function draw(){
+  const k=+sel.value,points=rows.concat(plan).map(r=>r[k]).filter(Number.isFinite)
+  const min=Math.min(...points),max=Math.max(...points),pad=Math.max(.5,(max-min)*.12)
+  const bottom=[10,14].includes(k)?min-pad:Math.max(0,min-pad),top=max+pad,from=rows[0][0],to=Math.max(from+1,last[0],plan.at(-1)?.[0]||0)
+  const x=n=>54+628*(n-from)/(to-from),y=v=>15+(top-v)*133/(top-bottom)
+  function path(data,color,dash){
+   let start=true,d=''
+   for(const r of data){
+    if(!Number.isFinite(r[k])){start=true;continue}
+    d+=(start?'M':'L')+x(r[0]).toFixed(2)+' '+y(r[k]).toFixed(2);start=false
+   }
+   return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.6" '+(dash?'stroke-dasharray="6 4"':'')+'/>'
+  }
+  const diffs=[];let peak=0,peakAt=0
+  for(const r of rows){const v=lookup.get(r[0])?.[k];if(Number.isFinite(v)&&Number.isFinite(r[k])){const d=Math.abs(v-r[k]);diffs.push(d);if(d>peak){peak=d;peakAt=r[0]}}}
+  let svg='<svg viewBox="0 0 704 176" aria-label="按实验天数绘制的趋势">'
+  for(let j=0;j<3;j++){
+   const v=bottom+(top-bottom)*j/2
+   svg+='<path stroke="#cadbd5" d="M54 '+y(v)+'h628"/><text x="47" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'</text>'
+  }
+  const threshold=({1:17,2:55,3:28,4:5,7:6,16:24})[k]
+  if(threshold&&threshold>bottom&&threshold<top)svg+='<path stroke="#a94e44" stroke-dasharray="3 4" d="M54 '+y(threshold)+'h628"/><text x="680" y="'+(y(threshold)-4)+'" text-anchor="end" fill="#923f32">警戒 '+threshold+'</text>'
+  svg+=path(rows,'#126a5b',false)+path(plan,'#be6614',true)+'<line id="needle193" y1="10" y2="151" stroke="#243f42" stroke-dasharray="3 3"/><circle id="pt193" r="4" fill="#126a5b"/><text x="54" y="168">'+day193(from)+' 天</text><text x="682" y="168" text-anchor="end">'+day193(to)+' 天</text></svg>'
+  plot.innerHTML='<div class="trLegend"><b>'+(preview?'预演':'实测')+'　'+metrics193[k]+'</b>'+(plan.length?'<span>┄ 预演 · 平均绝对偏差 '+(diffs.length?(diffs.reduce((a,b)=>a+b,0)/diffs.length).toFixed(2):'—')+ (peak?' · 最大 '+peak.toFixed(2)+'（第 '+day193(peakAt)+' 天）':'')+'</span>':'')+'</div>'+svg
+  slider.oninput=()=>{
+   const r=rows[+slider.value],v=lookup.get(r[0])?.[k],a=r[k]
+   for(const attr of ['x1','x2'])$('#needle193').setAttribute(attr,x(r[0]))
+   $('#pt193').setAttribute('cx',x(r[0]));$('#pt193').setAttribute('cy',a==null?-10:y(a))
+   $('#values193').textContent='第 '+day193(r[0])+' 天　'+(preview?'预演 ':'实测 ')+(a??'—')+(plan.length?'　预演 '+(v??'—')+(v!=null&&a!=null?'　偏差 '+(a-v).toFixed(2):''):'')
+  }
+  plot.querySelector('svg').onclick=e=>{
+   const rect=e.currentTarget.getBoundingClientRect(),at=from+((e.clientX-rect.left)*704/rect.width-54)*(to-from)/628
+   locate(at)
+  }
+  slider.oninput()
+ }
+ function locate(n){
+  slider.value=rows.reduce((j,r,h)=>Math.abs(r[0]-n)<Math.abs(rows[j][0]-n)?h:j,0)
+  slider.oninput()
+ }
+ sel.onchange=draw;draw()
+ all('[data-k193]').forEach(b=>b.onclick=()=>{
+  if(available(+b.dataset.k193))sel.value=b.dataset.k193
+  draw();if(b.dataset.n193!=null)locate(+b.dataset.n193)
+  plot.scrollIntoView({block:'nearest'})
+ })
+}

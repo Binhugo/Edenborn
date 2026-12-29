@@ -1,0 +1,531 @@
+const $=q=>document.querySelector(q),all=q=>document.querySelectorAll(q)
+function svg(content,size=22){return '<svg viewBox="0 0 32 32" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>'}
+$('#save').innerHTML=svg('<path d="M5 5H23L27 9V27H5ZM10 5V13H21V5M10 27V18H22V27"/>')
+$('#wave').innerHTML=svg('<path d="M2 17H9L13 6L19 26L23 16H30"/>')
+for(let i=0;i<75;i++)$('#motes').innerHTML+='<circle cx="'+R()*1440+'" cy="'+R()*900+'" r="'+(R()*2+.5)+'"/>'
+const icons=[
+'<circle cx="13" cy="13" r="10" fill="#c1e2df"/><path d="M21 21L29 29" stroke-width="5"/>',
+'<path fill="#62ab49" stroke="none" d="M5 29Q7 18 2 9Q13 12 14 24Q11 8 22 1L19 21Q22 13 31 12L24 29Z"/>',
+'<path stroke="#986542" stroke-width="5" d="M16 18V29"/><path fill="#247e63" stroke="none" d="M16 1L3 25H29Z"/><path fill="#5ca646" stroke="none" d="M16 0L6 17H26Z"/>',
+'<g fill="#fffaf3" stroke="#957961" stroke-width="1.3"><ellipse cx="10" cy="10" rx="4" ry="9"/><ellipse cx="22" cy="10" rx="4" ry="9"/><ellipse cx="16" cy="21" rx="12" ry="9"/></g><path stroke="#ffa8a0" d="M10 6v6M22 6v6M15 24h2"/><path d="M10 21h.3M22 21h.3"/>',
+'<path fill="#ec752c" stroke="none" d="M3 2L13 10H19L29 2L28 21L16 31L4 21Z"/><path fill="#fff3d5" stroke="none" d="M3 18L16 24L29 18L16 31Z"/><path d="M10 18h.2M22 18h.2M15 26h2"/>',
+'<path fill="#8bcbea" stroke="none" d="M7 20A7 7 0 0 1 8 6A9 9 0 0 1 25 10A5 5 0 0 1 25 20Z"/><path stroke="#2a92cd" d="M10 23l-2 4M17 23l-3 6M24 23l-2 4"/>']
+icons.push(
+'<path fill="#ffa133" stroke="none" d="M1 8L10 13Q21 2 31 16Q21 30 10 19L1 24Z"/><circle cx="23" cy="14" r="1"/>',
+'<path d="M2 25L12 7L17 15L22 9L30 25Z" fill="#86bb72"/><path d="M19 22L29 12" stroke="#cc872e" stroke-width="5"/>',
+'<path d="M3 25L16 6L29 25Z" fill="#80b966"/><path d="M16 11V1M12 5L16 1L20 5"/>',
+'<path d="M3 16Q16 28 29 16V25H3Z" fill="#58c3e5"/><path d="M16 2V15M11 10L16 15L21 10"/>',
+'<ellipse cx="14" cy="21" rx="13" ry="7" fill="#bd8959"/><circle cx="21" cy="12" r="7" fill="#32936c"/><path stroke="#e89420" d="M27 14h4"/>',
+'<path d="M10 13L5 4M22 13L27 4M3 9L7 8M29 9L25 8"/><path fill="#d89858" d="M4 11L16 15L28 11L21 27L16 30L11 27Z"/><path d="M12 20h1M19 20h1"/>')
+const names=['观察','草丛','树木','兔子','狐狸','降雨','锦鲤','更多','隆起','挖湖','绿头鸭','梅花鹿'],cost=[0,4,6,8,16,10,6,0,7,7,13,18]
+const wildNames=['锦鲤','绿头鸭','梅花鹿']
+function locked(i){return i===10&&!has('duck')||i===11&&!has('deer')}
+let tool=0,rate=1,paused=false,clock=0,timer,started=false
+const track=$('#track'),dlg=$('dialog')
+const builtIn=track.src
+const scores191=[['湖畔晨光',builtIn],['草间微风','meadow.mp3'],['月下浅湾','moon.mp3']]
+let song191=0,repeat191='list'
+function rememberMusic(){
+ try{localStorage.setItem('habitat.playlist',JSON.stringify([song191,repeat191,track.volume]))}catch{}
+}
+track.volume=.65
+try{
+ const [i,m,v]=JSON.parse(localStorage.getItem('habitat.playlist')||'[]')
+ if(scores191[i]){song191=i;track.src=scores191[i][1]}
+ if(['list','one','random'].includes(m))repeat191=m
+ if(Number.isFinite(v))track.volume=v
+}catch{}
+function syncPlayer(){
+ const name=scores191[song191]?.[0]||'本地配乐'
+ $('#music').title=name+' · 打开播放器'
+ if(!$('#toggle191'))return
+ $('#toggle191').textContent=track.paused?'▶ 播放':'Ⅱ 暂停'
+ all('[data-song]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.song===song191)))
+}
+function playSong(i){
+ if(!scores191[i])return
+ song191=i;track.pause();track.src=scores191[i][1];rememberMusic();syncPlayer();music()
+}
+function nextSong(){
+ const count=scores191.length
+ return repeat191==='random'?(song191+1+Math.floor(Math.random()*(count-1)))%count:(song191+1)%count
+}
+track.onended=()=>playSong(repeat191==='one'?song191:nextSong())
+track.onplay=track.onpause=()=>{musicIcon();syncPlayer()}
+function player191(){
+ modal('生境配乐','<div class="songs191">'+scores191.map(([n],i)=>'<button data-song="'+i+'"><small>0'+(i+1)+'</small> '+escapeText(n)+'</button>').join('')+'</div><div class="controls191"><button id="prev191">上一首</button><button id="toggle191" class="go"></button><button id="next191">下一首</button></div><label class="controls191">播放顺序<select id="order191"><option value="list">列表循环</option><option value="one">单曲循环</option><option value="random">随机播放</option></select></label><label class="controls191">音量<input id="vol191" type="range" min="0" max="1" step=".01" value="'+track.volume+'"></label><p>潜水时音乐会随深度变得低沉。</p><div class="controls191"><button class="go" id="addMusic">＋ 加入本地音乐</button><button id="clearMusic" '+(scores191.length===3?'disabled':'')+'>移除本地曲目</button></div><p class="muted">支持多选，仅保存在本机。移除不会删除原文件。</p>')
+ all('[data-song]').forEach(b=>b.onclick=()=>playSong(+b.dataset.song))
+ $('#addMusic').onclick=()=>chooseAudio.click()
+ $('#clearMusic').onclick=()=>{
+  if(song191>=3)playSong(0)
+  for(const [,url] of scores191.splice(3))URL.revokeObjectURL(url)
+  localSongs=[];soundStore('readwrite',store=>store.delete(1));player191()
+ }
+ $('#toggle191').onclick=music
+ $('#prev191').onclick=()=>playSong((song191+scores191.length-1)%scores191.length)
+ $('#next191').onclick=()=>playSong(nextSong())
+ $('#order191').value=repeat191
+ $('#order191').onchange=e=>{repeat191=e.target.value;rememberMusic()}
+ $('#vol191').oninput=e=>{track.volume=+e.target.value;rememberMusic()}
+ syncPlayer()
+}
+function musicIcon(){if(waterView)underwaterSound(true); $('#music').innerHTML=svg('<path d="M12 24V8L26 5V21M12 12L26 9"/><ellipse cx="8" cy="24" rx="4" ry="3" fill="currentColor"/><ellipse cx="22" cy="21" rx="4" ry="3" fill="currentColor"/>'+(track.paused?'<path d="M4 4L29 29"/>':''))}
+musicIcon()
+const chooseAudio=$('#chooseAudio')
+function soundStore(mode,fn){
+ try{
+ let request=indexedDB.open('habitatMusic',1)
+ request.onupgradeneeded=()=>request.result.createObjectStore('bgm')
+ request.onsuccess=()=>{
+ let db=request.result
+ fn(db.transaction('bgm',mode).objectStore('bgm'));db.close()
+ }
+ }catch{}
+}
+let localSongs=[]
+function addLocalSongs(files){
+ for(const file of files){
+  if(!(file instanceof Blob)||localSongs.some(x=>x.name===file.name&&x.size===file.size))continue
+  localSongs.push(file)
+  scores191.push([file.name||'本地音乐',URL.createObjectURL(file)])
+ }
+}
+syncPlayer()
+soundStore('readonly',store=>{store.get(1).onsuccess=e=>{
+ const files=e.target.result
+ if(!files)return
+ addLocalSongs(Array.isArray(files)?files:[files])
+ let selected=3
+ try{selected=JSON.parse(localStorage.getItem('habitat.playlist')||'[3]')[0]}catch{}
+ if(!started&&selected>=3&&scores191[selected]){
+  song191=selected;track.src=scores191[selected][1];syncPlayer()
+ }
+ if(dlg.open&&$('#addMusic'))player191()
+}})
+async function music(){
+ if(!track.src){chooseAudio.click();return}
+ started=true
+ if(!track.paused)track.pause()
+ else try{await track.play()}catch(e){if(e.name!=='AbortError')toast('无法播放，请在配乐列表中换一首')}
+ musicIcon()
+}
+chooseAudio.onchange=()=>{
+ const first=scores191.length
+ addLocalSongs(chooseAudio.files);chooseAudio.value=''
+ if(scores191.length===first)return toast('这些曲目已在列表中')
+ playSong(first);player191()
+ soundStore('readwrite',store=>{
+  const request=store.put(localSongs,1)
+  request.onerror=()=>toast('本机空间不足，本次加入的曲目仅在当前页面可用')
+ })
+}
+$('#music').onclick=()=>{started=true;player191()}
+document.addEventListener('click',e=>{if(track.src&&!started&&!e.target.closest('#music'))music()})
+function toast(s){clearTimeout(timer);$('#toast').textContent=s;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,2800)}
+function modal(title,html,actions={}){
+ dlg.classList.remove('wide','evolution')
+ $('#content').scrollTop=0
+ $('h2').textContent=title;$('#content').innerHTML=html;$('#actions').replaceChildren()
+ for(let [label,fn] of Object.entries({...actions,返回:()=>{}})){
+ let b=document.createElement('button');b.textContent=label;b.onclick=()=>{dlg.close();fn()};$('#actions').append(b)
+ }
+ dlg.showModal()
+}
+function notifyDiscovery(node,key){
+ const home=w,tip=$('#toast')
+ toast('发现新物种 · '+node.name+'　')
+ const button=document.createElement('button')
+ button.textContent='科研复核 ›';button.className='verifyToast'
+ button.onclick=()=>{tip.hidden=true;if(w===home)verificationPanel(key)}
+ tip.append(button);clearTimeout(timer);timer=setTimeout(()=>tip.hidden=true,6500)
+}
+function select(i){
+ if(watchAnimal)stopWatch()
+ if(pendingDive||waterView)exitDive()
+ cancelNet()
+ hideTray()
+ brush=null;redraw=true
+ $('#more').hidden=true;tool=i;all('#tools button,#more button').forEach((b,j)=>b.classList.toggle('active',j===i))
+ $('#hint').textContent=i?(i===8||i===9?'点击岛内调整地形 · 生物自动迁移':'点击'+([6,10].includes(i)?'水面':'陆地')+'投放'+names[i])+' · 右键取消':!w.started?'环境台注水 → 填入参考值并应用 → 等待后播种':'拖动旋转 · 指向目标滚轮缩放 · 点击生物查看'
+}
+function rain(){
+ if(!hasLake())return toast('先在环境台注水')
+ if(w.funds<10||w.closed||w.pending)return
+ w.funds-=10;w.rain=Math.max(w.rain,w.day)+2;note('人工降雨 2 天');toast('降雨促进植被生长，持续 2 天');select(0);hud()
+}
+names.forEach((n,i)=>{
+ let b=document.createElement('button');b.innerHTML=svg(icons[i],31)+n+'<span>'+(i?'◆ '+cost[i]:'免费')+'</span>'
+ if(i===7)b.innerHTML=svg(icons[i],31)+'更多<span>地形 / 物种</span>'
+ b.onclick=()=>{
+ if(i===7){$('#more').hidden=!$('#more').hidden;return}
+ if(locked(i)){tree();return}
+ if(i===5)rain();else select(i)
+ }
+ $(i<8?'#tools':'#more').append(b)
+})
+const palette=['#67a440','#4399bd','#e37b36','#13adae','#348455','#a36a33']
+function updateMarkup(target,value){
+ const node=$(target)
+ if(node.lastMarkup!==value){node.innerHTML=value;node.lastMarkup=value}
+}
+function hud(){
+ const simplify=styleIndex()===2&&canEditBall(w)
+ document.body.classList.toggle('viewOnlyPanels',simplify&&!w.showResearch)
+ const reveal=$('#showResearch')
+ reveal.hidden=!simplify
+ reveal.textContent=w.showResearch?'收起科研面板  −':'展开科研面板  ＋'
+ reveal.setAttribute('aria-expanded',String(!!w.showResearch))
+ $('#lifeMode').textContent='模式 · '+playStyles[styleIndex()]
+ updateStore()
+ updateMedals()
+ stationHUD()
+ $('#succession').textContent='演替站 · '+habitats09[w.succ.phase]+(shock()?' · '+shock():'')
+ $('#foodWeb').textContent='食物网 · '+bioMetrics().rich+' 种'
+ const discoveries=(w.succ.novel||[]).filter(x=>!x.published).length+w.evo.nodes.filter(s=>s.evidence&&!s.published).length
+ $('#evo').textContent='演化树 · '+(discoveries?discoveries+' 项新发现':bioMetrics().rich+' 个物种')
+ $('#evo').classList.toggle('found',!!discoveries);$('#verifyOpen').hidden=!discoveries
+ $('#rank').textContent=ranks[rank()]+' · 声望 '+w.lab.rep
+ $('#tree').textContent='科技树　✦ '+w.lab.points+' 点'
+ updateMarkup('#cycles','<b>物质循环　›</b><span>'+w.env.temp.toFixed(1)+' °C · O₂ '+oxygen().toFixed(1)+'%'+(hasLake()?' · '+lakeState():'')+'</span>')
+ $('#funds').textContent=w.funds+' / '+cap()
+ if(!tool&&!w.started)$('#hint').textContent=hasLake()?'环境稳定后，打开演替站混播':'环境台注水 → 填入参考值并应用 → 等待后播种'
+ else if(!tool)$('#hint').textContent='拖动旋转 · 指向目标滚轮缩放 · 点击生物查看'
+ let seasonInfo=seasons[season()]
+ $('#season').textContent='环境台 › '+sceneName()+' · '+'湿度 '+Math.round(humidity())+'%'
+ const seasonKey=$('#seasonQuick')
+ seasonKey.disabled=!!(w.closed||w.report||w.pending)
+ seasonKey.setAttribute('aria-pressed',String(w.ctrl.seasons))
+ seasonKey.textContent=w.ctrl.seasons?'四季开 · '+seasonInfo.name:'四季关'
+ $('#season').title='环境台 · 遮光 '+shadePercent()+'%'
+ $('#ecoDate').textContent='生态历 '+(Math.floor(w.day/24)+1)+' 年 · '+(w.ctrl.seasons?seasons[season()].name+'季':'四季关')+' ›'
+ $('#day').textContent=(sunlight(w.day)>0?'☀':'☾')+' 第 '+(1+Math.floor(w.day))+' 天'
+ $('#pause').textContent=paused?'▶':'Ⅱ'
+ all('[data-rate]').forEach(b=>b.classList.toggle('active',!paused&&+b.dataset.rate===rate))
+ all('#tools button,#more button').forEach((b,i)=>{
+ b.disabled=i>0&&i!==7&&(w.pending||w.closed||(!locked(i)&&w.funds<cost[i]))
+ if(i>=10)b.querySelector('span').textContent=locked(i)?'科技解锁':'◆ '+cost[i]
+ })
+ let a=stats()
+ updateMarkup('#stats',a.map((n,i)=>!n?'':'<div class="stat"><i class="dot" style="background:'+palette[i]+'"></i>'+['草量','兔子','狐狸',...wildNames][i]+'<b>'+n+'</b></div>').join(''))
+ updateMarkup('#soil','水藻 '+Math.floor(w.algae)+'　土壤养分　<b>'+Math.ceil(w.soil)+'</b><p class="muted">待分解 '+Math.ceil(w.waste)+'　乔木 '+w.plants.filter(isCanopy).length+'</p><p class="muted">栖息面积 '+Math.round(100*area())+'% · 水域 '+(hasLake()?Math.round(w.waterArea/60*100):0)+'%</p>')
+ $('#goal').textContent=w.pending?'✓ 已发表 · 待选奖励':w.report?'✓ 研究成果待发表':w.closed?'封闭中 · '+modes[w.mode]:'封闭实验'
+ let desc=['草量 ≥ 10，兔子和狐狸存活。','草量 ≥ 10，兔狐存活，锦鲤 ≥ 3，水藻 ≥ 3。','跨越四季，草量 ≥ 20，兔、狐、鱼都存活。','维持植物或水藻存活，按目标气候评估真实度。','维持生产者与至少 3 种小型生物，含初级消费者及蚯蚓、水虱或真菌。','维持植被或种子库，第 8 天进行扰动。','第 8、55 天进行扰动，记录群落变化。','在 100 天内观测到同一谱系新增 4 代。'][w.mode]
+ $('#detail').textContent=w.pending?'请从已抽取的三项奖励中保留一项。':w.report?'成功！为论文命名并发表，按评级抽取三张奖励。':desc+(w.closed?' 重新开放会清零进度。':problem()?' 还需满足条件。':' 成功后可发表论文。')
+ $('#elapsed').textContent=w.streak.toFixed(1)+' 天'
+ $('#target').textContent=w.mode===7?'新增 '+(w.closed?w.review.long.advance:0)+' / 4 代':'目标 '+duration()+' 天'
+ $('progress').max=duration();$('progress').value=w.streak
+ const traceBtn=$('#review193')
+ traceBtn.hidden=!w.trial193&&!w.failed193
+ traceBtn.textContent=w.closed?'实验追踪':w.trial193?.reason?'失败复盘':'实验复盘'
+ $('#forecast').hidden=!canEditBall(w)
+ $('#seal').textContent=w.pending?'选择奖励':w.report?'论文定稿':w.closed?'重新开放':problem()||'封闭生物圈'
+ $('#seal').disabled=!w.pending&&!w.closed&&!!problem()
+ $('#funds').parentNode.title='开放时每天恢复 '+income()+' 点经费'
+ const mail=w.lab.inbox198||[],todo=mail.filter(j=>!busy198(j)).length
+ $('#mail198').hidden=!mail.length
+ $('#mail198').textContent='投稿中心 · '+(todo?todo+' 项待办':mail.length+' 篇在审')
+ $('#mail198').classList.toggle('go',!!todo)
+ $('#papers').textContent=(w.report||w.pending?'论文集 · ':'研究室 · ')+w.papers.length+' 篇论文'
+
+ for(let i of [1,2])$('#mode').options[i].disabled=!has('challenge')||i===2&&!w.ctrl.seasons
+ $('#mode').parentElement.classList.toggle('lockedMode195',!!w.study.active)
+ $('#mode').value=w.mode
+ $('#mode').disabled=!canEditBall(w)||!!w.study.active
+ releaseHUD()
+}
+$('.experimentHeading').insertAdjacentHTML('afterend','<select id="mode" class="choice" aria-label="实验类型">'+modes.map((n,i)=>'<option value="'+i+'">'+n+' · '+[12,16,24,8,12,30,100,100][i]+' 天 · +'+modePoints[i]+' 分</option>').join('')+'</select>')
+$('#mode').onchange=e=>{if(canEditBall(w)&&!w.study.active){w.mode=+e.target.value;hud();save('auto')}}
+$('#mail198').onclick=mail198
+$('#papers').onclick=()=>w.pending||w.report?archive():research()
+$('#station').onclick=()=>station()
+$('#foodWeb').onclick=()=>{select(0);foodPanel()}
+$('#succession').onclick=()=>{select(0);successionPanel()}
+$('#studio').onclick=()=>{select(0);studio()}
+$('#season').onclick=()=>climateConsole()
+
+$('#seasonQuick').onclick=()=>{
+ if(w.closed||w.report||w.pending)return
+ w.ctrl.seasons=!w.ctrl.seasons
+ if(!w.ctrl.seasons&&w.mode===2)w.mode=3
+ const msg=w.ctrl.seasons?'四季已开启':'四季已关闭，保留昼夜变化'
+ note(msg);toast(msg);hud();save('auto');redraw=true
+}
+$('#health').onclick=()=>health()
+$('#hideGear').onclick=()=>{w.hideGear=!w.hideGear;redraw=true;hud();save('auto')}
+$('#assistRatio').oninput=e=>{
+ if(w.closed||w.report||w.pending)return
+ w.openPower=e.target.valueAsNumber;redraw=true;stationHUD()
+}
+$('#assistRatio').onchange=()=>save('auto')
+$('#assist').onchange=e=>{if(!w.closed&&!w.report&&!w.pending){w.assistMode=e.target.value;hud();save('auto')}}
+$('#powerRead').onclick=()=>modal('自维持实验','<div class="box"><b>当前辅助负荷 '+Math.round(supportLoad()*100)+'%</b><p>'+ (Object.entries(assistance()).filter(([,v])=>v>0).map(([k,v])=>k+' '+(v*supportPower()*100).toFixed(1)+'%').join('　')||'当前没有产生辅助负荷')+'</p>各项为模拟干预权重，合计上限 100%。</div><p>开放时可使用全部设备。封闭后，逐步撤除会在实验前四分之一把辅助功率降到零。立即停用适合已有稳定循环的球。持续辅助适合湿度、强制增氧或灌排对照，辅助负荷会计入评分。</p><p><b>保留环境设定</b>　补光、遮光、昼夜温差、四季、气温、独立水温与观测仪器持续工作。水体换气 0–100% 模拟环境风力，静风也保留基础扩散。</p><p><b>随策略撤除</b>　灌排、喷雾除湿、主动曝气、瀑布循环、动力过滤与水体换气超过 100% 的泵送部分。保留蒸腾、自然降雨和基质过滤。</p><p><b>跨球壁交换</b>　外部换气在氧气低于 19% 时补氧排碳，满功率权重 32%，待机不计。发生交换的时段不属于严格物质封闭。</p><p>先建立植被和分解者，逐项关闭灌排、喷雾与换气，观察至少一个昼夜的氧气、土水和种群趋势。封闭时停止人工天气。两组按相同进度撤除辅助，实测值可能离开课题设定。</p><p>自维持得分取决于生态健康、相对基线的波动和辅助负荷，占完成情况的 55%。总分另扣平均辅助负荷 × 22 分，四舍五入。</p>')
+$('#prevBall').onclick=()=>moveBall(-1);$('#nextBall').onclick=()=>moveBall(1)
+$('#prevAlert').onclick=()=>moveAlert(-1);$('#nextAlert').onclick=()=>moveAlert(1)
+$('#moreAdvice').onclick=()=>health(currentNotice)
+$('#evo').onclick=()=>evolutionPanel()
+$('#verifyOpen').onclick=()=>verificationPanel()
+$('#tree').onclick=tree
+$('#cycles').onclick=cycles
+function results(p){
+ if(p.project)return comparisonReport(p.project)
+ const n=p.network
+ const summary=n?'<div class="box"><b>食物网 · '+n.rich+' 种 · 香农指数 '+n.H+' · 均匀度 '+n.even+'%</b><br>摄食联系 '+n.links+' 条 · 访花 '+n.visits+' 次 · 碎屑摄入 '+n.decay+'<br>'+n.paths.map(escapeText).join('　')+'</div>':''
+ if(p.long)return '<div class="box">'+escapeText(longText(p.long))+'</div>'+summary
+ if(p.foodWeb)return summary
+ if(p.vegetation){
+ const [before,after]=p.vegetation
+ const rows=before.map((v,k)=>v||after[k]?'<tr><td>'+tolerances[k+7][0]+(k===2?'（藻量）':'（株）')+'</td><td>'+v+'</td><td>'+after[k]+'</td></tr>':'').join('')
+ return summary+'<table><tr><th>植被记录</th><th>封闭时</th><th>结束时</th></tr>'+rows+'</table>'
+ }
+ let rows=['草量','兔子','狐狸',...wildNames].map((n,j)=>{
+ if(j>=4&&!p.start[j]&&!p.end[j])return ''
+ return '<tr><td>'+n+'</td><td>'+p.start[j]+'</td><td>'+(p.min?.[j]??'—')+'</td><td>'+p.end[j]+'</td></tr>'
+ }).join('')
+ return summary+'<table style="width:100%;text-align:center;font-size:13px"><tr><th>指标</th><th>初始</th><th>最低</th><th>结束</th></tr>'+rows+'</table>'
+}
+function certificateMarks(p){
+ if(p.discovery!=null||!p.length)return ''
+ const hard=p.proof?p.proof.hard:p.lifeMode===1
+ const independent=p.proof?.independent
+ return (hard?'<span class="seal19 gold19">✦ 真实硬核</span>':'')+(independent?'<span class="seal19 jade19">❧ 无外力辅助</span>':'')
+}
+function archive(){
+ const entries=w.papers.slice().reverse().map((p,i)=>{
+ let reward=p.credit?.cards===false?'已归档 · 无抽卡':p.reward?rarities[p.reward.tier]+' · '+cardText(p.reward).join(' / '):p.id?'旧版研究成果':'待领取'
+ return '<div class="archive">'+certificateMarks(p)+'<b>第 '+(w.papers.length-i)+' 篇　《'+escapeText(p.name)+'》</b><br>'+(p.journal?'<strong>'+escapeText(p.journal)+'</strong> · 投稿参考率 '+escapeText(p.range198||Number(p.chance197)+'%')+' · 改投 '+(p.rejected197?.length||0)+' 次<br>':'往期论文 · 未记录期刊<br>')+(playStyles[p.lifeMode]?playStyles[p.lifeMode]+'模式 · ':'')+(p.discovery!=null?'新物种发现':p.project?levels[p.project.tier]:modes[p.mode])+' · '+(fields[p.field]||'综合研究')+' · '+p.length+' 天 · '+(p.grade==null?'历史记录':grades[p.grade]+' 级　'+(p.score??'—')+' 分　声望 +'+p.rep)+'<details><summary>评分与实验记录</summary>'+(p.history198?'<p>'+p.history198.map(escapeText).join(' → ')+'</p>':'')+(p.autonomy||p.credit?'<p>'+escapeText(p.reviewNote)+'</p>':'')+escapeText(realismText(p)+designText(p))+'<br>'+reward+(p.home?'<p>研究地点 · '+escapeText(p.home)+'</p>':'')+(p.evidence?'<p>'+escapeText(evidenceLine(p.evidence))+'</p>':'')+(p.discovery!=null?'<p>发现时记录 · '+escapeText(p.species)+'</p>':results(p))+'</details></div>'
+ })
+ const internal=w.lab.internal197||[]
+ const extra=internal.length?'<details class="box" '+(!entries.length?'open':'')+'><summary>内部记录 · '+internal.length+' 份（不计发表）</summary>'+internal.slice().reverse().map(p=>'<p>《'+escapeText(p.name)+'》 · '+grades[p.grade]+' · '+(Number(p.score)||0)+' 分</p>').join('')+'</details>':''
+ wide('论文集 · '+entries.length+' 篇',extra+'<details class="box"><summary>认证说明 · 真实硬核与无外力辅助</summary><p>金色标志要求真实硬核预设。绿色标志要求全程零辅助负荷且没有外部补氧，包括所有对照组。逐步撤除前的辅助也计入，温控、光周期与遮光可保留。</p><p>认证仅用于完成封闭实验的论文，可同时获得两枚。旧论文按已记录的模式识别硬核认证，缺少逐步记录时不补发无辅助认证。认证不改变评分和奖励。</p></details>'+(entries.length?'<div class="filter19"></div>'+entries.join('')+'<p id="empty19" hidden>暂时没有符合条件的论文。</p>':'尚未发表论文，先完成一次封闭实验。'),{研究室:research})
+ if(!entries.length)return
+ const rows=Array.from(all('#content .archive'))
+ const filters=['全部','真实硬核','无外力辅助','双认证']
+ const marks=rows.map(el=>(el.querySelector('.gold19')?1:0)+(el.querySelector('.jade19')?2:0))
+ const bar=$('.filter19')
+ filters.forEach((name,i)=>{
+  const btn=document.createElement('button')
+  const count=marks.filter(value=>(value&i)===i).length
+  btn.textContent=name+' '+count
+  btn.setAttribute('aria-pressed',String(i===0))
+  btn.onclick=()=>{
+   for(const other of bar.children)other.setAttribute('aria-pressed',String(other===btn))
+   rows.forEach((row,j)=>row.hidden=(marks[j]&i)!==i)
+   $('#empty19').hidden=count>0
+  }
+  bar.append(btn)
+ })
+
+}
+$('#review193').onclick=()=>review193()
+$('#forecast').onclick=forecastPanel
+$('#seal').onclick=()=>{
+ if(w.report||w.pending)return research()
+ if(!w.closed&&problem())return
+ if(w.closed){finish193('主动开放');closeProject();delete w.study.run}
+ if(w.closed&&w.succ.trial?.auto)w.succ.trial.auto=false
+ changeSeal();select(0);note(w.closed?'开始封闭实验':'重新开放');hud()
+}
+$('#calendar').onclick=()=>{
+ const year=Math.floor(w.day/24),days=Math.floor(w.day%24*365/24)
+ modal('生态历 · '+w.name,'<div class="career"><b>第 '+(1+Math.floor(w.day))+' 天</b><span>约合自然界 '+year+' 年 '+days+' 天</span></div><p>按四季周期折算，球内 6 天为一季，24 天约为自然界一年，1 天约合 15.2 个自然日。当前 '+rate+'× 速度下，一个球内日约需 '+(8/rate).toFixed(1)+' 秒。</p><p>关闭四季会暂停季节变化，生态历仍按累计时间换算。物种寿命和演化经过游戏化压缩，不能据此推算现实分化年限。</p><div class="box"><b>新物种观测</b><p>动物至少 36 天，植物、藻类和小型生物至少 24 天。均需繁衍至少 4 代，分化条件连续满足 6 天。</p>同球两次发现至少间隔 6 天。'+(discoveryWait()?'距下次可确认还有 '+discoveryWait()+' 天。':'当前可确认新分支。')+'</div>',{演化树:()=>$('#evo').click()})
+}
+$('#pause').onclick=()=>{paused=!paused;hud()}
+all('[data-rate]').forEach(b=>b.onclick=()=>{paused=false;rate=+b.dataset.rate;hud()})
+function setScenic(on){
+ if(on&&(dlg.open||netMode?.keys))return
+ if(on&&!waterView&&!watchAnimal)select(0)
+ start=null;scenic=on;redraw=true
+ document.body.classList.toggle('scenic',on)
+ $('#scenic').setAttribute('aria-pressed',String(on))
+ if(waterView){showTarget(null);lastScan=-Infinity}
+ arms.visible=waterView&&!on
+}
+$('#scenic').onclick=()=>setScenic(true)
+onkeydown=e=>{
+ if(!dlg.open&&e.code==='KeyP'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!netMode?.keys){
+  e.preventDefault();if(!e.repeat)photo194();return
+ }
+ if(!dlg.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.code==='KeyH'||scenic&&e.key==='Escape')){
+ e.preventDefault();if(!e.repeat)setScenic(!scenic);return
+ }
+ if(dlg.open||netMode?.keys&&e.key!=="Escape")return;if(waterView&&['KeyW','KeyS','KeyA','KeyD','Space'].includes(e.code))return swimKey(e);if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('#pause').click()}if(e.key==='Escape')select(0)}
+function resetCam(){stopWatch();exitDive();panX=panZ=0;az=0;el=.49;zoom=1+Math.min(.38,(moduleScale(w)-1)*.58);fit()}
+function zoomBy(f,e){learned20('view');
+ if(waterView){subCam.fov=clamp(subCam.fov/f,34,98);redraw=true;return}
+ const old=zoom
+ zoom=clamp(zoom*f,.65,6)
+ if(e){
+ const rect=view.getBoundingClientRect(),dx=e.clientX-rect.left-innerWidth/2,dy=(e.clientY-rect.top-innerHeight/2)*Math.sin(el)/Math.max(.015,Math.sin(el)**2)
+ const scale=10.2/diam*(1/old-1/zoom)
+ panX=clamp(panX+scale*(dx*Math.cos(az)+dy*Math.sin(az)),-4.4,4.4)
+ panZ=clamp(panZ+scale*(dy*Math.cos(az)-dx*Math.sin(az)),-4.4,4.4)
+ }
+ const span=Math.hypot(panX,panZ),limit=4.38*Math.max(0,1-1/zoom)
+ if(span>limit){panX*=limit/span;panZ*=limit/span}
+ camera()
+}
+$('#home').onclick=resetCam;$('#plus').onclick=()=>zoomBy(1.15);$('#minus').onclick=()=>zoomBy(1/1.15)
+let view=$('#view'),start
+view.onwheel=e=>{if(netMode?.drag)return;zoomBy(e.deltaY>0?.91:1.1,e)}
+view.oncontextmenu=e=>{e.preventDefault();if(!netMode?.keys&&!scenic)select(0)}
+view.onpointerdown=e=>{if(waterView&&e.button===0)return scenic?setScenic(false):inspectDive();if(e.button===2&&netMode?.keys)return beginCatch(e);if(e.button||netMode?.drag)return;start=[e.clientX,e.clientY,az,el];view.setPointerCapture(e.pointerId)}
+view.onpointermove=e=>{
+ if(waterView)return lookDive(e)
+ if(netMode?.drag)return stretchCatch(e)
+ moveNet(e)
+ if(!start){probe193(e);return}
+ let dx=e.clientX-start[0],dy=e.clientY-start[1]
+ if(Math.hypot(dx,dy)>4||start[4]){start[4]=1;learned20('view');az=start[2]-dx*.008;el=clamp(start[3]+dy*.006,-1.56,1.56);camera()}
+}
+view.onpointercancel=()=>{start=null;clearCatch()}
+view.onpointerup=e=>{
+ if(netMode?.drag)return endCatch(e)
+ if(!start||start[4]){start=null;return}start=null
+ if(scenic)return setScenic(false)
+ let rect=view.getBoundingClientRect(),x=(e.clientX-rect.left)/innerWidth*2-1,y=1-(e.clientY-rect.top)/innerHeight*2
+ if(pendingDive)return startDive(x,y)
+ if(waterView)return
+ if(netMode?.keys)return
+ if(netMode)return castNet(e,x,y)
+ if(!tool){
+ let best,range=25
+ for(let a of [...w.animals,...w.pond]){
+ let pos=poses.get(a),px=pos?.sx??a.x,pz=pos?.sz??a.z
+ let v=new T.Vector3(px,a.wild&&a.k!==2?.17:height(px,pz)+.24,pz).project(cam),r=Math.hypot((v.x-x)*innerWidth,(v.y-y)*innerHeight)/2
+ if(r<range){range=r;best=a}
+ }
+ for(const a of w.web.patches){
+ const pos=patchPose(a,clock),v=new T.Vector3(pos.x,pos.y,pos.z).project(cam)
+ const r=Math.hypot((v.x-x)*innerWidth,(v.y-y)*innerHeight)/2
+ if(r<range){range=r;best=a}
+ }
+ if(best?.b!=null)return inspectPatch(best)
+ if(!best){
+ const ray=new T.Raycaster();ray.setFromCamera({x,y},cam)
+ const p=ray.intersectObjects(hasLake()?[ground,lake]:[ground])[0]?.point
+ if(p){
+ const plant=nearest(p,w.plants,()=>true,.55)
+ if(plant)return plantCard(plant)
+ }
+ return toast('点击植物、动物或小型种群查看信息')
+ }
+ individual(best);return
+ }
+ let ray=new T.Raycaster();ray.setFromCamera({x,y},cam)
+ let hit=ray.intersectObjects(hasLake()?[ground,lake]:[ground])[0]
+ let p=hit?.point
+ if(!p||p.x*p.x+p.z*p.z>=19.2)return toast('请点击岛屿内部')
+ const id=currentSpecies()
+ if(id){const issue=placementIssue(id,p);if(issue)return toast(issue)}
+ if(tool===-1&&brush)return gardenClick(p)
+ if(w.pending||w.closed||w.funds<cost[tool]||locked(tool))return
+ if(tool===8||tool===9){
+ if(!sculpt(p,tool===8?1:-1))return toast('地形达到限度，请保留足够的水陆空间')
+ landscape()
+ }else if(tool===6||tool===10){
+ if(!wet(p.x,p.z))return toast('请选择较深的水面')
+ stock(tool===6?0:1,p)
+ }else{
+ if(!land(p.x,p.z))return toast('请选岛上的陆地')
+ if(tool===11)stock(2,p)
+ else if(tool===1){
+ invalidateGarden();sow(p,0);for(let i=0;i<7&&w.plants.length<limits().totalPlants;i++){let x=p.x+R()-.5,z=p.z+R()-.5;if(land(x,z)&&plantStress(0,{x,z})<.8)sow({x,z},0)}
+ }else if(tool===2)sow(p,1)
+ else add(tool-3,p)
+ }
+ if(id){invalidateGarden();w.started=true;$('#hint').textContent='右键取消 · 点击动物查看适应状况'}
+ w.funds-=cost[tool]
+ note(names[tool]);toast(names[tool]+'  −'+cost[tool]+' ◆')
+ if(w.funds<cost[tool])select(0);plants();hud()
+}
+let last=performance.now(),acc=0,dirty=0,slowFrames=0,measured=0,windowTime=0
+function init(){setLayer(-1);stopWatch();$('#toast').hidden=true;acc=dirty=0;blend=1;initEvolution();prepareGlobe();if(!globes.includes(w))globes=[w];normalizePins();syncProjects();mergeStock();buildHabitats();habitatCache.set(w,habitats);select(0);landscape();plants();resetCam();rate=1;paused=false;hud();render(clock)}
+function save(key){try{localStorage.setItem('habitat.10.'+key,packStation());return true}catch{return false}}
+function loadSave(key){try{
+ if(unpackStation(JSON.parse(localStorage.getItem('habitat.10.'+key))))return true
+ if(unpackStation(JSON.parse(localStorage.getItem('habitat.09.'+key))))return true
+ if(unpackStation(JSON.parse(localStorage.getItem('habitat.08.'+key))))return true
+ if(unpackStation(JSON.parse(localStorage.getItem('habitat.07.'+key))))return true
+ if(unpackStation(JSON.parse(localStorage.getItem('habitat.06.'+key))))return true
+ if(unpackStation(JSON.parse(localStorage.getItem('habitat.05.'+key))))return true
+ let data=JSON.parse(localStorage.getItem('habitat.04.'+key));if(!data?.edits)data=JSON.parse(localStorage.getItem('habitat.03.'+key))
+ if(!data?.edits){
+ let legacy=JSON.parse(localStorage.getItem('habitat.02.'+key))
+ if(!legacy?.edits)return false
+ migrate(legacy)
+ }else w=data;return true}catch{return false}}
+$('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
+$('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
+$('#menu').onclick=()=>{
+ modal('Edenborn　2.0','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。机器人视角用 WASD 移动、空格跳跃或上浮，Tab 切换目标，Shift 精瞄。右键退出普通工具，收集时右键拉网。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ const fear=document.createElement('button')
+ fear.id='gentle195';fear.className='go'
+ const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}
+ refresh();$('#content').prepend(fear)
+ fear.onclick=()=>{
+  gentle195=!gentle195;refresh();redraw=true;hideTray()
+  try{localStorage.setItem('habitat.gentle195',gentle195?'1':'0')}catch{toast('偏好仅在本次有效')}
+ }
+ $('#quality').value=quality
+ $('#quality').onchange=e=>{setQuality(e.target.value);measured=windowTime=slowFrames=0}
+
+}
+bindRelease()
+bindField()
+if(!loadSave('auto'))fresh()
+init();if(w.lab.honor&&!w.pending&&!w.report)showHonor()
+setInterval(()=>save('auto'),10000);onpagehide=()=>save('auto')
+function tune(delta){
+ if(quality!=='auto'||delta<=0)return
+ measured++;windowTime+=delta
+ if(windowTime<2)return
+ const fps=measured/windowTime
+ slowFrames=fps<44?Math.max(0,slowFrames)+1:fps>57?Math.min(0,slowFrames)-1:0
+ if(slowFrames>=2&&autoScale>.7){
+ autoScale=Math.max(.7,autoScale-.15);fit();slowFrames=0
+ }else if(slowFrames<=-6&&autoScale<1){
+ autoScale=Math.min(1,autoScale+.15);fit();slowFrames=0
+ }
+ measured=windowTime=0
+}
+document.addEventListener('visibilitychange',()=>{last=performance.now();redraw=true})
+dlg.addEventListener('close',()=>{last=performance.now();redraw=true})
+function frame(now){
+ let delta=clamp((now-last)/1000,0,.16);last=now
+ if(!netMode?.keys&&!paused&&!dlg.open&&!document.hidden&&!w.report&&!w.pending){
+ tune(delta);redraw=true
+ clock+=delta*Math.sqrt(rate);acc+=delta*rate
+ const sliceStart=performance.now()
+ acc=Math.min(acc,2)
+ while(acc>=.2){
+ acc-=.2
+ if(acc<.2)snapshotMotion()
+ const beforeDiscoveries=w.succ.novel?.length||0
+ let result=step();if(globes.length>1)runOthers();advance198()
+ if(w.succ.novel?.length>beforeDiscoveries){
+ const node=w.succ.novel.at(-1)
+ notifyDiscovery(node,'f'+node.id)
+ }
+ if(w.evo.notice!=null){
+ let s=w.evo.nodes[w.evo.notice]
+ delete w.evo.notice
+ notifyDiscovery(s,'a'+s.id)
+ save('auto')
+ }
+ if(result){
+ if(scenic)setScenic(false)
+ syncProjects();acc=0;poses=new WeakMap();plants();hud();save('auto')
+ if(result==='win')research()
+ else review193()
+ break
+ }
+ if(acc>=.2&&performance.now()-sliceStart>8){poses=new WeakMap();break}
+ }
+ blend=clamp(acc/.2,0,1)
+ dirty+=delta;if(dirty>(w.plants.length>360?.48:.33)){plants();hud();dirty=0}
+ }
+ if(waterView&&!dlg.open&&!document.hidden)swimFrame(delta)
+ if(redraw&&!document.hidden)render(clock)
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)

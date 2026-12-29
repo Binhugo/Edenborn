@@ -1,0 +1,542 @@
+// The dive camera uses the live island and organisms, without a second simulation.
+const subCam=new T.PerspectiveCamera(72,1,.012,22),swim=new T.Vector3()
+const seaFog=new T.FogExp2(0x287989,.62),seaColor=new T.Color(0x348f99)
+let pendingDive=false,diveYaw=0,divePitch=-.08,subAudio
+const waves=new T.Mesh(new T.CircleGeometry(4.48,88),new T.MeshBasicMaterial({color:0x95f9ea,side:T.DoubleSide,transparent:true,opacity:.44,depthWrite:false}))
+waves.rotation.x=-Math.PI/2;waves.position.y=.08;waves.visible=false;scene.add(waves)
+const particles=new T.BufferGeometry(),specks=new Float32Array(750*3)
+particles.setAttribute('position',new T.BufferAttribute(specks,3))
+const motes=new T.Points(particles,new T.PointsMaterial({color:0xb9ffed,size:.007,transparent:true,opacity:.67,depthWrite:false}))
+const dotCanvas=document.createElement('canvas')
+dotCanvas.width=dotCanvas.height=32
+const dc=dotCanvas.getContext('2d')
+dc.strokeStyle='#e6fffe';dc.lineWidth=2.6;dc.fillStyle='#84f1ff44'
+dc.beginPath();dc.arc(16,16,13,0,Math.PI*2);dc.stroke();dc.fill()
+dc.fillStyle='#ffffff';dc.beginPath();dc.arc(11,10,3,0,Math.PI*2);dc.fill()
+motes.material.map=new T.CanvasTexture(dotCanvas)
+motes.frustumCulled=false;motes.visible=false;scene.add(motes)
+const botState=document.getElementById('botState')
+let jumping=false,lift=0,strafe=0,afloat=false,dived=false,lastMix=-1,entryDelay=0
+const waterline=.08,floatEye=.215,eyeHeight=.30
+// Index only the surface triangles. Their heights can differ from the procedural
+// height field on steep banks, especially after landscaping.
+let indexedGround,indexedPlants=-1
+const floorGrid=new Map(),solidGrid=new Map()
+const cellAt=(x,z)=>Math.floor(x*4)+64*Math.floor(z*4)
+function addToGrid(grid,x0,z0,x1,z1,item){
+ for(let x=Math.floor(x0*4);x<=Math.floor(x1*4);x++)
+ for(let z=Math.floor(z0*4);z<=Math.floor(z1*4);z++){
+ const key=x+64*z
+ if(!grid.has(key))grid.set(key,[])
+ grid.get(key).push(item)
+ }
+}
+function robotFloor(x,z){
+ if(ground!==indexedGround){
+ indexedGround=ground;indexedPlants=-1;floorGrid.clear()
+ const a=ground.geometry.attributes.position.array
+ for(let j=0;j<24*88*18;j+=9){
+ const X=a[j],Z=a[j+2],ux=a[j+3]-X,uz=a[j+5]-Z,vx=a[j+6]-X,vz=a[j+8]-Z
+ const det=ux*vz-vx*uz
+ if(Math.abs(det)<1e-9)continue
+ addToGrid(floorGrid,X+Math.min(0,ux,vx),Z+Math.min(0,uz,vz),X+Math.max(0,ux,vx),Z+Math.max(0,uz,vz),
+ {X,Z,ux,uz,vx,vz,det,y:a[j+1],du:a[j+4]-a[j+1],dv:a[j+7]-a[j+1]})
+ }
+ }
+ for(const t of floorGrid.get(cellAt(x,z))||[]){
+ const u=((x-t.X)*t.vz-(z-t.Z)*t.vx)/t.det,v=((z-t.Z)*t.ux-(x-t.X)*t.uz)/t.det
+ if(u>=-1e-6&&v>=-1e-6&&u+v<=1.000001)return t.y+t.du*u+t.dv*v
+ }
+ return height(x,z)
+}
+const inWater=(x,z)=>hasLake()&&x*x+z*z<19.2&&robotFloor(x,z)<waterline
+function solidParts(x,z){
+ if(indexedPlants!==plantRevision){
+ indexedPlants=plantRevision;solidGrid.clear()
+ for(const pool of [scenery,flora])for(const shape of ['rock','log','pine']){
+ const m=pool.parts[shape],a=m.instanceMatrix.array
+ for(let i=0;i<m.count;i++){
+ const owner=m.userData.targets[i]
+ if(pool===flora&&!owner?.k)continue
+ const j=i*16,X=a[j+12],Z=a[j+14],y=a[j+13]
+ const h=Math.hypot(a[j+1],a[j+5]*(shape==='rock'?1:.5),a[j+9])
+ const r=Math.max(Math.hypot(a[j],a[j+2]),Math.hypot(a[j+8],a[j+10]),Math.hypot(a[j+4],a[j+6])*.5)
+ const margin=r+.065
+ addToGrid(solidGrid,X-margin,Z-margin,X+margin,Z+margin,{X,Z,y,h,r,shape,owner})
+ }
+ }
+ }
+ return solidGrid.get(cellAt(x,z))
+}
+function blocked(x,y,z,extra=.054,ignore=null){
+ const parts=solidParts(x,z)
+ if(!parts)return false
+ for(const part of parts){
+ const {X,Z,y:cy,h,r,shape,owner}=part
+ if(ignore&&owner===ignore)continue
+ const dy=y-cy
+ if(dy < -h-extra||dy>h+extra+(extra&&shape==='log'?.21:0))continue
+ let radius=r
+ if(shape==='pine')radius*=clamp((h-dy+extra)/(2*h),0,1)
+ if(shape==='rock')radius*=Math.sqrt(Math.max(0,1-(dy/(h+extra))**2))
+ if((x-X)**2+(z-Z)**2<(radius+extra)**2)return true
+ }
+ return false
+}
+function clearEye(x,y,z){
+ return x*x+z*z<19.05&&y>=robotFloor(x,z)+.047&&!blocked(x,y,z)
+}
+function findLanding(x,z){
+ for(let i=0;i<=120;i++){
+ const r=.095*Math.sqrt(i),u=x+r*Math.cos(i*2.4),v=z+r*Math.sin(i*2.4)
+ const floor=robotFloor(u,v),y=Math.max(floor+eyeHeight,hasLake()&&floor<waterline?floatEye:-2)
+ if(clearEye(u,y,v)){swim.set(u,y,v);return true}
+ }
+ return false
+}
+// Low-poly inspection arms share the camera transform and never enter picking.
+const arms=new T.Group()
+function cuff(x,y,z,w,h,d,c){
+ const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.58}))
+ m.position.set(x,y,z);arms.add(m)
+}
+for(const side of [-1,1]){
+ cuff(side*.162,-.128,-.16,.058,.048,.13,0xe2ebcf)
+ cuff(side*.162,-.127,-.218,.06,.052,.022,0x195d5b)
+ cuff(side*.162,-.1,-.194,.027,.006,.014,0xffbc54)
+ for(const j of [-1,1])cuff(side*.162+.017*j,-.123,-.247,.011,.021,.045,0x387171)
+}
+arms.visible=false;subCam.add(arms);scene.add(subCam)
+// Reuse the water mask and resample only after movement or terrain changes.
+let shoreX=Infinity,shoreZ=Infinity,shoreCells,shoreGain=0,lastWaterGain=-1
+function waterAmbience(){
+ if(!waterView||!hasLake())return 0
+ if(inWater(swim.x,swim.z))return 1
+ if(shoreCells!==w.cells||(swim.x-shoreX)**2+(swim.z-shoreZ)**2>.0025){
+ shoreCells=w.cells;shoreX=swim.x;shoreZ=swim.z
+ let d2=6.25
+ for(const p of shoreCells)d2=Math.min(d2,(p.x-shoreX)**2+(p.z-shoreZ)**2)
+ const near=1-Math.sqrt(d2)/2.5
+ shoreGain=.065+.855*near*near*(3-2*near)
+ }
+ return shoreGain
+}
+function robotMix(force=false){
+ const depth=waterView&&inWater(swim.x,swim.z)?Math.max(0,waterline-swim.y):0
+ const amount=depth>0?.56+.44*clamp(depth/.56,0,1):0
+ const waterGain=waterAmbience()
+ if(!force&&Math.abs(amount-lastMix)<.012&&!!amount===!!lastMix&&Math.abs(waterGain-lastWaterGain)<.005)return
+ lastMix=amount;lastWaterGain=waterGain
+ if(!subAudio)return
+ const {ctx,filter,rolloff,musicLevel,ambience,gain}=subAudio,t=ctx.currentTime
+ // Two low-pass stages keep the submerged music distant even in shallow water.
+ const cutoff=amount?520*Math.pow(.46,(amount-.56)/.44):20000
+ const fade=amount?.065:.13
+ filter.frequency.setTargetAtTime(cutoff,t,fade)
+ rolloff.frequency.setTargetAtTime(Math.min(20000,cutoff*1.3),t,fade)
+ musicLevel.gain.setTargetAtTime(1-.62*amount,t,fade)
+ ambience.frequency.setTargetAtTime(amount?920-520*amount:6300,t,.11)
+ gain.gain.setTargetAtTime(!track.paused&&!track.muted?(.115+.035*amount)*waterGain*track.volume:0,t,.2)
+}
+function splash(){
+ if(!subAudio||track.paused||track.muted)return
+ const {ctx,buffer}=subAudio,n=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime
+ n.buffer=buffer;n.playbackRate.value=1.45;n.connect(g).connect(ctx.destination)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.29*track.volume,t+.04);g.gain.linearRampToValueAtTime(0,t+.51)
+ n.start(t,.21,.85)
+}
+function underwaterSound(enter){
+ try{
+ if(!subAudio){
+ if(!enter)return
+ const ctx=new AudioContext(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+ filter.type='lowpass';filter.frequency.value=20000;filter.Q.value=.4
+ const source=ctx.createMediaElementSource(track)
+ const rolloff=ctx.createBiquadFilter(),musicLevel=ctx.createGain(),ambience=ctx.createBiquadFilter()
+ rolloff.type=ambience.type='lowpass';rolloff.frequency.value=20000;rolloff.Q.value=.4
+ source.connect(filter).connect(rolloff).connect(musicLevel).connect(ctx.destination)
+ const buffer=ctx.createBuffer(1,ctx.sampleRate*6,ctx.sampleRate),data=buffer.getChannelData(0)
+ let hiss=0
+ for(let i=0;i<data.length;i++){
+ const s=i/ctx.sampleRate,d=s%.73
+ hiss=.965*hiss+.035*(Math.random()*2-1)
+ data[i]=hiss*.72+Math.sin(6.28*(280+115*Math.sin(s*1.4)+d*370)*d)*Math.exp(-d*22)*.042
+ }
+ const loop=ctx.createBufferSource();loop.buffer=buffer;loop.loop=true;gain.gain.value=0
+ loop.connect(ambience).connect(gain).connect(ctx.destination);loop.start()
+ subAudio={ctx,filter,rolloff,musicLevel,ambience,gain,buffer}
+ }
+ const {ctx,filter,gain}=subAudio
+ if(enter)ctx.resume()
+ robotMix(true)
+ }catch{if(enter)toast('当前设备无法启用水下混音')}
+}
+function diveLabel(){
+ $('#waterView').textContent=waterView?'离开生态球':pendingDive?'取消':'进入生态球'
+ $('#waterView').setAttribute('aria-pressed',String(waterView||pendingDive))
+ document.body.classList.toggle('diving',waterView)
+ document.body.classList.toggle('landing',pendingDive)
+}
+function exitDive(){
+ stopSwim()
+ endFollow();showTarget(null)
+ arms.visible=false;afloat=dived=jumping=false;lift=entryDelay=0
+ const was=waterView
+ waterView=pendingDive=false;waves.visible=motes.visible=false
+ scene.fog=null;scene.background=null;lake.visible=hasLake();redraw=true
+ if(was)underwaterSound(false)
+ diveLabel()
+}
+function startDive(x,y){
+ const ray=new T.Raycaster();ray.setFromCamera({x,y},cam)
+ const hit=ray.intersectObjects(hasLake()?[lake,ground]:[ground])[0]
+ if(!hit||hit.point.x**2+hit.point.z**2>=19.2||hit.point.y<robotFloor(hit.point.x,hit.point.z)-.06)return toast('请点选岛内的地面或水面')
+ if(!findLanding(hit.point.x,hit.point.z))return toast('这里太拥挤，请选择附近空地')
+ const {x:u,z:v}=swim
+ afloat=inWater(u,v);dived=jumping=false;lift=0;entryDelay=afloat?.35:0
+
+ diveYaw=Math.atan2(-u,-v);divePitch=-.08;subCam.fov=72;stopSwim()
+ pendingDive=false;waterView=true;arms.visible=true
+ underwaterSound(true);if(afloat)splash()
+ diveLabel();redraw=true
+}
+const swimKeys=new Set()
+let swimSpeed=0,turnX=0,turnY=0,edgeYaw=0
+let precision=false
+function setPrecision(on){
+ precision=on;subCam.zoom=on?1.85:1;redraw=true;lastScan=-Infinity
+}
+function stopSwim(){
+ setPrecision(false)
+ swimKeys.clear();strafe=swimSpeed=turnX=turnY=edgeYaw=0
+}
+function swimKey(e){
+ e.preventDefault()
+ if(e.repeat)return
+ if(following)endFollow()
+ if(e.code==='Space'&&!afloat&&!jumping){jumping=true;lift=1.95}
+ swimKeys.add(e.code)
+}
+window.addEventListener('keydown',e=>{
+ if(!waterView||dlg.open||following||e.altKey||e.ctrlKey||e.metaKey)return
+ if(e.key==='Shift'&&!e.repeat)setPrecision(true)
+ if(e.key==='Tab'&&!scenic){e.preventDefault();if(!e.repeat){showTarget(reticleTarget(true));redraw=true}}
+})
+window.addEventListener('keyup',e=>{swimKeys.delete(e.code);if(precision&&e.key==='Shift')setPrecision(false)})
+window.addEventListener('blur',stopSwim)
+document.addEventListener('visibilitychange',stopSwim)
+function lookDive(e){
+ if(dlg.open||following)return
+ const sensitivity=.0055*subCam.fov/72*(precision?.23:1)
+ turnX-=e.movementX*sensitivity;turnY-=e.movementY*sensitivity
+ edgeYaw=e.clientY>innerHeight*.12&&e.clientY<innerHeight*.85?(e.clientX<12?1:e.clientX>innerWidth-12?-1:0):0
+}
+function swimFrame(delta){
+ const elapsed=Math.min(.09,delta),steps=Math.max(1,Math.ceil(elapsed/.02))
+ for(let i=0;i<steps;i++)robotStep195(elapsed/steps)
+}
+function robotStep195(dt){
+ const direction=Number(swimKeys.has('KeyW')||swimKeys.has('swimAhead'))-Number(swimKeys.has('KeyS')||swimKeys.has('swimBack'))
+ const side=Number(swimKeys.has('KeyD'))-Number(swimKeys.has('KeyA'))
+ if((direction||side)&&following)endFollow()
+ if(following)return
+ entryDelay=Math.max(0,entryDelay-dt)
+ const rising=swimKeys.has('Space')&&afloat
+ if(dived&&swim.y>=waterline&&!direction&&!rising&&Math.abs(swimSpeed)<.05){swim.y=floatEye;dived=false;redraw=true}
+ if(!direction&&!side&&!jumping&&!rising&&!edgeYaw&&afloat===inWater(swim.x,swim.z)&&Math.abs(strafe)+Math.abs(swimSpeed)+Math.abs(turnX)+Math.abs(turnY)<.0001)return
+ const k=1-Math.exp(-dt*25)
+ diveYaw+=turnX*k+edgeYaw*dt*1.6
+ divePitch=clamp(divePitch+turnY*k,-1.23,1.1)
+ turnX*=1-k;turnY*=1-k
+ const pace=(afloat?.56:.72)*(precision?.32:1)/Math.max(1,Math.hypot(direction,side))
+ swimSpeed+=(direction*pace-swimSpeed)*(1-Math.exp(-dt*(direction?10:15)))
+ strafe+=(side*pace-strafe)*(1-Math.exp(-dt*(side?10:15)))
+ const step=swimSpeed*dt,run=step*(afloat?Math.cos(divePitch):1)
+ const sn=Math.sin(diveYaw),cs=Math.cos(diveYaw)
+ let x=swim.x+run*sn-strafe*dt*cs,z=swim.z+run*cs+strafe*dt*sn
+ if(x*x+z*z>=19.1){x=swim.x;z=swim.z}
+ const previous=swim.y
+ const canMove=(u,v)=>{
+ if(u*u+v*v>=19.05)return false
+ const floor=robotFloor(u,v),wet=hasLake()&&floor<waterline
+ const y=jumping?previous:wet?(dived?Math.max(previous,floor+.069):Math.max(floatEye,floor+eyeHeight)):floor+eyeHeight
+ return y-previous<.14&&y>=floor+.047&&!blocked(u,y,v)&&(!jumping||!blocked(u,y-.075,v,.04))
+ }
+ if(!canMove(x,z)){
+ if(canMove(x,swim.z))z=swim.z
+ else if(canMove(swim.x,z))x=swim.x
+ else{x=swim.x;z=swim.z}
+ }
+ const floor=robotFloor(x,z),wetNow=inWater(x,z),standing=floor+eyeHeight
+ if(jumping){
+ lift-=5.8*dt;swim.y+=lift*dt
+ const landing=Math.max(standing,wetNow?floatEye:-2)
+ if(swim.y<=landing&&lift<0){jumping=false;lift=0}
+ else swim.y=Math.max(swim.y,landing)
+ }
+ if(!jumping){
+ if(wetNow){
+ if(!afloat){entryDelay=.35;dived=false;splash()}
+ const climb=rising?dt*.68:step*Math.sin(divePitch)
+ if(!entryDelay&&!dived&&climb<-.0001&&floor<-.05&&Math.abs(divePitch)>.14)dived=true
+ if(dived){
+ const next=swim.y+climb
+ if(next>=floatEye&&climb>0||floor>-.036)dived=false
+ else swim.y=clamp(next,floor+.069,floatEye)
+ }
+ if(!dived)swim.y=Math.max(floatEye,standing)
+ }else{swim.y=standing;dived=false}
+ afloat=wetNow
+ }
+ swim.y=Math.max(swim.y,floor+.06)
+ if(blocked(x,swim.y,z)||blocked(x,(swim.y+previous)*.5,z,.043)){
+ if(jumping)lift=Math.min(lift,0)
+ swim.y=previous
+ if(!clearEye(x,swim.y,z)){x=swim.x;z=swim.z}
+ }
+ swim.x=x;swim.z=z;redraw=true
+}
+const diveRay=new T.Raycaster(),pickPart=new T.Mesh(),centerPoint=new T.Vector2()
+const diveTag=document.getElementById('diveTag'),leaveFish=document.getElementById('leaveFish')
+let following=null,aimed=null,lastScan=-Infinity,lastFollow=0
+function diveName(a){
+ if(a.dna)return speciesOf(a).name+(a.shine?' · 冰蓝变体':'')
+ return (a.novel&&w.succ.novel.find(b=>b.id===a.novel)?.name)||(w.plants.includes(a)?plantName(a):webName(a.k))
+}
+const aimPoint=document.createElement('div')
+aimPoint.id='aimPoint';aimPoint.hidden=true;document.body.append(aimPoint)
+let assistCount=0,manualTarget=null
+function showTarget(a){
+ if(!a||following){aimPoint.hidden=true;manualTarget=null;assistCount=0}
+ aimed=a
+ const label=a?(following?'跟随中 · ':'')+diveName(a)+(assistCount>1?' · Tab 切换 '+assistCount+' 个目标':''):''
+ if(diveTag.textContent!==label)diveTag.textContent=label
+}
+// Reject distant parts by a conservative bounding sphere before testing triangles.
+const assistPoint=new T.Vector3()
+function visiblePart(p,o){
+ const steps=Math.ceil(p.t/.045)
+ for(let j=1;j<steps;j++){
+ const u=j/steps,x=o.x+p.x*u,y=o.y+p.y*u,z=o.z+p.z*u
+ if(robotFloor(x,z)>y||blocked(x,y,z,0,p.a))return false
+ }
+ return true
+}
+function reticleTarget(cycle=false){
+ diveRay.setFromCamera(centerPoint,subCam)
+ diveRay.far=scene.fog?Math.min(3.6,1.85/seaFog.density):6
+ const {origin:o,direction:v}=diveRay.ray,hits=[]
+ const range=diveRay.far,candidates=new Map()
+ const cone=2*Math.tan(subCam.fov*Math.PI/360)*clamp(innerHeight*.052,26,56)/(innerHeight*subCam.zoom)
+ let target=null
+ for(const pool of [life,flora])for(const [shape,m] of Object.entries(pool.parts)){
+ if(!m.count||shape==='shade')continue
+ const buf=m.instanceMatrix.array
+ pickPart.geometry=m.geometry;pickPart.material=m.material
+ for(let i=0,j=0;i<m.count;i++,j+=16){
+ const a=m.userData.targets[i]
+ if(!a)continue
+ const x=buf[j+12]-o.x,y=buf[j+13]-o.y,z=buf[j+14]-o.z,t=x*v.x+y*v.y+z*v.z
+ const off=Math.max(0,x*x+y*y+z*z-t*t)
+ if(t>.045&&t<range&&off<cone*cone*t*t){
+ const score=Math.sqrt(off)/t/cone+.036*t
+ if(score<(candidates.get(a)?.score??Infinity))candidates.set(a,{a,x,y,z,t,score})
+ }
+ const r2=buf[j]**2+buf[j+1]**2+buf[j+2]**2+buf[j+4]**2+buf[j+5]**2+buf[j+6]**2+buf[j+8]**2+buf[j+9]**2+buf[j+10]**2
+ if(x*x+y*y+z*z-t*t>r2||t<0&&t*t>r2||t>diveRay.far&&(t-diveRay.far)**2>r2)continue
+ pickPart.matrixWorld.fromArray(buf,j)
+ hits.length=0;pickPart.raycast(diveRay,hits)
+ for(const hit of hits)if(hit.distance<diveRay.far){target=a;diveRay.far=hit.distance}
+ }
+ }
+ if(target&&diveRay.intersectObject(ground,false).length)target=null
+ const choices=[]
+ if(target)choices.push({a:target})
+ for(const p of [...candidates.values()].sort((a,b)=>a.score-b.score).slice(0,9)){
+ if(p.a!==target&&visiblePart(p,o))choices.push(p)
+ if(choices.length>=6)break
+ }
+ assistCount=choices.length
+ if(cycle&&assistCount)manualTarget=choices[(choices.findIndex(p=>p.a===aimed)+1)%assistCount].a
+ let pick=choices.find(p=>p.a===manualTarget)
+ if(!pick){
+ manualTarget=null
+ const prior=choices.find(p=>p.a===aimed)
+ pick=!target&&prior&&prior.score<choices[0].score+.16?prior:choices[0]
+ }
+ aimPoint.hidden=!pick||pick.a===target
+ if(!aimPoint.hidden){
+ const screen=assistPoint.set(o.x+pick.x,o.y+pick.y,o.z+pick.z).project(subCam)
+ aimPoint.style.left=(screen.x+1)*50+'%'
+ aimPoint.style.top=(1-screen.y)*50+'%'
+ }
+ return pick?.a||null
+}
+function inspectDive(){
+ if(!waterView||dlg.open)return
+ const valid=aimed&&(w.plants.includes(aimed)||w.animals.includes(aimed)||w.pond.includes(aimed)||w.web.patches.includes(aimed))
+ const a=following?.a||(valid&&(paused||performance.now()-lastScan<145)?aimed:reticleTarget())
+ stopSwim()
+ showTarget(a)
+ if(!a)return toast('将中央准星对准附近的生物，再按左键观察')
+ if(w.pond.includes(a)||w.animals.includes(a))individual(a)
+ else if(w.web.patches.includes(a))inspectPatch(a)
+ else if(w.plants.includes(a))plantCard(a)
+ else return
+ if(!following&&w.web.patches.includes(a)&&aquaticTaxon(a.k)){
+ const b=document.createElement('button')
+ b.id='followFish';b.textContent='跟随观察'
+ b.onclick=()=>{dlg.close();beginFollow(a)}
+ document.getElementById('actions').prepend(b)
+ }
+}
+function beginFollow(a){
+ stopSwim()
+ following={a,yaw:diveYaw,range:clamp(Math.hypot(swim.x-a.x,swim.z-a.z),.32,.72)}
+ leaveFish.hidden=false;lastFollow=performance.now();redraw=true;showTarget(a)
+}
+function endFollow(){
+ following=null;leaveFish.hidden=true;lastScan=-Infinity;redraw=true
+}
+leaveFish.onclick=endFollow
+function followPose(now){
+ const {a,yaw,range}=following
+ if(!w.animals.includes(a)&&!w.pond.includes(a)&&!w.web.patches.includes(a)){endFollow();toast('目标已离开观察范围');return}
+ const dt=clamp((now-lastFollow)/1000,.001,.08);lastFollow=now
+ const p=poses.get(a)
+ let x=p?.sx??a.x,z=p?.sz??a.z,y
+ if(!a.dna){const pos=patchPose(a,clock);x=pos.x;y=pos.y;z=pos.z}
+ else y=a.k===0?fishHeight196(a,height(x,z),clock)+.036*a.dna[0]/scaleWorld():.17
+ if(a.dna&&(kind(a)===0||kind(a)===1||kind(a)===4)){
+ const h=kind(a)===4?.54:.24
+ const targetY=robotFloor(x,z)+h,distBack=kind(a)===4?1.55:1.03
+ const blend=1-Math.exp(-dt*8)
+ let found=false
+ for(const delta of [0,.52,-.52,1.05,-1.05,1.57,-1.57,3.14]){
+ const u=x-distBack*Math.sin(yaw+delta),v=z-distBack*Math.cos(yaw+delta)
+ const ey=Math.max(robotFloor(u,v)+eyeHeight,targetY+.16)
+ if(!clearEye(u,ey,v))continue
+ const nx=swim.x+(u-swim.x)*blend,nz=swim.z+(v-swim.z)*blend
+ const ny=Math.max(robotFloor(nx,nz)+.16,swim.y+(ey-swim.y)*blend)
+ if(!clearEye(nx,ny,nz))continue
+ swim.set(nx,ny,nz);found=true;break
+ }
+ const gap=Math.hypot(x-swim.x,z-swim.z)
+ if(!found&&gap>3){endFollow();toast('前方有遮挡，跟随结束');return}
+ const diff=Math.atan2(x-swim.x,z-swim.z)-diveYaw
+ diveYaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*20))
+ divePitch+=(Math.atan2(targetY-swim.y,gap)-divePitch)*blend
+ return
+ }
+ if(!wet(x,z)){endFollow();toast('目标已离开水域');return}
+ // Shorten the chase distance as the bank approaches.
+ const dx=Math.sin(yaw),dz=Math.cos(yaw)
+ let tx=x,tz=z
+ for(let i=1;i<=9;i++){
+ const u=x-dx*range*i/9,v=z-dz*range*i/9
+ if(!clearEye(u,.01,v)||robotFloor(u,v)>-.105)break
+ tx=u;tz=v
+ }
+ const k=1-Math.exp(-dt*8),u=swim.x+(tx-swim.x)*k,v=swim.z+(tz-swim.z)*k
+ const bottom=robotFloor(u,v)+.07
+ if(bottom<.026&&u*u+v*v<19.2){
+ const next=clamp(swim.y+(y-.04-swim.y)*k,bottom,.026)
+ if(clearEye(u,next,v))swim.set(u,next,v)
+ }
+ const distance=Math.hypot(x-swim.x,z-swim.z)
+ if(distance<.02)return
+ const diff=Math.atan2(x-swim.x,z-swim.z)-diveYaw
+ diveYaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*18))
+ divePitch+=(Math.atan2(y-swim.y,distance)-divePitch)*(1-Math.exp(-dt*18))
+}
+// Shorten the arms along the same view rays near banks and solid objects.
+const armProbe=new T.Vector3()
+function fitArms(){
+ if(!arms.visible)return
+ let scale=1
+ for(const side of [-1,1]){
+ for(let i=1;i<=8;i++){
+ const u=i/8
+ armProbe.set(.162*side*u,-.128*u,-.247*u).applyQuaternion(subCam.quaternion).add(swim)
+ const {x,y,z}=armProbe
+ if(y<robotFloor(x,z)+.055*u||blocked(x,y,z,.05*u)){
+ scale=Math.min(scale,Math.max(.17,u-.16));break
+ }
+ }
+ }
+ arms.scale.setScalar(scale)
+}
+function renderDive(t){
+
+ const now=performance.now()
+ if(following&&!dlg.open){
+ followPose(now);afloat=inWater(swim.x,swim.z);dived=afloat&&swim.y<waterline
+ }
+ if(!clearEye(swim.x,swim.y,swim.z)){
+ if(!findLanding(swim.x,swim.z)){exitDive();return}
+ afloat=inWater(swim.x,swim.z);dived=jumping=false
+ }
+ const depth=hasLake()?Math.max(0,waterline-swim.y):0
+ const under=depth>0&&inWater(swim.x,swim.z)
+ const state='观察机器人 · '+(under?'潜水 '+depth.toFixed(2)+' m':jumping?'跳跃':afloat?'水面漂浮':'陆地')
+ if(botState.textContent!==state)botState.textContent=state
+ robotMix()
+ arms.position.y=.002*Math.sin(t*3)
+ waves.visible=motes.visible=under
+ scene.fog=under?seaFog:null;scene.background=under?seaColor:null
+ lake.visible=hasLake()&&!under
+ subCam.aspect=innerWidth/innerHeight;subCam.updateProjectionMatrix()
+ subCam.position.copy(swim)
+ subCam.lookAt(swim.x+Math.sin(diveYaw),swim.y+Math.tan(divePitch),swim.z+Math.cos(diveYaw))
+ fitArms()
+ seaFog.density=.41+Math.min(.32,depth*.55)+w.garden.haze*.012
+ if(under){
+ hemi.intensity=2.35;sun.intensity=1.35;sun.color.set(0xabf8ff)
+ for(let i=0;i<750;i++){
+ const a=i*2.399,r=.14+1.62*Math.sqrt(i/750)
+ specks[3*i]=swim.x+r*Math.cos(a)+Math.sin(t*.25+i)*.02
+ specks[3*i+1]=.075-(i*.317+t*-.028+10000)%1*.88
+ specks[3*i+2]=swim.z+r*Math.sin(a)
+ }
+ particles.attributes.position.needsUpdate=true
+ }
+ renderer.render(scene,subCam)
+ if(!following&&!scenic&&(paused||now-lastScan>=80)){lastScan=now;showTarget(reticleTarget())}
+
+ lake.visible=hasLake()
+}
+function shoreline(row){
+ let verts=[]
+ const append=p=>verts.push(...p)
+ for(let i=0;i<row.length;i++){
+ const a=row[i],b=row[(i+1)%row.length]
+ if(a[1]>=.08&&b[1]>=.08)continue
+ const top=p=>[p[0],.08,p[2]]
+ let l=a,r=b
+ if(a[1]>.08||b[1]>.08){
+ const h=(.08-a[1])/(b[1]-a[1]),cut=[a[0]+(b[0]-a[0])*h,.08,a[2]+(b[2]-a[2])*h]
+ if(a[1]>.08)l=cut;else r=cut
+ }
+ ;[l,r,top(r),l,top(r),top(l)].forEach(append)
+ }
+ bankWall.geometry.dispose();bankWall.geometry=new T.BufferGeometry()
+ bankWall.geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+ bankWall.visible=hasLake()
+}
+
+const bankWall=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:0x3fc8cf,transparent:true,opacity:.39,depthWrite:false,side:T.DoubleSide}))
+scene.add(bankWall)
+document.getElementById('waterView').onclick=()=>{
+ if(waterView||pendingDive)return exitDive()
+ select(0);pendingDive=true;diveLabel()
+}
+document.getElementById('view').addEventListener('pointerleave',()=>{edgeYaw=0})
+for(const id of ['swimAhead','swimBack']){
+ const b=document.getElementById(id)
+ b.onpointerdown=e=>{if(e.button)return;b.setPointerCapture(e.pointerId);swimKeys.add(id)}
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>swimKeys.delete(id)
+ b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();swimKeys.add(id)}}
+ b.onkeyup=()=>swimKeys.delete(id)
+ b.onblur=()=>swimKeys.delete(id)
+}
+for(const event of ['volumechange','play','pause'])document.getElementById('track').addEventListener(event,()=>{if(subAudio)robotMix(true)})

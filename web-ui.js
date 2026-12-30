@@ -107,7 +107,7 @@ function flightHeight205(x,z,s,y,rest){
 // a trunk. Re-use the same clearing until the host or the canopy changes.
 const loops207=new WeakMap()
 const ring207=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)])
-function pollinator207(a,s,phase){
+function pollinator207(a,s,phase,mix=1){
  let p=loops207.get(a)
  const r=.21*Math.min(1,s),pad=.145*s
  if(!p||p.ground!==ground||p.x0!==a.x||p.z0!==a.z||p.revision!==plantRevision||
@@ -140,12 +140,25 @@ function pollinator207(a,s,phase){
    const x=a.x*scale,z=a.z*scale
    best={x,z,h:flightHeight205(x,z,s,base+rise,false)+.21*s,r:r*.36}
   }
-  p={...best,ground,x0:a.x,z0:a.z,revision:plantRevision,s,divider:w.evo.divider}
+  // Interpolate between two safe loops instead of searching again on
+  // every frame of a hoverfly's dash. Keep only one preceding centre.
+  let from=null
+  if(mix<1&&p?.ground===ground&&a.prev20){
+   from=p.x0===a.prev20[0]&&p.z0===a.prev20[1]?{x:p.x,z:p.z,h:p.h,r:p.r}:p.from
+  }
+  p={...best,ground,x0:a.x,z0:a.z,revision:plantRevision,s,divider:w.evo.divider,from}
   loops207.set(a,p)
  }
- const x=p.x+p.r*Math.cos(phase),z=p.z+p.r*Math.sin(phase)
+ let {x,z,h,r:radius}=p
+ if(mix<1&&p.from){
+  x+=(p.from.x-x)*(1-mix);z+=(p.from.z-z)*(1-mix)
+  h+=(p.from.h-h)*(1-mix);radius+=(p.from.r-radius)*(1-mix)
+ }
+ x+=radius*Math.cos(phase);z+=radius*Math.sin(phase)
  const bed=robotFloor(x,z)
- return {x,z,y:Math.max(bed+.12*s,p.h+.075*s*Math.sin(phase*2)),bed,s,phase,fly:true,grounded:false}
+ let y=Math.max(bed+.12*s,h+.075*s*Math.sin(phase*2))
+ if(mix<1&&blocked(x,y,z,.126*s))y=flightHeight205(x,z,s,y,false)
+ return {x,z,y,bed,s,phase,fly:true,grounded:false}
 }
 // River birds rest on an actual bank or canopy, never suspended over
 // open water. Cache the search while the water cell and shoreline stay put.
@@ -177,13 +190,25 @@ function bite211(a){
 function dive211(a){
  return a&&!a.rest20&&typeof lifeFX211!=='undefined'?(lifeFX211.strike?.(a)??lifeFX211.bite(a)):0
 }
-function patchPose(a,t){
+// Sync movement and evasion with the web's quarter-day steps. Use the
+// same pose for follow/inspection as for drawing, even at 8x or paused.
+function reacting213(a){
+ return !!a?.reaction213&&w.day>=a.reacted213&&w.day-a.reacted213<.25
+}
+function motion213(a){
+ return reacting213(a)&&!nature205.reduced?clamp((w.day-a.reacted213+blend*.025)*4,0,1):0
+}
+function patchPose(a,t,move=motion213(a)){
  const k=a.k,water=aquaticTaxon(k),fly=!a.winter204&&(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
  const s=clamp(Math.sqrt(a.b),.55,1.35)/scaleWorld()
  const phase=t*1.6+a.id*17
+ const burst=4*move*(1-move)
+ const prev=a.prev20
+ const f=prev?clamp((w.day-prev[2]+blend*.025)*4,0,1):1
+ // A short push followed by a glide. Keep the jump arc and landing in sync.
+ const mix=move&&k!==8&&k!==9?f*(2-f):f
+ const x=prev&&f<1?prev[0]+(a.x-prev[0])*mix:a.x,z=prev&&f<1?prev[1]+(a.z-prev[1])*mix:a.z
  if(k>=14){
-  const prev=a.prev20,f=prev?clamp((w.day-prev[2]+blend*.025)*4,0,1):1
-  const x=prev?prev[0]+(a.x-prev[0])*f:a.x,z=prev?prev[1]+(a.z-prev[1])*f:a.z
   const bed=robotFloor(x,z),bask=k===19&&w.env.sun>.3&&bed>-.3
   if(k===24){
    const seat=a.rest20&&riverPerch211(a,s)
@@ -202,17 +227,18 @@ function patchPose(a,t){
    const y=k===25?waterline-(.098+.018*Math.cos(phase))*s:waterline-(a.stalk211?.25:.18+.024*Math.sin(phase))*s
    return {x,y,z,s,phase,fly:false,bed,grounded:false}
   }
-  const up=k===18&&!a.rest20?.62+.16*Math.sin(phase):0
+  const up=k===18&&!a.rest20?.62+.16*Math.sin(phase)+.12*burst:0
   const y=k===21?bed+.083*s*faunaScale202[7]:water?bask?.078:Math.max(bed+.04,-.12+.018*Math.sin(phase)):bed+s*(up||((k===15&&a.curl20?.1:.087)*faunaScale202[k-14]))
   const perch=k===18?flightHeight205(x,z,s,y,a.rest20):y
   return {x,y:perch,z,s,phase,fly:false,bed,grounded:!water&&!up&&perch===y||k===21}
  }
- if(fly)return pollinator207(a,s,phase)
- const x=a.x,z=a.z
+ if(fly)return pollinator207(a,s,phase,mix)
  const bed=robotFloor(x,z),stage=lifeStage(a)
  const lift=k===8?.095:stage==='卵'||stage==='蛹'?.06:['幼虫','若虫','若蚜'].includes(stage)?.036:.07
  const bottom=k===6||k===12||k===13
- const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,-.11):bed+lift*s
+ const hop=k===9?.14:k===8?.073:k===2&&a.reaction213==='振翅避险'?.11:0
+ const dip=k===11?.165:k===5?a.reaction213==='下潜避光'?.098:-.053:0
+ const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,(k===11?.025:-.11)-dip*burst*s):bed+(lift+hop*burst)*s
  return {x,y,z,s,phase,fly,bed,grounded:bottom||!water&&!fly}
 }
 function inspectPatch(a){
@@ -239,9 +265,10 @@ function bearing205(a){
 function drawWebLife(t,d){
  for(const a of w.web.patches){
  const k=a.k
- let {x,y,z,s,phase,fly,bed,grounded}=patchPose(a,t)
- const dir=k>=14?bearing205(a):a.dir20||0
- const reaction=waterView&&(k>=14||fly||wildlife205.impulse(a))?wildlife205.observe(a,x,y,z,dir,s,true):null
+ const move=motion213(a)
+ let {x,y,z,s,phase,fly,bed,grounded}=patchPose(a,t,move)
+ const dir=k>=14||a.prev20?bearing205(a):a.dir20||0
+ const reaction=waterView&&(k>=14||fly||reacting213(a)||wildlife205.impulse(a))?wildlife205.observe(a,x,y,z,dir,s,true):null
  if(reaction){
   x=reaction.x;z=reaction.z
   const floor=robotFloor(x,z)
@@ -258,7 +285,7 @@ function drawWebLife(t,d){
   reaction.y=y
  }
  if(hasLake()&&(k===5||k===7||k===11||k===20||k===22||k===23||k===25)){
-  const pos=contact206.swimmer(a,x,k===11?.025:y,z,s)
+  const pos=contact206.swimmer(a,x,y,z,s)
   x=pos.x;z=pos.z;s=pos.s
   // Otters are surface breathers. Let their muzzle clear the waterline.
   if(k===22){
@@ -287,7 +314,10 @@ function drawWebLife(t,d){
  if(k===24&&y<waterline+.12*s)nature205.wake(a,x,z,.36)
  if(window206.clipped&&following?.a!==a&&window206.outside(x,y,z,(k>=14?.46:.29)*s))continue
  const stage=lifeStage(a)
- if(grounded&&(k>=14&&k<=18||k===24)){
+ // Ground hunters often end their approach beside a trunk or another
+ // colony. Share the broad-phase ground contacts; leave attached aphids
+ // and soil dwellers in their host patch.
+ if(grounded&&(k===2||k===8||k===9||k===10||k>=14&&k<=18||k===24)){
   const pos=contact206.place(a,x,z,reaction?.dir??dir,s,true)
   x=pos.x;z=pos.z
   const floor=robotFloor(x,z)
@@ -296,38 +326,49 @@ function drawWebLife(t,d){
   if(reaction){reaction.x=x;reaction.z=z;reaction.y=y}
  }
  if(grounded)support202(x,bed,z,.085*s,a)
- life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction,dir);life.target(null);inclined202=false
+ life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction,dir,move);life.target(null);inclined202=false
  if(typeof lifeFX211!=='undefined')lifeFX211.crumbs(d,a,x,y,z,reaction?.dir??dir,s)
  }
 }
 let gentle195=false
 try{gentle195=localStorage.getItem('habitat.gentle195')==='1'}catch{}
 const charms195=[0xe9ac35,0x89bd59,0xd35742,0xb98361,null,0x489cce,null,null,null,0x4ba56c,0xe49235,0x5878b5,0x8499ac]
-function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0){
- const bite=bite211(a)
- if(k>=22)return riverShape211(d,k,x,y,z,s,phase,reaction?.dir??dir,a,fly,reaction,bite)
- if(k>=14)return faunaShape20(d,k,x,y,z,s,phase,reaction?.dir??dir,a?.rest20,a?.curl20||k===15&&reaction?.tuck>.5,reaction,bite)
+// The original small insect rigs face +X. Yaw the entire rig around its
+// centre so its feet, antennae and eyes follow the same travel direction.
+function turnRig213(draw,x,z,yaw){
+ const cs=Math.cos(yaw),sn=Math.sin(yaw)
+ return (type,c,u,v,h,l,m=l,n=l,rx=0,ry=0,rz=0)=>{
+  draw(type,c,x+(u-x)*cs+(h-z)*sn,v,z+(h-z)*cs-(u-x)*sn,l,m,n,rx,ry+yaw,rz)
+ }
+}
+function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0,move=0){
+ const bite=bite211(a),burst=4*move*(1-move)
+ if(k>=22)return riverShape211(d,k,x,y,z,s,phase,reaction?.dir??dir,a,fly,reaction,bite,move)
+ if(k>=14)return faunaShape20(d,k,x,y,z,s,phase,reaction?.dir??dir,a?.rest20,a?.curl20||k===15&&reaction?.tuck>.5,reaction,bite,move)
  if(bite&&k!==4&&k!==13)phase+=.72*bite
  if(gentle195&&charms195[k]){
-  const c=charms195[k],tilt=.16*Math.sin(phase)
+  const c=charms195[k],tilt=.16*Math.sin(phase)+.31*burst
   d('gem',c,x,y,z,.103*s,.096*s,.099*s,0,phase*.3,tilt)
   d('gem',0xfff6cb,x+.03*s,y+.068*s,z+.032*s,.033*s,.027*s,.031*s)
   for(const j of [-1,1])d('rock',j===1?0xbee47e:0x4f996c,x+j*.044*s,y+.104*s,z,.066*s,.026*s,.034*s,0,0,j*.5+tilt)
   return
  }
+ if(a?.prev20&&!fly)d=turnRig213(d,x,z,dir-(k===8||k===6?0:Math.PI*.5))
  if(stage==='卵'||stage==='蛹'){
  for(let i=-1;i<=1;i++)d('rock',stage==='卵'?0xffe8b3:0xa66b33,x+i*.055*s,y,z,.035*s,.06*s,.039*s)
  }else if(stage==='幼虫'||stage==='若虫'||stage==='若蚜'){
- for(let i=-2;i<=2;i++)d('rock',i%2?0xa8c361:0x607c38,x+i*.035*s,y,z+.022*Math.sin(i+phase),.036*s)
+ for(let i=-2;i<=2;i++)d('rock',i%2?0xa8c361:0x607c38,x+i*(.035-.012*burst)*s,y,z+.022*s*Math.sin(i+phase+move*Math.PI*2),.036*s)
  }else if(k===11){
  d('rock',0x485645,x,y,z,.11*s,.047*s,.055*s)
  d('rock',0xe6cd89,x+.075*s,y,z,.045*s)
  for(const j of [-1,1]){
- d('cube',0x917443,x-.045*s,y,z+j*.099*s,.021*s,.018*s,.162*s,0,j*(.52+.25*Math.sin(phase*4)))
+ d('cube',0x917443,x-.045*s,y,z+j*.099*s,.021*s,.018*s,.162*s,0,j*(.52+(.25+.16*burst)*Math.sin(phase*4+move*Math.PI*2)))
  d('rock',0x231d24,x+.087*s,y+.022*s,z+j*.034*s,.018*s)}
  }else if(k===12){
- for(let j=-3;j<=3;j++){d('rock',j%2?0x846954:0xb79b75,x+j*.033*s,y,z,.034*s,.035*s,(.071-.009*Math.abs(j))*s)
- d('cube',0x674937,x+j*.033*s,y-.016*s,z,.012*s,.015*s,.172*s)}
+ for(let j=-3;j<=3;j++){
+ const u=x+j*(.033-.012*burst)*s
+ d('rock',j%2?0x846954:0xb79b75,u,y-.009*burst*s,z,.034*s,(.035-.009*burst)*s,(.071-.009*Math.abs(j))*s)
+ d('cube',0x674937,u,y-.016*s,z,.012*s,.015*s,(.172-.082*burst)*s)}
  }else if(k===13){
  for(let j=0;j<6;j++){
  const u=x+.078*s*Math.sin(j),v=z+.078*s*Math.cos(j)
@@ -336,32 +377,44 @@ function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0)
  }else if(k===4){
  for(let i=-1;i<=1;i++){d('log',0xfce5bd,x+i*.105*s,y,z,.03*s,.18*s,.03*s);d('rock',i?0xc88652:0xaf653a,x+i*.105*s,y+(.1-.04*Math.abs(i))*s,z,.104*s,.066*s,.105*s)}
  }else if(k===3){
- for(let i=-3;i<=3;i++)d('rock',0xbb6950,x+i*.044*s,y-.025,z+Math.sin(i+phase)*.042,.034*s,.028*s,.033*s)
+ for(let i=-3;i<=3;i++)d('rock',0xbb6950,x+i*(.044-.029*burst)*s,y-(.041+.013*burst)*s,z+Math.sin(i+phase)*(.042-.028*burst)*s,.034*s,(.028-.012*burst)*s,.033*s)
  }else if(k===8){
- d('rock',0x538e35,x,y+.026,z,.155*s,.115*s,.138*s)
- for(let j of [-1,1]){d('rock',0x7db346,x+j*.128*s,y-.02,z-.054*s,.09*s,.07*s,.13*s);d('rock',0xf9efa4,x+j*.067*s,y+.103*s,z+.08*s,.052*s);d('rock',0x243632,x+j*.067*s,y+.11*s,z+.121*s,.025*s)}
+ d('rock',0x538e35,x,y+.026*s,z,.155*s,.115*s,.138*s)
+ for(let j of [-1,1]){
+ d('rock',0x7db346,x+j*.128*s,y-(.02+.021*burst)*s,z-(.054+.054*burst)*s,.09*s,.07*s,(.13+.024*burst)*s,-.29*burst)
+ d('rock',0xf9efa4,x+j*.067*s,y+.103*s,z+.08*s,.052*s)
+ d('rock',0x243632,x+j*.067*s,y+.11*s,z+.121*s,.025*s)}
  }else if(k===6){
- d('rock',0xb77543,x,y+.04,z,.09*s,.095*s,.07*s)
- d('rock',0xffcf77,x+.02,y+.045,z+.064*s,.04*s)
+ d('rock',0xb77543,x,y+.04*s,z,.09*s,.095*s,.07*s)
+ d('rock',0xffcf77,x+.02*s,y+.045*s,z+.064*s,.04*s)
+ d('rock',0xae875a,x,y-.024*s,z+(.066-.061*burst)*s,.054*s,.029*s,.069*s)
  }else if(k===7||k===5){
  for(let j=0;j<(k===5?5:2);j++){
  const u=x+.105*s*Math.sin(phase+j*4),v=z+.108*s*Math.cos(phase+j*4)
  d('rock',k===5?0xf6c383:0x31473e,u,y,v,(k===5?.025:.05)*s)
- if(k===7)d('cube',0x455c4b,u-.055*s,y,v,.134*s,.018*s,.022*s,0,.3*Math.sin(phase*3))
+ if(k===7){
+ const hidden=a?.reaction213==='静伏隐蔽'
+ const bend=(.3+(hidden?-.27:.32)*burst)*Math.sin(phase*3+(hidden?0:move*Math.PI*2))
+ d('cube',0x455c4b,u-.055*s,y,v+.047*s*Math.sin(bend),.134*s,.018*s,.022*s,0,bend)
+ }
  }
  }else{
  const hue=[0xe6a528,0x8cbe39,0xe04635,0,0,0,0,0,0,0x80a13e,0xffbc33][k]
  d('rock',hue,x,y,z,.093*s,.063*s,.067*s)
   d('rock',0x253c34,x+(.079+.014*bite)*s,y-.021*s*bite,z,.046*s)
  for(let j of [-1,1]){
- if(fly)d('rock',0xe4f9ff,x,y+.063*s,z+j*.065*s,.044*s,.018*s,.098*s,.55*Math.sin(phase*13))
+ if(fly||k===2&&burst&&a.reaction213==='振翅避险'){
+  const open=fly?1:burst
+  d('rock',0xe4f9ff,x,y+.063*s,z+j*.065*s*open,.044*s,.018*s,.098*s*open,.55*Math.sin(phase*13))
+ }
  if(k===2||fly)d('rock',0x342e2e,x+j*.037*s,y+.05*s,z,.017*s,.018*s,(fly?.047:.016)*s)
- if(k===9)d('log',0x637622,x-.064*s,y,z+j*.063*s,.014*s,.19*s,.014*s,0,0,.96)
+ if(k===9)d('log',0x637622,x-(.064+.027*burst)*s,y,z+j*.063*s,.014*s,.19*s,.014*s,0,0,.96+.49*burst)
  }
  }
- if([0,1,2,9,10].includes(k)&&stage==='成虫'){
+ if([0,1,2,9,10].includes(k)&&(stage==='成虫'||stage==='成蚜')){
  for(const j of [-1,1]){
- for(let i=-1;i<=1;i++)d('log',0x253c34,x+i*.054*s,y-.032*s,z+j*.062*s,.006*s,.11*s,.006*s,-j*.87,0,i*.44)
+ const step=k===2?.53*burst*j*Math.sin(phase*4+move*Math.PI*2):0
+ for(let i=-1;i<=1;i++)d('log',0x253c34,x+i*.054*s,y-.032*s,z+j*.062*s,.006*s,(.11-(k===1?.048*burst:0))*s,.006*s,-j*(.87-(k===1?.62*burst:0)),0,i*.44+(i?step:-step))
  d('log',0x253c34,x+.125*s,y+.042*s,z+j*.026*s,.005*s,.08*s,.005*s,j*.6,0,-.54)
  if(k===2)for(let i=-1;i<=1;i++)d('rock',0x222831,x+i*.048*s,y+(.052-.012*Math.abs(i))*s,z+j*.031*s,.012*s)
  }
@@ -369,7 +422,7 @@ function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0)
 }
 
 function carryingTable(){
- const q=limits(true),hints=['草丛 → 兔 → 狐，先恢复地被','先让兔群稳定繁殖，给越冬和幼狐留足猎物','水藻、水蚤与蝌蚪，保留浅岸','浅水滤食藻类、水蚤与螺，留出湖岸','保留灌木与草地，和兔分摊嫩叶']
+ const q=limits(true),hints=['草丛 → 兔 → 狐，分散种草，给兔群留出退路','先让兔群稳定繁殖，给越冬和幼狐留足猎物','水藻、水蚤与蝌蚪，保留浅岸','浅水滤食藻类、水蚤与螺，留出湖岸','保留灌木与草地，和兔分摊嫩叶']
  const links=['野花与三叶草提供花蜜','三叶草、野花、莎草与灌木','先建蚜虫群，留足繁殖空间','保湿表土，留枯落物','与蚯蚓共享枯落物','给水藻留光，减少鱼群','保留藻类和适宜水质','留有藻类的浅水及湿岸','岸边搭配蚱蜢、蚜虫与蚯蚓','草地配野花，避免与兔争食','成虫需花源，幼虫需蚜虫','先建立水蚤群，水草可为猎物提供庇护','与水生真菌共享底泥有机物，避免鱼群过密','保留底泥有机物和溶氧，搭配水虱']
  links[22]='鱼虾是主要食物，保留有植被遮蔽的岸线'
  links[23]='先建立小鱼群。严格繁殖条件下，产卵需要春季浅水草带和 4–16 °C 水温'
@@ -405,15 +458,16 @@ function carryingTable(){
 }
 
 const faunaScale202=[1.06,.94,.76,.73,.86,1,.77,.65,1,1,.87,.65]
-function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null,bite=0){
+function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null,bite=0,move=0){
  const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
- const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest&&!(reaction?.dodge)?0:Math.sin(t*4.4)
+ const burst=4*move*(1-move)
+ const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest&&!reaction?.dodge&&!move?0:Math.sin(t*4.4+move*Math.PI*2)
  const calm=reaction?.calm||0,alert=reaction?.alert||0,tuck=reaction?.tuck||0
  const signal=reaction?.signal||0,wiggle=signal?signal*Math.sin(nature205.elapsed*13+k):0
  const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)+.57*wiggle
  const wag=.032*(Math.sin(t*2.4)+.64*alert)+.046*wiggle+.044*calm
  const glance=(reaction?.look||0)*.52
- const headMove=.008*twitch+.026*alert-.015*calm+(k===18?.014*wiggle:0)-.046*bite
+ const headMove=.008*twitch+.026*alert-.015*calm+(k===18?.014*wiggle:0)-.046*bite-((k===14||k===16||k===17)?.022*burst:0)
  const blink=k<19&&!roll&&((t%5.85)<.13||calm>.63)
  s*=faunaScale202[k-14]
  function part(c,u,v,h,l,m,n,rx=0,type='cube',paw=false){
@@ -438,7 +492,8 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null,bi
  if(k===20||k===21){
   const fish=k===20
   part(coat,0,0,0,.062,.071,.19,0,'rock')
-  part(coat,.045*beat,0,-.17,.075,.075,.086,0,'gem')
+  // Shrimp flex their tail under the abdomen to shoot backwards.
+  part(coat,(fish?.045+.029*burst:.045)*beat,0,-.17+(fish?0:.061*burst),.075,.075,.086,fish?0:-.89*burst,'gem')
   if(bite)part(ink,0,-.012,.177,.029,.024*bite,.023)
   for(const j of [-1,1]){
    part(ink,j*.037,.02,.117,.024,.026,.023)
@@ -459,12 +514,12 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null,bi
   part(ink,j*.048,head+.013,.181,.023,blink?.006:.029,.016)
   if(bird){
    part(cream,j*.072,head-.016,.13,.012,.055,.064)
-   part(0x4d7082,j*.101,.04,-.03,.052,.104,.19,.55+beat*(reaction?.fly>.03?.93:.53))
+   part(0x4d7082,j*.101,.04,-.03,.052,.104,.19,.55+beat*(reaction?.fly>.03?.93:.53+.34*burst))
   }else if(!turtle&&k!==15){
    part(coat,j*.049,head+.076+.008*alert,.1,.046,k===14?.085:.054,.038,-alert*.22)
    part(0xffba98,j*.049,head+.075+.008*alert,.12,.025,.037,.009,-alert*.22)
   }
-  for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*.081,.043,.066,.05,beat*j*r*.55,'cube',k>=14&&k<=18)
+  for(const r of [-1,1])if(!bird||r===1)part(turtle?coat:0x724531,j*(turtle?.107:.063),-.054,r*(.081+.019*burst*beat),.043,.066,.05,beat*j*r*(.55+.24*burst),'cube',k>=14&&k<=18)
  }
  part(bird?0xe28923:ink,0,head-.017,.19,.035,.026,bird?.068:.024)
  if(k===14){
@@ -477,10 +532,10 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null,bi
 
 // The world, field guide and warehouse use the same primitive rig. Local
 // +Z is the snout; all strokes are visual and never advance the simulation.
-function riverShape211(d,k,x,y,z,s,t,dir,a,fly,reaction,bite){
+function riverShape211(d,k,x,y,z,s,t,dir,a,fly,reaction,bite,move=0){
  const sn=Math.sin(dir),cs=Math.cos(dir),ink=0x172931,milk=0xfff3d6
  const startle=(reaction?.signal||0)+(reaction?.dodge||0)
- const rest=a?.rest20&&!startle
+ const rest=a?.rest20&&!startle&&!move
  const blink=a&&(t%6.1<.115||rest)
  s*=faunaScale202[k-14]
  // Tuck the kingfisher's wings and turn the whole body into the dive.
@@ -547,7 +602,7 @@ function riverShape211(d,k,x,y,z,s,t,dir,a,fly,reaction,bite){
  }
  // Fish tails swing about the caudal peduncle. A pike holds still
  // between short strikes. Medaka have a much quicker, smaller tail beat.
- const pike=k===23,bend=(pike?.22:.37)*Math.sin(t*(pike?3.5:7.1)+startle)*(rest?.14:a?.stalk211&&!bite?.16:1+.9*bite)
+ const pike=k===23,bend=(pike?.22:.37+.48*move*(1-move))*Math.sin(t*(pike?3.5:7.1)+startle+move*Math.PI*2)*(rest?.14:a?.stalk211&&!bite?.16:1+.9*bite)
  const tail=Math.sin(bend)
  if(pike){
   const olive=0x6c8945,green=0x416641,lemon=0xf4d688,fin=0xc98542

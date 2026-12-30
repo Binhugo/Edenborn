@@ -2,13 +2,13 @@
 const taxa=[
  ['野蜂','传粉昆虫',13,32,30,85,7,'采食花蜜和花粉，促进野花与三叶草结籽'],
  ['蚜虫','植食昆虫',9,28,33,90,4,'吸食嫩茎叶，过多会抑制宿主生长'],
- ['瓢虫','捕食昆虫',10,30,30,88,6,'捕食蚜虫，猎物短缺时衰退'],
+ ['瓢虫','捕食昆虫',10,30,30,88,6,'幼虫就近捕食蚜虫，成虫可到花上补食'],
  ['蚯蚓','碎屑食者',6,27,28,86,5,'取食枯落物，依赖湿润透气的土壤'],
  ['腐生真菌','分解者',5,30,35,97,5,'分解枯落物，呼吸释放碳并参与氮循环'],
  ['水蚤','浮游动物',9,27,42,100,5,'滤食浮游藻，是鱼类的食物'],
  ['淡水螺','水生底栖',10,29,38,100,5,'刮食藻类，偏好有水草的水域，怕酸化'],
- ['蝌蚪','两栖幼体',12,28,48,100,6,'摄食藻类，适宜时变态为成蛙'],
- ['泽蛙','两栖成体',12,30,55,100,9,'在湿润岸边捕食小型无脊椎动物，繁殖依赖水面'],
+ ['蝌蚪','两栖幼体',12,28,48,100,6,'摄食藻类，遇险可在水草旁静伏，适宜时变态成蛙'],
+ ['泽蛙','两栖成体',12,30,55,100,9,'沿湿岸靠近并扑食昆虫和蚯蚓，繁殖依赖水面'],
  ['蚱蜢','植食昆虫',14,36,18,76,5,'取食草叶和三叶草，是蛙的猎物'],
  ['食蚜蝇','传粉昆虫',12,30,34,91,6,'成虫访花传粉，幼虫捕食蚜虫'],
  ['仰泳蝽','水生捕食昆虫',11,30,25,100,8,'近水面伏击水蚤和幼小蝌蚪，先让猎物繁殖'],
@@ -21,7 +21,7 @@ const taxa=[
  ['大山雀','林间鸟类',5,29,32,90,12,'日间在林冠间飞行，摄食昆虫和种子'],
  ['欧洲泽龟','淡水杂食',13,29,30,100,14,'浅水活动，日间晒背，摄食螺类与水生小动物'],
  ['斑马鱼','群游鱼类',19,30,60,100,8,'日间群游，取食水蚤等小动物和藻类'],
- ['米虾','底栖杂食',16,28,53,100,5,'在水草附近刮食藻膜和沉底碎屑'],
+ ['米虾','底栖杂食',16,28,53,100,5,'在水草附近刮食藻膜和碎屑，遇险弹尾后退'],
  ['欧亚水獭','滨水食肉兽',4,26,0,100,20,'多在黄昏和夜间巡游捕鱼，兼食虾、蝌蚪，偶尔捕鸭。需要隐蔽的河岸与充足鱼群'],
  ['白斑狗鱼','淡水伏击鱼',5,24,52,100,16,'在水草间伏击小鱼和蝌蚪，大型个体偶食幼鸭。春季在浅水植被间产卵'],
  ['普通翠鸟','滨水食鱼鸟',7,28,0,100,13,'白天从岸边俯冲捕小鱼，也吃虾和水生昆虫。浑水会妨碍视线'],
@@ -237,15 +237,19 @@ function patchLimitReason(k){
  if(w.web.patches.filter(a=>a.k===k).length>=max)return webName(k)+'已达 '+max+' 群 · '+'请扩建或腾出空间'
  return ''
 }
+const ladybirdRange213=stage=>(stage==='成虫'?2.6:1.4)/Math.sqrt(scaleWorld())
 function aphidGuide(){
  const patches=w.web.patches,hosts=w.plants.filter(aphidHost)
  const aphids=patches.filter(a=>a.k===1),beetles=patches.filter(a=>a.k===2)
  const a=webMass(1),b=webMass(2)
  let text='蚜虫 '+aphids.length+' / '+stockLimit(1)+' 群 · 生物量 '+a.toFixed(2)+'　瓢虫 '+beetles.length+' 群 · 生物量 '+b.toFixed(2)+'　寄主 '+hosts.length+' 株。'
  if(hosts.length<10||aphids.some(p=>!hosts.some(h=>sameSide(p,h)&&dist(p,h)<=2.6)))return text+' 先在蚜虫附近补种三叶草、野花、灌木或莎草。普通草丛不能供食。'
- if(beetles.some(p=>!aphids.some(q=>sameSide(p,q)&&dist(p,q)<=3.8)))return text+' 有瓢虫够不到猎物。在隔离带同侧、靠近瓢虫的寄主上补蚜虫。'
  const sheltered=[...aphids,...beetles].filter(p=>p.winter204)
  if(sheltered.length)return text+' 正在越冬的有 '+sheltered.length+' 群。保留寄主和林下枯落物，等连续回暖后再检查若蚜与瓢虫是否恢复取食。'
+ if(beetles.some(p=>{
+  const stage=lifeStage(p)
+  return (stage==='幼虫'||stage==='成虫')&&!aphids.some(q=>dist(p,q)<=ladybirdRange213(stage)&&landReach213(p,q))
+ }))return text+' 有瓢虫暂时够不到蚜虫。幼虫活动范围更小，先观察它所在的寄主。隔着水面或隔离带时，可在同一侧分散补放。'
  if(b>0&&a<3*b)return text+' 猎物偏少。先收集部分瓢虫，或补蚜虫到瓢虫生物量的 3 倍以上。'
  return text+' 先建立 4–6 群蚜虫，再引入 1 群瓢虫。观察两天，确认两者都能取食。'
 }
@@ -275,9 +279,9 @@ function webEat(a,ask){
  else if(k===11){
  for(const b of w.web.patches){
  if(eaten>=ask)break
- if(!(b.k===5||b.k===7&&b.age<2)||dist(a,b)>2.6||!waterReach212(a,b))continue
+ if(!backswimmerPrey213(b)||dist(a,b)>2.6||!waterReach212(a,b))continue
  const cover=w.plants.some(p=>isAquatic(p)&&dist(p,b)<.65)
- take(b.k,availablePatch(b.b),b.b*(cover?.055:.14)*b.b/(b.b+.24),n=>b.b-=n)
+ take(b.k,availablePatch(b.b),Math.min(ask-eaten,b.b*(cover?.055:.14)*b.b/(b.b+.24))*lakeExposure213(b),n=>b.b-=n)
  }
  }else if(k===12||k===13){
  const accessible=waterLitter()
@@ -289,30 +293,21 @@ function webEat(a,ask){
  if(k===2){
  a.prey203=0
  // Adults relocate to reachable colonies. Sparse prey and competing predators limit capture.
- let best,score=0,prey=0,rivals=0
+ const radius=ladybirdRange213(stage)
+ let prey=0,rivals=0
  for(const b of w.web.patches){
  if(!sameSide(a,b))continue
- if(b.k===2&&dist(a,b)<=3.8)rivals+=b.b
- if(b.k!==1||b.winter204||stage!=='成虫'&&!connected(a,b))continue
- const d=dist(a,b),value=b.b/(1+d*.35)
- if(d<=3.8)prey+=b.b
- if(value>score){score=value;best=b}
- }
- if(best&&stage==='成虫'&&(prey<a.b*2||a.hungry>=.5||prey<1.4)&&dist(a,best)>.5){
- const f=Math.min(1,.52/dist(a,best)),x=a.x+(best.x-a.x)*f,z=a.z+(best.z-a.z)*f
- if(land(x,z)){a.x=x;a.z=z}
- else if(connected(a,best)){
-  const aim=toward204(a,best),step=Math.min(1,.36/(dist(a,aim)||1))
-  const q={x:a.x+(aim.x-a.x)*step,z:a.z+(aim.z-a.z)*step}
-  if(land(q.x,q.z)&&sameSide(a,q)){a.x=q.x;a.z=q.z}
- }
+ if(dist(a,b)>radius)continue
+ if(b.k===2&&landReach213(a,b))rivals+=b.b
+ if(b.k===1&&!b.winter204&&landReach213(a,b))prey+=b.b
  }
  if(prey>0){
  // Encounter rate saturates. Unreachable/sparse colonies stay hard to exploit.
- const encounter=prey*prey/(prey*prey+.45+.5*rivals)
+ // A dense local host is easier to search than a broad foraging radius.
+ const encounter=prey*prey/(prey*prey+.12+.23*rivals)
  const amount=ask*encounter*prey/(prey+.12+.28*rivals)
- for(const b of w.web.patches)if(b.k===1&&!b.winter204&&sameSide(a,b)&&dist(a,b)<=3.8&&(stage==='成虫'||connected(a,b)))
- take(1,availablePatch(b.b),Math.min(.074*b.b,amount*b.b/prey),n=>b.b-=n)
+ for(const b of w.web.patches)if(b.k===1&&!b.winter204&&dist(a,b)<=radius&&landReach213(a,b))
+ take(1,availablePatch(b.b),Math.min(.074*b.b,amount*b.b/prey)*landAccess213(b),n=>b.b-=n)
  }
  }
  // Adult ladybirds can supplement a lean meal at flowers. Larvae still need prey.
@@ -320,17 +315,18 @@ function webEat(a,ask){
  if(k===2&&stage==='成虫'&&eaten<ask*.55&&w.env.sun>.1){
   for(const p of w.plants){
    if(eaten>=ask*.55)break
-   if(flower(p)&&p.b>.28&&sameSide(a,p)&&dist(a,p)<1.85)
+   if(flower(p)&&p.b>.28&&dist(a,p)<1.85&&landReach213(a,p))
     take(plantName(p),availablePlant(p),Math.min(.006,ask*.55-eaten),n=>p.b-=n)
   }
  }
  if(k===8||k===10&&stage==='幼虫'){
- const accessible=w.web.patches.filter(b=>(k===8?[9,3,1,10]:[1]).includes(b.k)&&sameSide(a,b)&&dist(a,b)<=(k===8?3.1:3.8)).reduce((n,b)=>n+b.b,0)
- ask*=accessible/(accessible+.28+.32*webMass(k))
- const prey=k===8?[9,3,1,10]:[1]
- for(const j of prey)for(const b of w.web.patches){
- if(b.winter204||b.k!==j||dist(a,b)>(k===8?3.1:3.8)||!sameSide(a,b))continue
- take(j,availablePatch(b.b),b.b*.23*(j===3?.4:1),n=>b.b-=n)
+ const prey=k===8?[9,3,1,10]:[1],radius=(k===8?.82:.66)/Math.sqrt(scaleWorld())
+ const accessible=w.web.patches.filter(b=>prey.includes(b.k)&&!b.winter204&&dist(a,b)<=radius&&landReach213(a,b))
+ const stock=accessible.reduce((n,b)=>n+b.b,0)
+ ask*=stock/(stock+.28+.32*webMass(k))
+ for(const j of prey)for(const b of accessible){
+  if(j!==b.k)continue
+  take(j,availablePatch(b.b),Math.min(ask-eaten,b.b*.23*(j===3?.4:1))*landAccess213(b),n=>b.b-=n)
  }
  }
  if([0,1,9,10].includes(k)&&!(k===10&&stage==='幼虫')){
@@ -361,12 +357,12 @@ function webEat(a,ask){
 }
 function webPredators(){
  for(const predator of w.pond){
- if(predator.k===2||!['底栖觅食','浅水滤食'].includes(predator.action)||predator.e>(predator.k?5.6:3.4))continue
- const prey=w.web.patches.find(p=>(predator.k?[6,7,5,12]:[5,7,12]).includes(p.k)&&p.b>.04&&dist(predator,p)<1.4&&waterReach212(predator,p))
+ if(!pondForager213(predator))continue
+ const prey=nearest(predator,w.web.patches,p=>pondDiet213[predator.k].includes(p.k)&&p.b>.04&&availablePatch(p.b)>0&&waterReach212(predator,p),1.4)
  if(!prey)continue
  const cover=w.plants.some(p=>(isAquatic(p)||plantType(p)===12)&&dist(prey,p)<.8)
  const encounter=prey.b/(prey.b+(cover?.85:.35))
- const n=Math.min(availablePatch(prey.b),prey.b*(cover?.04:.11),.026)*encounter
+ const n=Math.min(availablePatch(prey.b),prey.b*(cover?.04:.11),.026)*encounter*lakeExposure213(prey)
  prey.b-=n;predator.e+=n*.72;depositDetritus(n*.28,true);flow(prey.k,speciesOf(predator).name,n)
  if(n>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(predator,'a'+rootType(predator))
  }
@@ -410,24 +406,37 @@ function rest204(a,shelter){
  return true
 }
 
+const resting213=(k,stage)=>stage==='卵'||stage==='蛹'||(stage==='成虫'&&(k===0||k===10)&&w.env.sun<=0)
+const groundCover213=a=>clamp(micro(a).shadow+w.waste/(w.waste+16)*.6,0,1)
 function webTick(){
  const net=w.web,dt=.25
  if(!net.patches.length)return
- const before=activeTaxa()
- for(const a of net.patches.slice()){
+ const before=activeTaxa(),cohorts=net.patches.slice()
+ // Resolve short defensive moves before anyone takes a meal. The predator
+ // must not bypass a shell or a retreat just because it was stocked first.
+ for(const a of cohorts){
  if(a.b<.025)continue
  const k=a.k,water=aquaticTaxon(k)
  if((water?!wet(a.x,a.z):!land(a.x,a.z))){
  const p=webSpot(k,a);if(p){delete a.prev20;a.x=p.x;a.z=p.z}
  }
- const traits=smallGenes(a),stage=lifeStage(a)
- const fled=k>=14&&move20(a)
- const resting=stage==='卵'||stage==='蛹'||(stage==='成虫'&&(k===0||k===10)&&w.env.sun<=0)
+ if(a.reaction213)a.reaction213=null
+ if(a.intake213!=null)a.intake213=null
+ if(k>=14){move20(a);continue}
+ if(!water&&insectStages(k)&&rest204(a,groundCover213(a)))continue
+ if(!resting213(k,lifeStage(a))){
+  if(water)lakeAlert213(a)
+  else landAlert213(a)
+ }
+ }
+ for(const a of cohorts){
+ if(a.b<.025)continue
+ const k=a.k,water=aquaticTaxon(k),traits=smallGenes(a),stage=lifeStage(a)
+ const fled=a.intake213!=null,resting=resting213(k,stage)
  const [why,exposure]=webSite(k,a)
  const winter=why==='温度'&&(water&&!airHunter211(k)?w.env.waterTemp:micro(a).temp)<taxa[k][2]
- const shelter=winter||insectStages(k)||a.winter204?(water?clamp(w.env.lake/140,0,1):clamp(micro(a).shadow+(w.waste/(w.waste+16))*.6,0,1)):0
- const insect203=insectStages(k)&&!water
- const coldRest=insect203&&rest204(a,shelter)
+ const insect203=insectStages(k)&&!water,coldRest=insect203&&a.winter204
+ const shelter=winter||coldRest?(water?clamp(w.env.lake/140,0,1):groundCover213(a)):0
  const egg=coldRest&&a.winter204==='卵'
  const lostHost=egg&&k===1&&!w.plants.some(p=>p.id===a.eggHost204&&aphidHost(p)&&sameSide(a,p))
  if(!egg&&a.eggHost204!=null)delete a.eggHost204
@@ -441,23 +450,28 @@ function webTick(){
  
  a.risk=risk
  const activity=clamp(1-risk*.65,.04,1)
- if(k<14&&!coldRest&&!resting&&a.hungry>=.5&&k!==2&&k!==3&&k!==4&&!water){
- const prey=k===8||k===10&&stage==='幼虫'
- const target=nearest(a,prey?net.patches:w.plants,b=>sameSide(a,b)&&b.b>.14&&(prey?(k===8?[1,3,9,10]:[1]).includes(b.k):k===1?aphidHost(b):k===9?[0,4,10,11,12].includes(plantType(b)):flower(b)),9)
+ if(k<14&&!coldRest&&!resting&&!fled&&!water){
+ if(k===2)stalkLand213(a,[1],stage==='成虫'?8:1.8,stage==='成虫'?.52:.1,'搜捕蚜虫')
+ else if(k===8)stalkLand213(a,[9,3,1,10],1.8,.16,'扑食')
+ else if(k===10&&stage==='幼虫')stalkLand213(a,[1],1.6,.1,'潜近蚜虫')
+ else if(a.hungry>=.5&&k!==3&&k!==4){
+ const target=nearest(a,w.plants,b=>sameSide(a,b)&&b.b>.14&&(k===1?aphidHost(b):k===9?[0,4,10,11,12].includes(plantType(b)):flower(b)),9)
  if(target&&connected(a,target)){
  const aim=toward204(a,target),f=Math.min(1,.32/(Math.sqrt(scaleWorld())*Math.max(.01,dist(a,aim))))
  const x=a.x+(aim.x-a.x)*f,z=a.z+(aim.z-a.z)*f
- if(land(x,z)&&land((x+a.x)*.5,(z+a.z)*.5)){a.x=x;a.z=z}
+ landMove213(a,{x,z})
+ }
  }
  }
  const flush=k===1&&siteFlush204(a)?1.28:1
  const req=a.b*dt*flush*metabolic*[.55,.44,.32,.52,.5,.56,.29,.44,.31,.34,.33,.32,.45,.5,.26,.28,.34,.32,.29,.19,.35,.32,.29,.19,.3,.35][k]*(a.rest20?.4:1)
  const digesting=a.digest211>w.day,offDuty=k>=22&&a.rest20
- const meal=resting||coldRest||digesting||offDuty?0:webEat(a,req*activity*traits[2])
+ const meal=resting||coldRest||digesting||offDuty?0:webEat(a,req*activity*traits[2]*(a.intake213??1))
+ if(fled)a.intake213=null
  a.food=resting||coldRest||digesting?1:offDuty?a.food:clamp(meal/Math.max(.0001,req*activity),0,1)
  if(!coldRest&&!resting&&!offDuty)a.hungry=clamp((a.hungry||0)+dt*(a.food<(k===2?.17:.25)?1:-1),0,5)
  a.reason=lostHost?'越冬寄主损失':coldRest?(egg?'越冬卵':'休眠越冬'):risk>.42?why:resting?stage:k===0&&w.env.sun<=0?'夜间休息':(a.hungry||0)>=1?'食物不足':'适宜'
- if(fled&&a.reason==='适宜')a.reason='躲避猎手'
+ if((fled||a.reaction213)&&a.reason==='适宜')a.reason=a.reaction213||'躲避猎手'
  else if(k>=22&&a.reason==='适宜')a.reason=offDuty?(k===25?'夜间缓游':'岸边休息'):digesting?'消化猎物':a.stalk211?'隐蔽伏击':meal>0?'正在取食':'搜寻食物'
  const ageCost=Math.max(0,(a.adultDays||0)-(k>=14?adult20[k-14]:k===2?22:insectStages(k)?10:16))*.045
  const cap=Math.max(1.6,(k===1?.98:.8)*limits().tiny[k])
@@ -471,7 +485,7 @@ function webTick(){
  if(k===7&&a.age>=5&&a.b>.22&&a.risk<.45){
  const shore=webSpot(8,a)
  if(shore&&shore.r<.72){
- flow(7,8,a.b,'变态');a.k=8;a.adultDays=0;a.clock=0;a.x=shore.x;a.z=shore.z;a.age=0;a.reason='变态完成';a.risk=shore.r
+ flow(7,8,a.b,'变态');a.k=8;a.reaction213=null;delete a.prev20;a.adultDays=0;a.clock=0;a.x=shore.x;a.z=shore.z;a.age=0;a.reason='变态完成';a.risk=shore.r
  note('蝌蚪变态为泽蛙，食物转为小型动物')
  }
  }
@@ -538,27 +552,112 @@ function breedSeason20(a){
  if(w.ctrl.seasons&&![[0,1],[0,1],[0,1,2],[0,1,2],[0,1],[0,1],[0,1,2],[0,1,2]][k].includes(season()))return false
  return k<5||w.env.waterTemp>=[18,22,18][k-5]&&(k!==5||micro(a).bank)
 }
+// Local colonies avoid an immediate threat in short bouts. A quarter-day tick
+// represents many encounters: some members remain exposed while others hide.
+const landResponses213={
+ 1:['缩足避敌',.38,0,.57],2:['振翅避险',.39,.23,.62],3:['缩回土中',.34,0,.38],
+ 9:['跳跃避敌',.65,.35,.54],10:['振翅避险',.42,.28,.57],
+ 14:['攀树躲避',.74,.27,.64],15:['蜷身防御',.52,0,.28],
+ 16:['奔向隐蔽处',.77,.32,.55],17:['钻入草丛',.72,.26,.47],18:['振翅避险',.81,.45,.66]
+}
+const landBreak213=new WeakMap(),gerbilHome213=new WeakMap()
+function landReach213(a,b){
+ if(!sameSide(a,b)||!land(a.x,a.z)||!land(b.x,b.z))return false
+ const region=zone(a,false)
+ return region>0&&zone(b,false)===region&&pass204(a,b,habitats[0],region)
+}
+function landAccess213(a){
+ const data=landResponses213[a.k]
+ const since=w.day-landBreak213.get(a)?.at
+ return data&&since>=0&&since<.249?data[3]:1
+}
+function landMove213(a,to){
+ const dx=to.x-a.x,dz=to.z-a.z
+ if(dx*dx+dz*dz<1e-7||!landReach213(a,to))return false
+ a.prev20=[a.x,a.z,w.day];a.dir20=Math.atan2(dx,dz)
+ a.x=to.x;a.z=to.z
+ return true
+}
+function localHunter213(b,k){
+ if(b.winter204||b.b<=.04)return false
+ if(b.k===2)return k===1&&(lifeStage(b)==='幼虫'||lifeStage(b)==='成虫')
+ if(b.k===10)return k===1&&lifeStage(b)==='幼虫'
+ if(b.k===8)return k===1||k===3||k===9||k===10
+ if(b.k===15)return w.env.sun<=.12&&w.env.temp>=7&&!b.curl20&&(k===3||k===9||k===10)
+ return b.k===18&&w.env.sun>.12&&(k===1||k===2||k===9||k===10)
+}
+function landAlert213(a){
+ const k=a.k,data=landResponses213[k]
+ if(!data||a.winter204)return false
+ if(k===15)a.curl20=false
+ if(k===16&&!gerbilHome213.has(a))gerbilHome213.set(a,{x:a.x,z:a.z})
+ const stage=lifeStage(a)
+ if(stage==='卵'||stage==='蛹'||((k===2||k===10)&&stage!=='成虫')||w.day<landBreak213.get(a)?.until)return false
+ const unit=1/Math.sqrt(scaleWorld())
+ const radius=data[1]*unit*((a.hungry||0)>.5?.75:1)
+ const fox=k===9||k>=14?nearest(a,w.animals,b=>b.k===1&&b.e>0&&stageOf(b)!=='幼年'&&landReach213(a,b),radius):null
+ const danger=fox||(k<14&&nearest(a,w.web.patches,b=>localHunter213(b,k)&&landReach213(a,b),radius))
+ if(!danger)return false
+ const stride=(k===9&&stage==='若虫'?.19:data[2])*unit
+ if(stride){
+  const away=Math.atan2(a.x-danger.x,a.z-danger.z),home=gerbilHome213.get(a)
+  let best,score=-Infinity
+  for(const turn of [0,.81,-.81,1.54,-1.54,2.16,-2.16]){
+   const h=away+turn,p={x:a.x+stride*Math.sin(h),z:a.z+stride*Math.cos(h)}
+   if(!landReach213(a,p))continue
+   // Voles use dense cover. A gerbil can turn toward a familiar refuge.
+   let value=dist(danger,p)
+   if(k===14||k===17)value+=micro(p).shadow*stride*1.8
+   if(home&&landReach213(p,home))value+=1.15*clamp(dist(home,a)-dist(home,p),-stride,stride)
+   if(value>score){score=value;best=p}
+  }
+  if(!best||!landMove213(a,best))return false
+ }
+ if(k===15)a.curl20=true
+ a.reaction213=k===14&&micro(a).shadow<.12?'跃开避险':data[0];a.reacted213=w.day
+ // Lost feeding time is a real cost. Do not lock a whole colony out of
+ // foraging whenever a predator remains in the same patch.
+ a.intake213=k===1?.78:k===3?.65:0
+ landBreak213.set(a,{at:w.day,until:w.day+((a.hungry||0)>.5?1.5:k===9||k>=14?.75:1)})
+ return true
+}
+function stalkLand213(a,prey,reach,stride,label){
+ let target,score=0
+ for(const b of w.web.patches){
+  if(!prey.includes(b.k)||b.winter204||b.b<=.04)continue
+  const d=dist(a,b),value=Math.min(1.6,b.b)/(.28+d)
+  if(d<reach&&value>score&&connected(a,b)){target=b;score=value}
+ }
+ if(!target)return
+ const aim=toward204(a,target),d=dist(a,aim)
+ if(d>.08){
+  const step=Math.min(d-.06,stride/Math.sqrt(scaleWorld()))/d
+  const p={x:a.x+(aim.x-a.x)*step,z:a.z+(aim.z-a.z)*step}
+  if(a.k===8&&micro(a).bank&&!micro(p).bank)return
+  landMove213(a,p)
+ }
+ a.reaction213=label;a.reacted213=w.day
+}
 function move20(a){
  if(a.k>=22)return move211(a)
  const k=a.k-14,wetland=k>=5,day=w.env.sun>.12
  a.rest20=(k===1&&(day||w.env.temp<7))||([0,4,5,6].includes(k)&&!day)||(k===2&&day&&w.env.temp>28)
- if(k===6&&evadeShoal212(a))return true
+ if(!wetland&&landAlert213(a))return true
+ if((k===6||k===7)&&lakeAlert213(a))return true
  if(a.rest20)return
- let target=prey20[k].length&&nearest(a,w.web.patches,p=>prey20[k].includes(p.k)&&p.b>.09&&(!wetland||zone(a,true)===zone(p,true)),2.6)
+ let target=prey20[k].length&&nearest(a,w.web.patches,p=>prey20[k].includes(p.k)&&p.b>.09&&!p.winter204&&
+  (wetland?zone(a,true)===zone(p,true):k===4||connected(a,p)),k===1&&a.hungry>=.5?3.4:2.6)
  if(!target&&leaves20[k].length)target=nearest(a,w.plants,p=>p.b>(p.k?1.33:.28)&&leaves20[k].includes(plantType(p)),3)
  if(k===6&&!target)target=nearest(a,w.web.patches,p=>p!==a&&p.k===20&&dist(a,p)>.26&&zone(a,true)===zone(p,true),1.7)
  if(k===5&&day&&!target)target=nearest(a,nearShore(),p=>zone(a,true)===zone(p,true),2)
  if(k===7&&!target)target=nearest(a,w.plants,isAquatic,1)
- const fox=k<5&&nearest(a,w.animals,p=>p.k===1,.7)
- a.curl20=!!fox&&k===1
- if(a.curl20)return
  if(target&&k!==4&&!wetland&&!connected(a,target))target=null
- const aim=target&&!fox&&k!==4?toward204(a,target,wetland):target
- let angle=fox?Math.atan2(a.x-fox.x,a.z-fox.z):aim?Math.atan2(aim.x-a.x,aim.z-a.z):(a.dir20||a.id)+1.25*Math.sin(a.id+w.day*3)
- const stride=Math.min(aim&&!fox?dist(a,aim):1,[.25,.13,.19,.17,.46,.1,.21,.05][k]/scaleWorld())
+ const aim=target&&k!==4?toward204(a,target,wetland):target
+ let angle=aim?Math.atan2(aim.x-a.x,aim.z-a.z):(a.dir20||a.id)+1.25*Math.sin(a.id+w.day*3)
+ const stride=Math.min(aim?dist(a,aim):1,[.25,target?.b&&a.hungry>=.5?.21:.14,.19,.17,.46,.1,.21,.05][k]/scaleWorld())
  for(let i=0;i<4;i++,angle+=1.53){
   const x=a.x+stride*Math.sin(angle),z=a.z+stride*Math.cos(angle)
-  if(!(wetland?wet:land)(x,z)||!sameSide(a,{x}))continue
+  if(wetland?!waterReach212(a,{x,z}):!land(x,z)||!sameSide(a,{x}))continue
   if(k!==4&&!(wetland?wet:land)((a.x+x)*.5,(a.z+z)*.5))continue
   a.prev20=[a.x,a.z,w.day];a.dir20=angle;a.x=x;a.z=z;break
  }
@@ -566,8 +665,9 @@ function move20(a){
 function feed20(a,take,ask){
  const k=a.k-14
  for(const b of w.web.patches){
-  if(b.winter204||!prey20[k].includes(b.k)||dist(a,b)>1.25||!(k>=5?waterReach212(a,b):sameSide(a,b)))continue
-  take(b.k,availablePatch(b.b),b.b*.11*b.b/(b.b+.24),n=>b.b-=n)
+  if(b.winter204||!prey20[k].includes(b.k)||dist(a,b)>(k>=5?1.25:(k===1?.68:.83)/Math.sqrt(scaleWorld()))||!(k>=5?waterReach212(a,b):landReach213(a,b)))continue
+  const limit=b.b*.11*b.b/(b.b+.24)
+ take(b.k,availablePatch(b.b),Math.min(ask,limit)*(k>=5?lakeExposure213(b):landAccess213(b)),n=>b.b-=n)
  }
  if(k===7)take('底泥有机物',waterLitter(),.05,n=>w.env.silt-=n)
  if(k>=6)take('水藻',availableAlgae(),ask*w.algae/(w.algae+4),n=>w.algae-=n)
@@ -601,27 +701,63 @@ function waterReach212(a,b){
  const region=zone(a,true)
  return wet(a.x,a.z)&&wet(b.x,b.z)&&samePool211(a,b,region)&&pass204(a,b,habitats[1],region)
 }
-// A school can dart sideways at a bank. An ambushing pike often gets
-// within striking distance before the school notices it.
-function evadeShoal212(a){
- if(!hasLake())return false
- const scale=scaleWorld(),light=w.env.sun>.12?1:.62
- const range=(a.k===25?.72:.57)*light*clamp(1-w.garden.haze/175,.45,1)/Math.sqrt(scale)
- const threat=nearest(a,w.web.patches,b=>b.k>=22&&b.k<=24&&b.b>.1&&!b.rest20&&!(b.digest211>w.day)&&
-  (!b.stalk211||dist(a,b)<range*.56)&&waterReach212(a,b),range)
- if(!threat)return false
- const away=Math.atan2(a.x-threat.x,a.z-threat.z)
- const stride=(a.k===25?.2:.22)/Math.pow(scale,.7)
- const sign=a.id%2?1:-1
- for(const turn of [0,.72,-.72,1.44,-1.44]){
-  const angle=away+turn*sign
-  const x=a.x+stride*Math.sin(angle),z=a.z+stride*Math.cos(angle)
-  if(!waterReach212(a,{x,z}))continue
-  a.prev20=[a.x,a.z,w.day];a.dir20=angle;a.x=x;a.z=z
-  return true
- }
- return false
+const pondDiet213=[[5,7,12],[6,7,5,12]]
+const pondForager213=p=>p.k<2&&p.e>0&&p.e<=(p.k?5.6:3.4)&&(p.action==='底栖觅食'||p.action==='浅水滤食')
+const backswimmerPrey213=p=>p.k===5||p.k===7&&p.age<2
+// Detection distance, burst distance, response, fraction still feeding, exposure.
+// Patches represent many animals. A short defensive bout reduces feeding and
+// losses for part of the cohort, never making a whole school invulnerable.
+const lakeResponses213={
+ 5:[.32,.04,'跳跃躲闪',.86,.80],
+ 6:[.27,0,'缩壳防御',.62,.57],
+ 7:[.49,.14,'摆尾逃生',.75,.75],
+ 11:[.37,.135,'潜水回避',.78,.76],
+ 12:[.28,0,'躲入底泥',.72,.62],
+ 20:[.57,.22,'群游闪避',.84,.93],
+ 21:[.42,.16,'弹尾后退',.78,.72],
+ 25:[.72,.20,'群游闪避',.84,.93]
 }
+const lakePulse213=new WeakMap()
+function lakeExposure213(a){
+ const since=w.day-lakePulse213.get(a)
+ return since>=0&&since<.249&&lakeResponses213[a.k]?lakeResponses213[a.k][4]:1
+}
+function lakeAlert213(a){
+ const k=a.k,profile=lakeResponses213[k]
+ if(!profile||!hasLake()||!(availablePatch(a.b)>0)||k===11&&lifeStage(a)==='卵')return false
+ const hungry=a.hungry>=.5,since=w.day-lakePulse213.get(a)
+ // Allow a return to grazing between bursts, sooner under food stress.
+ if(since>=0&&since<(hungry?.95:.70))return false
+ const scale=scaleWorld(),day=w.env.sun>.12
+ const sight=(day?1:.62)*clamp(1-w.garden.haze/175,.45,1)
+ const range=profile[0]*(k===20||k===25?sight:.7+.3*sight)*(hungry?.72:1)/Math.sqrt(scale)
+ let threat=nearest(a,w.web.patches,b=>{
+  if(b.b<=.04||b.rest20||b.digest211>w.day)return false
+  if(b.k===11){
+   if(!backswimmerPrey213(a)||lifeStage(b)==='卵')return false
+  }else if(!(b.k>=22?diets211[b.k-22]:prey20[b.k-14])?.includes(k))return false
+  return (!b.stalk211||dist(a,b)<range*.56)&&waterReach212(a,b)
+ },range)
+ if(k<=7||k===12)threat=nearest(a,w.pond,b=>pondForager213(b)&&pondDiet213[b.k].includes(k)&&waterReach212(a,b),threat?dist(a,threat):range)||threat
+ if(!threat)return false
+ const freeze=k===7&&dist(a,threat)>.1&&cover211(a,.42/Math.sqrt(scale))
+ if(!freeze&&profile[1]){
+  const away=Math.atan2(a.x-threat.x,a.z-threat.z),sign=a.id%2?1:-1
+  const stride=profile[1]/Math.pow(scale,.7)
+  for(const turn of [0,.72,-.72,1.44,-1.44]){
+   const angle=away+turn*sign,x=a.x+stride*Math.sin(angle),z=a.z+stride*Math.cos(angle)
+   if(!waterReach212(a,{x,z}))continue
+   a.prev20=[a.x,a.z,w.day];a.dir20=k===21?angle+Math.PI:angle;a.x=x;a.z=z
+   break
+  }
+ }
+ a.reaction213=freeze?'静伏隐蔽':k===5&&day&&height(a.x,a.z)<-.16?'下潜避光':profile[2]
+ a.reacted213=w.day
+ a.intake213=hungry?.94:profile[3]
+ lakePulse213.set(a,w.day)
+ return true
+}
+function evadeShoal212(a){return lakeAlert213(a)}
 function cover211(a,reach=.55){
  const region=zone(a,true)
  return w.plants.some(p=>p.b>.1&&sameSide(a,p)&&dist(a,p)<reach&&
@@ -676,7 +812,7 @@ function move211(a){
  let target
  const nursery=pike&&pikeNursery211(a,region)
  if(nursery){
-  if(nursery===a)return
+  if(nursery===a){a.stalk211=true;return}
   target=nursery
  }else if(a.rest20||a.digest211>w.day){
   if(otter||bird)target=edge()
@@ -689,7 +825,9 @@ function move211(a){
    if(fish)target=fish
    if(!target&&hunger>=.5)target=nearest(a,w.pond,b=>b.k===1&&preyOdds211(a,b)>0&&samePool211(a,b,region),.85/Math.sqrt(scale))
   }
-  if(pike&&cover211(a)&&(!target||dist(a,target)<.48)&&hunger<1.25){
+  // Hold cover while prey is out of striking range. A hungry fish
+  // leaves to search, but still ambushes prey already within reach.
+  if(pike&&cover211(a)&&(hunger<.75||hunger<1.5&&(!target||dist(a,target)<.56/Math.sqrt(scale)))){
    a.stalk211=true
    if(target)a.dir20=Math.atan2(target.x-a.x,target.z-a.z)
    return
@@ -753,7 +891,7 @@ function feed211(a,take,ask){
   if(remaining<=0)break
   if(!diets211[i].includes(b.k)||b.b<=.04||dist(a,b)>range||!samePool211(a,b,region)||!clearWater211(a,b))continue
   const refuge=k!==25&&cover211(b)?.55:1
-  remaining-=take(b.k,availablePatch(b.b),b.b*.135*skill*refuge*b.b/(b.b+.25),n=>b.b-=n)
+  remaining-=take(b.k,availablePatch(b.b),Math.min(remaining,b.b*.135*skill*refuge*b.b/(b.b+.25))*lakeExposure213(b),n=>b.b-=n)
  }
  if(k===25)take('水藻',availableAlgae(),ask*.49*w.algae/(w.algae+4),n=>w.algae-=n)
  return 0

@@ -29,7 +29,7 @@ function updateFinder204(a,now){
   label=taxa[a.k][1]
   status=(insectStages(a.k)?(a.winter204?'越冬':'')+lifeStage(a)+' · ':'')+'第 '+(a.generation||1)+' 代'
   line='生物量 '+a.b.toFixed(2)+' · '+(a.reason||'适应中')
-  detail=a.rest20?'休息中':a.curl20?'防御中':'局部种群'
+  detail=reacting213(a)?'局部种群':a.rest20?'休息中':a.curl20?'防御中':'局部种群'
  }else{
   label=a.wild&&a.k!==2?'水域观察':'陆地观察'
   status=stageOf(a)+' · '+(a.action||'探索')

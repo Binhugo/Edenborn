@@ -1,22 +1,33 @@
-// node v212-balance.cjs [runsPerHabitat] [days] [sourceDirectory]
-// Compare with an earlier game tree by supplying its directory as the last argument.
+// node v212-balance.cjs [runsPerHabitat] [days] [sourceDirectory] [firstSeed]
+// Compare with an earlier game tree by supplying its directory as argument 3.
 // The harness only observes behaviour. It does not change decisions, food or RNG draws.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const runs=Number(process.argv[2]||4),days=Number(process.argv[3]||96)
 const directory=process.argv[4]||__dirname
-for(const n of [runs,days])assert(Number.isSafeInteger(n)&&n>0)
+const firstSeed=Number(process.argv[5]||50)
+for(const n of [runs,days,firstSeed])assert(Number.isSafeInteger(n)&&n>0)
 const modules=['eco','cycle','research','evolution','climate','garden','web-eco','succession','long-study','project','console-ui','station','selection']
 const src=modules.map(f=>fs.readFileSync(path.join(directory,f+'.js'),'utf8')).join('\n')
-Function('assert','runs','days','lifeFX211',src+'\n('+bench.toString()+')()')(assert,runs,days,{eat(){}})
+Function('assert','runs','days','firstSeed','lifeFX211',src+'\n('+bench.toString()+')()')(assert,runs,days,firstSeed,{})
 
 function bench(){
  let seed,row,recent,targets,flight,nearby,radius,maxError=0
+ let lastMeal,activity
+ lifeFX211.eat=a=>{
+  if(!a.dna||a.wild)return
+  if(lastMeal.get(a)!==w.day)row[a.k?'fedF':'fedR']++
+  lastMeal.set(a,w.day)
+ }
  Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const choose=chooseActivity,recordEvent=lifeEvent
  // Metabolic deaths notify after depletion; hunt deaths notify before the
  // prey's remaining reserves are transferred. Track starvation separately.
  lifeFX211.die=a=>{
-  if(a.dna&&!a.wild&&!a.e&&a.strain<1)row[a.k?'starvedF':'starvedR']++
+  if(a.dna&&!a.wild&&!a.e&&a.strain<1){
+   row[a.k?'starvedF':'starvedR']++
+   const sample=activity.get(a)
+   if(!a.k&&sample&&sample.fled>.3*sample.total)row.frequentlyFled++
+  }
  }
  // Count one chase per target per fox. A fresh target or more than .2 days
  // without pursuing it begins a new chase. Include same-tick captures.
@@ -70,17 +81,30 @@ function bench(){
   row={size,mode:mode?'hard':'easy',runs,close:0,fled:0,chases:0,reacted:0,kills:0}
   for(const d of checkpoints)row['both'+d]=0
   row.rabbitGone=0;row.foxGone=0;row.finalR=0;row.finalF=0
-  row.starvedR=0;row.starvedF=0
+  Object.assign(row,{starvedR:0,starvedF:0,frequentlyFled:0,fedR:0,fedF:0,rabbitTicks:0,foxTicks:0,escapeTicks:0})
   for(let trial=0;trial<runs;trial++){
    recent=new WeakMap();targets=new WeakMap();flight=new WeakMap();nearby=new WeakMap()
-   seed=50+trial;fresh([],newLab(),0,true);globes=[w]
+   lastMeal=new WeakMap();activity=new WeakMap()
+   seed=firstSeed+trial;fresh([],newLab(),0,true);globes=[w]
    w.mode=3;w.lifeMode=mode
    if(size){enlarge(size,'scale');buildHabitats()}
    radius=.52/scaleWorld()
    w.openPower=0;w.assistMode='off';w.closed=true;w.baseline=stats();beginReview()
    const initial=ledger()
    for(let day=1;day<=days;day++){
-    for(let i=0;i<40;i++)step()
+    for(let i=0;i<40;i++){
+     step()
+     for(const a of w.animals){
+      if(a.k){row.foxTicks++;continue}
+      row.rabbitTicks++
+      let recent=activity.get(a)
+      if(!recent){recent={total:0,fled:0};activity.set(a,recent)}
+      // EMA with a one-day time constant, including newly born animals.
+      recent.total=recent.total*.975+1
+      recent.fled=recent.fled*.975
+      if(a.action==='警戒逃跑'){row.escapeTicks++;recent.fled++}
+     }
+    }
     assert(w.closed,'globe reopened')
     const error=Math.max(...ledger().map((x,i)=>Math.abs(x-initial[i])))
     assert(error<1e-5,'material ledger drifted')
@@ -107,7 +131,8 @@ function bench(){
  report(total)
  function report(r){
   const pct=(n,d)=>d?+(n*100/d).toFixed(1):null
-  console.log(JSON.stringify({...r,capturePct:pct(r.kills,r.chases),responsePct:pct(r.reacted,r.chases),closeFlightPct:pct(r.fled,r.close)}))
+  const rate=(n,t)=>t?+(n*40000/t).toFixed(2):null
+  console.log(JSON.stringify({...r,starvedRper1000:rate(r.starvedR,r.rabbitTicks),starvedFper1000:rate(r.starvedF,r.foxTicks),escapePct:pct(r.escapeTicks,r.rabbitTicks),capturePct:pct(r.kills,r.chases),responsePct:pct(r.reacted,r.chases),closeFlightPct:pct(r.fled,r.close)}))
  }
  console.log('Maximum ledger error',maxError)
 }

@@ -43,7 +43,7 @@ const wildlife205=(()=>{
  let cue=null
  const moods=['转耳辨声','侧头注视','摆尾转向','侧目张望','转耳警戒']
  function verb(a){
-  if(!a||huntFocus212(a))return ''
+  if(!a||huntFocus212(a)||reacting213(a))return ''
   if(w.plants.includes(a))return reachable(a)?(isAquatic(a)?'轻触水草':'轻触枝叶'):'靠近后轻触'
   if(a.dna)return kind(a)===2?'轻拨水流':care208.label(a)
   if(a.winter204||['卵','蛹'].includes(lifeStage(a))||a.k===4||a.k===6||a.k===12||a.k===13)return ''
@@ -107,7 +107,7 @@ const wildlife205=(()=>{
   if(world!==w)reset()
   // Abort the gesture before computing any turn or step toward the observer.
   // Ease out only the old lateral offset. The chase owns the animal's heading.
-  const focused=!patch&&huntFocus212(a)
+  const focused=patch?reacting213(a):huntFocus212(a)
   if(focused){
    if(cue?.a===a){cue=null;care208.reset()}
    const m=memory.get(a)
@@ -248,6 +248,7 @@ const wildlife205=(()=>{
   }
  }
  function state(a){
+  if(reacting213(a))return a.reason===a.reaction213?'':a.reaction213
   if(huntFocus212(a))return ''
   if(litPlant===a&&nature205.elapsed-touched<1.55)return isAquatic(a)?'水草摇曳':flower(a)?'花序轻颤':isCanopy(a)?'枝叶沙沙':'草叶回弹'
   const feedback=care208.message(a)

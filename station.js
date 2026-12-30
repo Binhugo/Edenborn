@@ -174,9 +174,19 @@ function alerts(){
    const site=micro(a),why=a.reason,water=aquaticTaxon(a.k)&&!airHunter211(a.k)
    const value=why==='温度'?(water?e.waterTemp:site.temp).toFixed(1)+' °C':
     why==='空气湿度'?Math.round(site.rh)+'%':why==='溶氧'?Math.round(wetOxygen())+'%':
-    why==='土壤水分'||why==='土壤过干'?Math.round(site.soil):why==='食物不足'?(a.hungry||0).toFixed(1)+' 天':'生物量 '+a.b.toFixed(2)
+    why==='土壤水分'||why==='土壤过干'?Math.round(site.soil):why==='食物不足'?'缺食压力 '+(a.hungry||0).toFixed(1)+' / 5':'生物量 '+a.b.toFixed(2)
    const tip=why==='越冬寄主损失'?'越冬卵失去了寄主，无法正常孵化。下次保留产卵植株到春季。':taxa[a.k][7]+'。打开食物网核对资源和温湿度。'
    list.push({label:webName(a.k)+' · '+why,x:value,patchId:a.id,risk:a.risk>1||a.b<.18?2:1,tip})
+  }
+  // Use completed days only. A downward trend is advisory, never an experiment-ending crisis.
+  const days=w.web.days
+  if(days.length>=4&&days.at(-4).mass&&days.at(-3).mass&&days.at(-2).mass&&days.at(-1).mass){
+   const d=days.at(-1).mass,c=days.at(-2).mass,b=days.at(-3).mass,a=days.at(-4).mass
+   for(const k of [5,20,25,23,22,24,1,2]){
+    if(worst.has(k)||!(a[k]>=.6&&a[k]>b[k]&&b[k]>c[k]&&c[k]>d[k]&&d[k]>0&&d[k]<a[k]*.65))continue
+    if(!w.web.patches.some(p=>p.k===k&&!p.winter204))continue
+    list.push({label:webName(k)+' · 生物量下降',x:'3 天 −'+Math.round(100*(1-d[k]/a[k]))+'%',risk:0,tip:'连续三天下降。先核对收集记录，再到食物网查看食源和捕食压力。'})
+   }
   }
  }
  if(!protectedAnimals()){

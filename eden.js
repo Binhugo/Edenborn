@@ -36,7 +36,8 @@ function suggest20(id,L){
   score=1;label='谨慎投放';why=count>=target?'接近建议容量，先观察变化':root===1&&a?'兔群可能不足以支撑新增捕食者':'临近冬季，留意低温'
  }else{
   const support=q?.targets?.some(x=>({'a0':['p0','p11'],'a1':['a0','p0'],'a2':['algae','t5'],'t1':['p11','p10'],'t2':['t1','p11']})[x]?.includes(id))
-  const waterGap=!count&&hasLake()&&(id==='p7'&&(L.patches[25]||L.patches[23])||id==='t5'&&L.patches[25]||id==='algae'&&(w.pond.length||L.patches[5]||L.patches[25]))
+   const fishSchool=L.patches[25]||L.patches[20]
+   const waterGap=!count&&hasLake()&&(id==='p7'&&(fishSchool||L.patches[23])||id==='t5'&&(fishSchool||L.patches[23]&&w.web.patches.some(a=>a.k===23&&a.grow214<.52))||id==='algae'&&(w.pond.length||L.patches[5]||fishSchool))
   const gap=waterGap||!count&&((!w.plants.length&&id==='p0')||(w.waste>12&&[3,4].includes(k)&&t&&!activeTaxa().has(3)&&!activeTaxa().has(4)))
   score=(missing?85:support&&!count?68:gap?57:goal?40:15)+(lots.length?6:0)+(q?.focus===id?4:0)
   if(score>=35){label='优先推荐';why=missing?'追踪课题尚缺此种群':support?'先建立课题所需的食物基础':gap?'补足食物网缺口':'课题相关，可少量补充'}
@@ -116,11 +117,12 @@ function tour20(){
 // Suggestions read live state. Never place animals or change settings from a hint.
 function stockAdvice201(id,q){
  const rabbits=q.pop[0]+q.pop[5],foxes=q.pop[1]+q.pop[6]
- if((id==='t22'||id==='t23'||id==='t24'||id==='t25')&&hasLake()){
+ if((id==='t20'||id==='t22'||id==='t23'||id==='t24'||id==='t25')&&hasLake()){
   const k=+id.slice(1),mass=q.biomass203
-  if(k===25){
-   if(mass[5]<.4&&w.algae<5)return '先让藻类和水蚤恢复，给青鳉留出食物。'
-   if(!q.plants[7])return '先在浅水种水草，为青鳉附卵和躲避捕食留出空间。'
+  if(k===20||k===25){
+   if(mass[5]<.4&&w.algae<5)return '先让藻类和水蚤恢复，给'+webName(k)+'留出食物。'
+   if(mass[5]<.4&&mass[k]>.2)return '现有水蚤偏少，幼鱼可能缺食。先等水蚤恢复再补鱼。'
+   if(k===25&&!q.plants[7])return '先在浅水种水草，为青鳉附卵和躲避捕食留出空间。'
   }else{
    const crowd=q.patches[22]+q.patches[23]+q.patches[24]
    if(k===24&&w.garden.haze>48)return '水体太浑，翠鸟很难看清鱼。先恢复水草，减少翻泥。'

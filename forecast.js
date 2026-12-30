@@ -68,8 +68,11 @@ function forecastPanel(){
   if(g.base[2]&&g.end[1]>0&&g.end[1]<5)risks.push('兔群少于 5 只，先恢复草量和兔群，暂缓增加狐狸。')
   if(g.wet&&g.dry)risks.push('水面消失，检查灌排和蒸发。')
   if(g.phase.has('藻华')||g.phase.has('藻华衰退'))risks.push('出现藻华或衰退，控制养分输入，留意底泥耗氧。')
-  if(g.hungry.size)risks.push('曾缺食 · '+[...g.hungry].join('、')+'，请在食物网检查食源。')
   const group=sim.trial193.groups[i]
+  const chain=chainAdvice214(group)
+  for(const a of chain)risks.push(a.text)
+  const other=[...g.hungry].filter(name=>!chain.some(a=>a.text.startsWith(name)))
+  if(other.length)risks.push('曾缺食 · '+other.join('、')+'，请在食物网检查食源。')
   const food=g.base.map((v,k)=>v?['草量','兔','狐','鱼','鸭','鹿'][k]+' '+v+' → '+g.end[k]:'').filter(Boolean)
   if(g.base[0]&&g.end[0]<g.base[0]*.5)risks.push('草量下降过半，减轻放牧压力。')
   if(g.base[1]&&g.base[2]&&!g.end[1])risks.push('兔群消失，狐狸可能断食。')

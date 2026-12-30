@@ -100,7 +100,7 @@ function detailedAdvice(r){
  check('盐度',salinity(),-Infinity,.5,'‰','','换入淡水降低盐度。')
  }
 
- if(x.includes('藻华')||x.includes('底泥')){text=r.tip+' 当前藻量 '+v(w.algae)+'，水中养分 '+v(e.lakeN)+'，底泥有机物 '+v(e.silt)+'。建议在下一次日出前复查溶氧。';action='cycles'}else if(!r.risk){text=r.tip;action=x==='补充分解者'?'web':x==='持续观察'?'data':'climate'}else if(!x.includes(' · ')&&x.includes('溶氧')){
+ if(x.includes('藻华')||x.includes('底泥')){text=r.tip+' 当前藻量 '+v(w.algae)+'，水中养分 '+v(e.lakeN)+'，底泥有机物 '+v(e.silt)+'。建议在下一次日出前复查溶氧。';action='cycles'}else if(!r.risk&&!x.includes(' · ')){text=r.tip;action=x==='补充分解者'?'web':x==='持续观察'?'data':'climate'}else if(!x.includes(' · ')&&x.includes('溶氧')){
  air(true,68)
  text='当前水温 '+v(e.waterTemp)+' °C，溶氧 '+v(wetOxygen())+'%。在环境台勾选水体换气，先调到 100% 并应用。有增氧泵时可逐步提高到 250%。暂停投鱼，运行一天后复查，目标至少 68%。'
  }else if(!x.includes(' · ')&&x.includes('水质')){
@@ -152,7 +152,10 @@ function detailedAdvice(r){
  if(k===8&&(!m.bank||!hasLake()))issues.push(['岸边干燥','增加湿润的浅水岸带。'])
  }
  const foods=['补种野花和三叶草','补种三叶草或灌木','先让蚜虫恢复','等枯落物积累','检查枯落物和土壤湿度','先引入水藻','先恢复藻量并检查酸碱度','引入水藻并保留湿润岸边','在岸边建立昆虫种群','补种草丛和三叶草','幼虫需要蚜虫，成虫需要鲜花','在同侧水域补水蚤，留出水草庇护区','检查底泥有机物，避免鱼群过密','检查底泥有机物及夜间溶氧','保留成片树冠和结实的乔木','保留枯落层，等蚯蚓和昆虫恢复','保留开阔草地和结籽的草丛','在灌丛下保留草本植物','在林冠旁保留昆虫栖息地','保留浅水和水螺','让水蚤先恢复，水藻过密时先检查夜间溶氧','保留水草上的藻膜和少量底泥碎屑','先养足鱼虾，给岸边留出遮蔽，避免集中放养捕食者','恢复浅水草带和小鱼群，暂缓投放其他食鱼动物。严格繁殖条件下，春季水温需为 4–16 °C','检查水体清澈度，保留小鱼和米虾','保留浅水植被和水蚤，检查食鱼动物是否过多']
- text=(k===1||k===2?aphidGuide():description('t'+k)[1]+'。'+(foods[k]||taxa[k][7]))+'。把食物布置在该种群附近，连续观察两天的生物量曲线，再决定是否补充。';action='web'
+ const lake=lakeStatus214(k)
+ text=lake?(lake.focusStage||lake.stage)+' · '+lake.diet+'。'+(Number.isFinite(lake.food)?'摄食满足度 '+Math.round(100*lake.food)+'%，':'')+'持续缺食 '+lake.hungry+' 群。'+(lake.advice||'先核对最近的收集与捕食记录，观察食源变化再决定是否补充。'):
+  (k===1||k===2?aphidGuide():description('t'+k)[1]+'。'+(foods[k]||taxa[k][7]))+'。把食物布置在该种群附近，连续观察两天的生物量曲线，再决定是否补充。'
+ action='web'
  }
  }else{
  const id=x==='草量'?'p0':x==='兔群'?'a0':x==='狐群'?'a1':x==='锦鲤'?'a2':'algae'

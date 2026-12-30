@@ -11,7 +11,61 @@ function loss193(name,reason,k,info=''){
  losses.push({name,reason,k,info,count:1,n:t.offset+Math.round((w.day-t.start)*40)})
 }
 const metrics193=['时刻','空气氧气 %','溶氧饱和度 %','草量','兔子','狐狸','锦鲤','水藻','底泥有机物','水中养分','气温 °C','相对湿度 %','土水','湖水','水温 °C','藻华强度 %','二氧化碳','小型生物种数','研究对象存量','辅助功率 %','土壤养分','绿头鸭','梅花鹿','底泥耗氧速率 / 天','有效光照 h']
+// Append-only column IDs keep older trace rows, event links and saved forecasts readable.
+const chainTaxa214=[5,20,25,23,22,24,1,2]
+const chainBase214=metrics193.length
+for(const k of chainTaxa214)metrics193.push(webName(k)+'生物量')
 const day193=n=>+(n/40).toFixed(3)
+function sampleChain214(g,point,n,flag,snapshot){
+ const present=new Map()
+ for(const a of w.web.patches)present.set(a.k,(present.get(a.k)||0)+a.b)
+ for(let i=0;i<chainTaxa214.length;i++){
+  const k=chainTaxa214[i],col=chainBase214+i,mass=present.get(k)||0
+  const saved=g.chain214?.[k]
+  if(!mass&&!saved)continue
+  const state=saved||((g.chain214??={})[k]={start:n,initial:mass})
+  state.end=mass
+  point[col]=Math.round(mass*100)/100
+  if(!mass&&state.lostAt==null){
+   flag('vanished'+k,webName(k)+'生物量归零',col)
+   state.lostAt=n
+  }
+  if(!lakeTaxa214.includes(k))continue
+  const turn=w.web.turn214?.[k],total=(turn?.born||0)+(turn?.renewed||0)
+  state.base??=total
+  if(total>state.base&&!state.turns)flag('turn'+k,webName(k)+'首次观测到繁殖',col)
+  state.turns=Math.max(0,total-state.base)
+  if(!snapshot||!mass)continue
+  const s=lakeStatus214(k)
+  if(!s)continue
+  if(s.hungry)flag('hunger'+k,webName(k)+' · 持续缺食 '+s.hungry+' 群',col)
+  const shortage=s.hungry||s.food!=null&&s.food<.45
+  state.issue=shortage?s.issue||'近期缺食':''
+  state.stage=s.focusStage||''
+  state.advice=shortage?s.advice||'检查当地食源和近期摄食记录。':''
+  state.food=Number.isFinite(s.food)?Math.round(100*s.food):null
+  state.at=n
+ }
+}
+function chainAdvice214(g){
+ const results=[]
+ for(const [i,k] of chainTaxa214.entries()){
+  const s=g.chain214?.[k]
+  if(!s||!Number.isFinite(s.initial)||!Number.isFinite(s.end))continue
+  const lost=s.end===0,decline=s.initial>=.4&&s.end<s.initial*.6
+  if(!lost&&!decline&&!s.issue)continue
+  let tip=''
+  if(s.issue)tip='第 '+day193(s.at)+' 天 · '+(s.stage?s.stage+' · ':'')+s.issue+(s.food!=null?'，摄食满足度 '+s.food+'%':'')+'。'+s.advice
+  if(!tip)tip=k===1?'核对寄主植物是否减少，检查瓢虫和食蚜蝇的捕食记录。':
+   k===2?'先看蚜虫曲线和越冬记录，幼虫需要附近有蚜虫。':
+   k===5?'对照水藻曲线和鱼群取食记录，水蚤恢复前暂停加鱼。':
+   k===20||k===25?'对照水蚤和食鱼动物曲线，检查浅水草带能否掩护小鱼。':
+   '先核对青鳉、斑马鱼和幼体的食源，等猎物稳定繁殖再补捕食者。'
+  const text=webName(k)+'生物量'+(s.start?'（从第 '+day193(s.start)+' 天）':'')+' '+s.initial.toFixed(2)+' → '+s.end.toFixed(2)+'。'+(s.turns==null?'':'原群更新与新建子群共 '+s.turns+' 次。')+tip
+  results.push({rank:lost?2:decline?1:0,col:chainBase214+i,text})
+ }
+ return results.sort((a,b)=>b.rank-a.rank)
+}
 function start193(legacy){
  const q=w.study.active,plan=forecasts193.get(w)
  const key=JSON.stringify([w.mode,q?.uid,q?.focus,q?.branchTag,q?.key,q?.a,q?.b,q?.pair,duration(),styleIndex(),ruleMask()])
@@ -44,7 +98,10 @@ function sample193(force){
   if(lowWater){g.minWet=do2;g.wetAt=n}
   if(air<17)flag('air','空气氧气降至警戒范围 · '+air.toFixed(1)+'%',1)
   if(wet&&do2<55)flag('wet',(e.sun>0?'白天':'夜间')+'溶氧偏低 · '+do2.toFixed(1)+'%',2)
-  if(g.rows.at(-1)?.[0]===n)return
+  if(g.rows.at(-1)?.[0]===n){
+   if(force)sampleChain214(g,g.rows.at(-1),n,flag,true)
+   return
+  }
   if(!record&&prior===g.events.length&&!lowAir&&!lowWater)return
   const [grass,r,f,fish,duck,deer]=stats(),small=activeTaxa()
   const row=[n,air,do2,grass,r,f,fish,w.algae,e.silt||0,e.lakeN||0,e.temp,humidity(),e.ground,e.lake,wet?e.waterTemp:null,100*(e.bloom||0),e.co2,small.size,q?(q.branchTag?branchMass(q):focusValue(q.focus)):null,100*supportPower(),w.soil,duck,deer,40*(e.flux?.benthic||0),effectiveLight()]
@@ -53,6 +110,7 @@ function sample193(force){
   if(lowAir)g.airPoint=point
   if(lowWater)g.waterPoint=point
   if(!record&&prior===g.events.length)return
+  sampleChain214(g,point,n,flag,force||n%40===0)
   g.rows.push(point)
   if(first?.[2]!=null&&!wet)flag('dry','湖水不足，水面消失',13)
   if(wet&&lakeState()==='藻华')flag('bloom','出现藻华 · 藻量 '+w.algae.toFixed(1),7)
@@ -63,7 +121,7 @@ function sample193(force){
   if(f&&r<5)flag('rabbit','狐狸猎物少于 5 只 · 余 '+r,4)
   if(e.co2<24)flag('carbon','二氧化碳储量低于 24',16)
   if(first)for(const k of [4,5,6,21,22,18])if(first[k]>0&&row[k]<.01)flag('lost'+k,metrics193[k]+'归零',k)
-  const hungry=w.web.patches.find(a=>a.hungry>=1)
+  const hungry=w.web.patches.find(a=>a.hungry>=1&&!lakeTaxa214.includes(a.k))
   if(hungry)flag('hungry',webName(hungry.k)+'持续缺食',17)
   const stressed=creatures().find(a=>a.strain>.45&&a.risk>.62)
   if(stressed)flag('stress',kinds[kind(stressed)]+'承压 · '+stressed.limiting,kind(stressed)===2?14:10)
@@ -92,7 +150,8 @@ function advice193(t,g){
  const rows=g.rows,last=rows.at(-1),has=k=>g.events.some(a=>a[1]===k),tips=[]
  const add=(k,text)=>tips.push([k,text])
  const why=t.reason||''
- for(const a of (g.losses||[]).filter(a=>why.includes(a.name)||a.name==='锦鲤'&&why.includes('鱼')||t.subject===a.name||t.missing?.includes(a.name))){
+ for(const {col,text} of chainAdvice214(g))add(col,text)
+ for(const a of (g.losses||[]).filter(a=>why.includes(a.name)||a.name==='锦鲤'&&why.includes('鱼群')||t.subject===a.name||t.missing?.includes(a.name))){
   if(a.reason==='达到寿命')add(a.k,a.name+'有 '+a.count+' 只达到寿命。查看动物名册中的年龄结构，保留不同代的幼体和成年配偶。')
   if(a.reason==='被狐狸捕食')add(4,'已记录 '+a.count+' 次狐狸捕食兔子。增加灌丛掩护，待兔群产生下一代再封闭。')
   if(a.reason==='能量耗尽')add(a.k,a.name+'有 '+a.count+' 只耗尽能量。检查食物分布和取食距离，减少同一区域竞争。')
@@ -102,7 +161,7 @@ function advice193(t,g){
  if(t.missing?.length&&g===t.groups[0]&&/种群/.test(why))add(18,'终点缺少 '+t.missing.join('、')+'。先恢复它们依赖的食物或寄主，再从仓库补回。')
  if(t.advance!=null&&t.advance<4&&why)add(17,'连续更新 '+t.advance+' / 4 代。查看演化树，保留可繁殖成体与幼体，避免在繁殖窗口前收集亲代。')
  if(/危机/.test(why)&&g.crisis)add(1,g.crisis)
- if(/鱼|锦鲤/.test(why)||has('wet')||has('dry')){
+ if(/鱼群|锦鲤/.test(why)||has('wet')||has('dry')){
   if(has('dry')||last[13]<43)add(13,'湖水只剩 '+last[13]+'。先注水，降低灌排取水量，确认撤除辅助后湖面仍在。')
   if(has('wet')){
    const before=k=>g.events.some(a=>a[1]===k&&a[0]<g.wetAt)
@@ -111,7 +170,7 @@ function advice193(t,g){
    add(2,(chain?'低谷前记录到藻华、衰退和底泥耗氧增加，分解可能加重缺氧。':'')+'溶氧最低 '+g.minWet.toFixed(2)+'%。先减小鱼群负荷，保留水草，复测夜间最低值能否保持在 55% 以上。')
   }
   if(has('algae'))add(7,'鱼群在藻量低于 6 时仍有摄食需求。先暂停放鱼，检查透光与水中养分，再观察藻量能否恢复。')
-  if(/鱼|锦鲤/.test(why)){
+  if(/鱼群|锦鲤/.test(why)){
    const vals=rows.map(r=>r[14]).filter(Number.isFinite)
    if(vals.length)add(14,'记录水温 '+Math.min(...vals)+'–'+Math.max(...vals)+' °C，锦鲤基础适温 14–26 °C。'+(vals.some(v=>v<14||v>26)?'检查昼夜温差和水温设定。':'优先核对溶氧、饵料和年龄。'))
   }
@@ -141,7 +200,7 @@ function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes(
  const buttons=t.groups.map((_,j)=>'<button data-group193="'+j+'" class="'+(i===j?'go':'')+'">'+(j?'对照组':'实验组')+'</button>').join('')
  const ranges=metrics193.map((name,k)=>k&&rows.some(r=>r[k]!=null)?'<option value="'+k+'">'+name+(k===18&&t.subject?' · '+esc(t.subject):'')+'</option>':'').join('')
  const event=(n,msg,k)=>'<button data-k193="'+Number(k)+'" data-n193="'+Number(n)+'"><b>第 '+day193(n)+' 天</b> '+esc(msg)+'</button>'
- const causes=(g.losses||[]).filter(a=>t.reason&&(t.reason.includes(a.name)||a.name==='锦鲤'&&t.reason.includes('鱼')||t.subject===a.name||t.missing?.includes(a.name)))
+ const causes=(g.losses||[]).filter(a=>t.reason&&(t.reason.includes(a.name)||a.name==='锦鲤'&&t.reason.includes('鱼群')||t.subject===a.name||t.missing?.includes(a.name)))
  const summary=causes.length?'<div class="trCause">相关损失记录　'+causes.map(a=>esc(a.name)+' · '+esc(a.reason)+' × '+Number(a.count)).join('，')+'</div>':''
  const timeline=g.events.map(([n,key,msg,k])=>[n,msg,k])
  for(const a of g.losses||[])timeline.push([a.n,a.name+' · '+a.reason+(a.info?'（'+a.info+'）':'')+(a.count>1?' · 首次，累计 '+a.count+' 次':''),a.k])
@@ -162,7 +221,7 @@ function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes(
  all('[data-group193]').forEach(b=>b.onclick=()=>review193(t,preview,+b.dataset.group193))
  const sel=$('#metric193'),slider=$('#seek193'),plot=$('#plot193')
  const available=k=>sel.querySelector('option[value="'+k+'"]')
- const preferred=/草量/.test(t.reason)?3:/兔/.test(t.reason)?4:/狐狸/.test(t.reason)?5:/鱼/.test(t.reason)?6:/种群|分支/.test(t.reason)?18:tips[0]?.[0]||2
+ const preferred=/草量/.test(t.reason)?3:/兔/.test(t.reason)?4:/狐狸/.test(t.reason)?5:/鱼群|锦鲤/.test(t.reason)?6:/种群|分支/.test(t.reason)?18:tips[0]?.[0]||2
  sel.value=available(preferred)?preferred:1
  const lookup=new Map(plan.map(r=>[r[0],r]))
  if(plan.length){

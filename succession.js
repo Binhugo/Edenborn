@@ -209,11 +209,13 @@ function adultStage(k){return (insectStages(k)?.length||1)-1}
 function lifeStage(a){return a.winter204==='卵'?'卵':insectStages(a.k)?.[a.stage??adultStage(a.k)]||webName(a.k)}
 function breedSmall(a,child){
  const parent=smallGenes(a)
- const mate=w.web.patches.find(b=>b!==a&&b!==child&&b.k===a.k&&b.novel===a.novel&&sameSide(a,b)&&b.stage===adultStage(b.k)&&dist(a,b)<2&&(a.k<22||zone(a,true)===zone(b,true)))
+ const mate=w.web.patches.find(b=>b!==a&&b!==child&&b.k===a.k&&b.novel===a.novel&&sameSide(a,b)&&b.stage===adultStage(b.k)&&!(b.grow214<1)&&dist(a,b)<2&&(a.k<22||zone(a,true)===zone(b,true)))
  child.traits=inheritTraits(parent,mate?.traits)
  child.depth09=(a.depth09||0)+1;child.generation=a.generation+1;child.family=a.family;child.parent=a.id;child.clock=0;child.stage=0
  child.exposure=a.exposure.map(n=>n*.78)
  child.lineage=a.lineage;child.novel=a.novel
+ if(school214(a.k))child.grow214=0
+ logTurn214(a.k,true)
  w.succ.offspring++
 }
 function evolveSmall(a){
@@ -240,13 +242,34 @@ function evolveSmall(a){
  s.branches.push({id,k,name,day:Math.floor(w.day)+1,why,trait:smallLabels[j],gap:Math.round(best*100),gen:a.generation,family:a.family,traits:a.traits.slice()})
  a.lineage=id;journal('新生态型 · '+name);note('演替站发现 '+name)
 }
+// A cold spring is often the yearly low in adult prey. A pike fry
+// feeds on zooplankton, not on the fish that its parent hunted last
+// summer. Require accessible nursery prey and an adult prey base too.
+function nurseryBudget214(a,peers){
+ if(a.b<.6*massGate214(23)||a.fed214<.48||!Number.isFinite(a.fed214)||a.risk>.22)return false
+ const food=limits().lake214?.[23]?.available||0
+ if(food<webMass(23)*.55)return false
+ const fry={k:23,grow214:0,x:a.x,z:a.z}
+ const plankton=localLake214(23,[fry])
+ return plankton>a.b*.32*1.35&&peers.length<limits().water*2.1
+}
 function advanceSmall(a,activity,meal=0,coldRest=false){
  const k=a.k,t=smallGenes(a),stage=lifeStage(a),water=aquaticTaxon(k)
  const temp=water&&!airHunter211(k)?w.env.waterTemp:micro(a).temp
  const pace=clamp((temp-taxa[k][2]+5)/13,.05,1.3)*activity*t[3]
  if(coldRest)return
  const dormant=stage==='卵'||stage==='蛹'
- a.clock+=.25*pace*(dormant?1:clamp(a.food,.12,1))
+ if(a.grow214<1){
+  if(a.rest20)return
+  growFish214(a,activity,pace)
+  evolveSmall(a)
+  return
+ }
+ // Readiness accumulates from past meals before the spawning season.
+ // It is not spendable food and is reset after an actual investment.
+ const prepared=k>=14?Math.max(a.food,(a.fed214??0)*.86):a.food
+ const growing=insectStages(k)&&!water&&a.stage<adultStage(k)&&!dormant
+ a.clock+=.25*pace*(dormant?1:clamp(prepared,growing?0:.12,1))
  evolveSmall(a)
  if(a.stage<adultStage(k)){
  if(a.clock>=({卵:1.2,幼虫:2.6,蛹:1.6,若虫:3.4,若蚜:1.8}[stage]||2)){
@@ -255,30 +278,41 @@ function advanceSmall(a,activity,meal=0,coldRest=false){
  return
  }
  a.adultDays=enabledLife(512)?(a.adultDays||0)+.25*(insectStages(k)?clamp(pace,.35,1.2):1):0
+ if(a.rest20&&k>=14)return
  if(k===2&&(!(a.prey203>0)||a.prey203<a.b*.014))return
  if((k===0||k===10)&&w.env.sun<=0)return
  if(k>=14&&!breedSeason20(a))return
- if(k===7||k===8||a.risk>.38||a.food<(k===2?.245:.4)||a.clock<(k===1?2:3.5))return
+ const condition=school214(k)?Math.max(a.food,(a.fed214??0)*.86):a.food
+ if(k===7||k===8||a.risk>.38||condition<(k===2?.245:.4)||a.clock<(k===1?2:3.5))return
+ const nursery=landNursery214(a)
+ if((k===1||k===2||k===10)&&!nursery)return
  const peers=w.web.patches.filter(b=>b.k===k)
  const capacity=limits().tiny[k]
- // A patch can replace adults locally even when there is no room to disperse.
- if(a.b<.6||peers.length>=capacity||w.web.patches.length>=patchCapacity()){
-  if(meal>0&&a.food>=(k===2?.25:.48)&&activity>.72&&a.adultDays>2){
+ // A juvenile school can share a parent's territory before dispersal.
+ // Count all mouths and require a recent meal. Splitting the parent
+ // costs real biomass and cannot bypass the physical stocking limit.
+ const overlap=school214(k)&&peers.length>=capacity&&peers.length<limits().limit[k]&&
+  !peers.some(p=>p.grow214<1)&&(
+   capacity>0&&peers.length===capacity&&a.fed214>=.55&&webMass(k)<=capacity*.9||
+   k===23&&nurseryBudget214(a,peers))
+ if(a.b<.6*massGate214(k)||peers.length>=capacity&&!overlap||w.web.patches.length>=patchCapacity()){
+  if(meal>0&&condition>=(k===2?.25:school214(k)?.42:.48)&&activity>.72&&a.adultDays>2){
    const fraction=Math.min(.55,meal/a.b*(k===2?16:8))
    const investment=a.b*fraction*.13
    a.b-=investment;depositDetritus(investment,water)
-   a.adultDays*=1-fraction;a.clock=0
+   a.adultDays*=1-fraction;a.clock=0;logTurn214(k,false)
   }
   return
  }
  // Lay eggs near prey. New aphid colonies disperse onto host shoots.
- const nursery=k===2?nearest(a,w.web.patches,b=>b.k===1&&!b.winter204&&b.b>.1,3.8):k===1?nearest(a,w.plants,aphidHost,1.6):null
- if((k===1||k===2)&&!nursery)return
- const centre=nursery||a,spread=nursery?.42:1.7
+ const centre=nursery||a,spread=nursery?.42:school214(k)?.85:1.7
  for(let i=0;i<5;i++){
  const x=centre.x+(R()-.5)*spread,z=centre.z+(R()-.5)*spread
  if(!(water?wet:land)(x,z)||!sameSide(a,{x})||k>=22&&zone(a,true)!==zone({x,z},true))continue
- if(k===23&&enabledLife(4)&&(height(x,z)<=-.35||!cover211({x,z},1.1)))continue
+ if(nursery&&!landReach213({x,z},nursery))continue
+ if(school214(k)&&!waterReach212(a,{x,z}))continue
+ if(k===23&&enabledLife(8)&&(height(x,z)<=-.35||!cover211({x,z},1.1)))continue
+ if(k===25&&enabledLife(8)&&!cover211({x,z},1.1))continue
  const mass=a.b*.32
  a.b-=mass;a.clock=0
  const child=addPatch(k,{x,z},mass)

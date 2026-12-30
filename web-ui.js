@@ -58,12 +58,13 @@ function foodPanel(tab=0,focus=''){
  if(tab===4)content=carryingTable()
  if(hasLake()&&[1,2,4].includes(tab)){
   const food=webMass(5)+w.web.patches.reduce((n,a)=>n+(a.k===7&&a.age<2?a.b:0),0)
-  const msg=wetOxygen()<55?'溶氧偏低，先减少有机物负荷，暂缓添加分解者。':food<Math.max(1.6,webMass(11)*3)?'先补充水藻与水蚤，待猎物群稳定再放仰泳蝽。':waterLitter()<1?'沉水碎屑较少，暂缓增加水虱和水生真菌。':'猎物与碎屑充足，可在水蚤附近少量引入仰泳蝽。'
+  const nursery=w.web.patches.some(a=>(a.k===20||a.k===23||a.k===25)&&a.grow214<.52)
+  const msg=wetOxygen()<55?'溶氧偏低，先减少有机物负荷，暂缓添加分解者。':nursery?'幼鱼也需要水蚤。先观察幼鱼摄食和水蚤变化，暂缓增加仰泳蝽。':food<Math.max(1.6,webMass(11)*3)?'先补充水藻与水蚤，待猎物群稳定再放仰泳蝽。':waterLitter()<1?'沉水碎屑较少，暂缓增加水虱和水生真菌。':'猎物与碎屑充足，可在水蚤附近少量引入仰泳蝽。'
   const hunters=[22,23,24].filter(k=>webMass(k)>.01).map(webName),shoal=webMass(20)+webMass(25)
   if(hunters.length||shoal>.01||w.pond.some(p=>p.k<2)){
    const prey=[...new Set(allRows.filter(([,to,type])=>type==='取食'&&hunters.includes(to)).map(([from])=>from))]
-   const note=hunters.length?(prey.length?'近期猎物 · '+escapeText(prey.join('、')):'近期未见捕食记录，先检查小鱼数量和水域条件。'):!enabledLife(128)?'当前模式保护锦鲤和鸭。先养稳青鳉或斑马鱼，再引入食鱼动物。':'等小鱼稳定繁殖，再少量引入一种食鱼动物。'
-   content='<div class="box"><b>食鱼动物</b>　'+(hunters.join('、')||'尚未引入')+'<p>青鳉与斑马鱼生物量 '+shoal.toFixed(1)+' · '+note+'</p></div>'+content
+   const note=hunters.length?(prey.length?'近期猎物 · '+escapeText(prey.join('、')):'近期未见捕食记录，先核对生长阶段与当地食源。'):!enabledLife(128)?'当前模式保护锦鲤和鸭。先养稳青鳉或斑马鱼，再引入食鱼动物。':'等小鱼稳定繁殖，再少量引入一种食鱼动物。'
+   content='<div class="box"><b>食鱼动物</b>　'+(hunters.join('、')||'尚未引入')+'<p>青鳉与斑马鱼生物量 '+shoal.toFixed(1)+' · '+note+'</p>'+(tab===1?'':lakePanel214())+'</div>'+content
   }
   content='<div class="box"><b>浅水食物链</b>　猎物 '+food.toFixed(1)+' · 仰泳蝽 '+webMass(11).toFixed(1)+' · 底泥有机物 '+waterLitter().toFixed(1)+'<p>'+msg+'</p></div>'+content
  }
@@ -241,13 +242,23 @@ function patchPose(a,t,move=motion213(a)){
  const y=bottom?bed+(k===6?.055:k===12?.036:.026)*s:water?Math.max(bed+.025,(k===11?.025:-.11)-dip*burst*s):bed+(lift+hop*burst)*s
  return {x,y,z,s,phase,fly,bed,grounded:bottom||!water&&!fly}
 }
+function lakePanel214(){
+ const present=[23,22,24,20,25].map(k=>[webName(k),lakeStatus214(k)]).filter(([,s])=>s)
+ if(!present.length)return ''
+ const urgent=present.find(([,s])=>s.issue&&(s.hungry||s.food!=null&&s.food<.45))||present.find(([,s])=>s.issue)
+ const tip=urgent?'<p><b>'+urgent[0]+' · '+urgent[1].issue+'</b>　'+urgent[1].advice+'</p>':''
+ return tip+'<details><summary>分阶段食谱与繁殖记录 · '+present.length+' 种</summary>'+
+  present.map(([name,s])=>'<p><b>'+name+' · '+s.stage+'</b>　'+(s.focusId?'#'+s.focusId+' '+s.focusStage+'食谱 · ':'')+s.diet+'<br>全种群摄食满足度 '+(Number.isFinite(s.food)?Math.round(s.food*100)+'%':'待观察')+' · 持续缺食 '+s.hungry+' 群 · 可达猎物约 '+s.available.toFixed(2)+'<br>原群更新 '+s.renewed+' 次 · 新建子群 '+s.born+' 次'+(s.issue&&s!==urgent?.[1]?'<br>'+s.issue+'。'+s.advice:'')+'</p>').join('')+
+  '<small>满足度侧重近两天的摄食与消化，按生物量加权。可达猎物按食谱和距离折算，不含藻类。更新与新群统计近 10 天，旧档从升级后开始记录。</small></details>'
+}
 function inspectPatch(a){
  smallGenes(a)
  const [name,group,lo,hi,l,h,cost,tip]=taxa[a.k],m=micro(a),water=aquaticTaxon(a.k)
  const [reason,pressure]=webSite(a.k,a)
  const site=airHunter211(a.k)?'气温 '+m.temp.toFixed(1)+' °C · 空气氧气 '+oxygen().toFixed(1)+'%':water?waterLabel()+' · 溶氧 '+Math.round(wetOxygen())+'%':'气温 '+m.temp.toFixed(1)+' °C · 湿度 '+Math.round(m.rh)+'% · 土水 '+Math.round(m.soil)
- const progress=a.k===7?'变态进度 '+Math.min(100,Math.floor(a.age*20))+'% · 还需足够生物量和湿润岸边':a.k===8?'繁殖进度 '+Math.min(100,Math.floor(a.age/6*100))+'% · 还需食物和合适的水域':'适宜温度 '+lo+'–'+hi+' °C'
- wide(name+' · 种群 #'+a.id,'<div class="career"><b>'+group+' · 生物量 '+a.b.toFixed(2)+'</b><b>'+a.reason+'</b></div><p>'+tip+'</p><div class="box">'+site+'<br>'+progress+'<br>'+lifeStage(a)+' · F'+a.generation+' · 亲代 '+(a.parent?'#'+a.parent:'初始种群')+'</div>'+traitBars(smallLabels,a.traits)+'<p>环境压力 '+Math.round(pressure*100)+'%'+(pressure>.01?' · '+reason:'')+'　近期连续缺食 '+(a.hungry||0).toFixed(1)+' 天</p><p>一个模型代表当地一个种群。生物量随摄食、繁殖、代谢和捕食变化。</p>',{...observationActions205(a),查看联系:()=>foodPanel(0,name),种群监测:()=>foodPanel(2)})
+ const diet=dietLabel214(a),stage=stage214(a)||lifeStage(a)
+ const progress=a.k===7?'变态进度 '+Math.min(100,Math.floor(a.age*20))+'% · 还需足够生物量和湿润岸边':a.k===8?'繁殖进度 '+Math.min(100,Math.floor(a.age/6*100))+'% · 还需食物和合适的水域':'适宜温度 '+lo+'–'+hi+' °C'+(diet?'<br>当前食谱 · '+diet:'')
+ wide(name+' · 种群 #'+a.id,'<div class="career"><b>'+group+' · 生物量 '+a.b.toFixed(2)+'</b><b>'+a.reason+'</b></div><p>'+tip+'</p><div class="box">'+site+'<br>'+progress+'<br>'+stage+' · F'+a.generation+' · 亲代 '+(a.parent?'#'+a.parent:'初始种群')+'</div>'+traitBars(smallLabels,a.traits)+'<p>环境压力 '+Math.round(pressure*100)+'%'+(pressure>.01?' · '+reason:'')+'　缺食压力 '+(a.hungry||0).toFixed(1)+' / 5（摄食后逐步缓解）</p><p>一个模型代表当地一个种群。生物量随摄食、繁殖、代谢和捕食变化。</p>',{...observationActions205(a),查看联系:()=>foodPanel(0,name),种群监测:()=>foodPanel(2)})
 }
 const turns205=new WeakMap()
 function bearing205(a){
@@ -424,8 +435,9 @@ function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0,
 function carryingTable(){
  const q=limits(true),hints=['草丛 → 兔 → 狐，分散种草，给兔群留出退路','先让兔群稳定繁殖，给越冬和幼狐留足猎物','水藻、水蚤与蝌蚪，保留浅岸','浅水滤食藻类、水蚤与螺，留出湖岸','保留灌木与草地，和兔分摊嫩叶']
  const links=['野花与三叶草提供花蜜','三叶草、野花、莎草与灌木','先建蚜虫群，留足繁殖空间','保湿表土，留枯落物','与蚯蚓共享枯落物','给水藻留光，减少鱼群','保留藻类和适宜水质','留有藻类的浅水及湿岸','岸边搭配蚱蜢、蚜虫与蚯蚓','草地配野花，避免与兔争食','成虫需花源，幼虫需蚜虫','先建立水蚤群，水草可为猎物提供庇护','与水生真菌共享底泥有机物，避免鱼群过密','保留底泥有机物和溶氧，搭配水虱']
+ links[20]='水蚤供幼鱼取食，较大的鱼也能捕小蝌蚪'
  links[22]='鱼虾是主要食物，保留有植被遮蔽的岸线'
- links[23]='先建立小鱼群。严格繁殖条件下，产卵需要春季浅水草带和 4–16 °C 水温'
+ links[23]='仔鱼吃水蚤，长大后转向小鱼。'+(enabledLife(4)?'产卵需要'+(w.ctrl.seasons?'春季、':'')+'浅水草带和 4–16 °C 水温':'当前模式放宽产卵条件，仍需食物和生长时间')
  links[24]='清澈浅水搭配青鳉和米虾，岸旁保留树木'
  links[25]='水蚤与藻类供食，浅水草丛供附卵和躲藏'
  if(enabledLife(128)&&(q.patches[22]||q.patches[23]))hints[3]+='。幼鸭有被捕食的风险'

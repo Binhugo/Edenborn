@@ -398,7 +398,10 @@ function parentRecord(a){
 }
 // Shared, deterministic conditions. Only reproduction rolls the random chance.
 function breedingReserve203(k,style=pairingStyle()){
- return [.87,.94,.78][style]*(k===1?(w.ctrl.seasons?.72:.83):k===2?.85:k===0&&style===1?.868:1)
+ // Hard and a fully enabled custom game retain the previous thresholds.
+ // Looser pairing must not ask rabbits for more energy than strict pairing.
+ const reserve=style===1?(detailedNeeds()?.94:.91):style===0?.87:.78
+ return reserve*(k===1?(w.ctrl.seasons?.72:.83):k===2?.85:k===0?.868:1)
 }
 function barrier194(a,k,limit,count){
  const style=pairingStyle()
@@ -623,7 +626,8 @@ function quarry205(a,group){
 function foragingChoice205(a,group,hunger){
  const rabbit=quarry205(a,group)
  if(hunger>=.74||!enabledLife(128))return rabbit
- const range=rabbit?Math.min(1.08,(hunger<.45?.62:.45)*dist(a,rabbit)):1.84
+ const learning=stageOf(a)==='亚成年'
+ const range=rabbit?Math.min(learning?1.65:1.08,(learning?.83:hunger<.45?.62:.45)*dist(a,rabbit)):1.84
  if(range<.26)return rabbit
  return nearest(a,w.web.patches,b=>smallPrey205(b)&&b.b>.39&&connected(a,b),range/Math.sqrt(scaleWorld()))||rabbit
 }
@@ -721,12 +725,35 @@ function evade212(a,k,b,hunters,unit){
  }
  return true
 }
+// Nursing transfers existing reserves. A saved lineage record cannot feed a
+// litter, and a depleted parent must return to forage before sharing again.
+function nurse214(a,k,group){
+ const r=lifeRules[k],age=(a.age+(a.ageOffset||0))/r.adult
+ if(age>(k===0?.22:.34)||a.mother==null||a.e>=r.food*a.dna[4]*.36)return false
+ const dam=group.find(b=>b.id===a.mother&&kind(b)===k&&b.e>0)
+ if(!dam||dist(a,dam)>.39||!connected(a,dam))return false
+ const milk=Math.min((k===0?.066:.105)*(1-age*2),dam.e-r.food*dam.dna[4]*.57,r.food*a.dna[4]*.36-a.e)
+ if(milk<=0)return false
+ dam.e-=milk;a.e+=milk*.86;w.waste+=milk*.14
+ if(enabledLife(2))a.thirst=Math.max(0,a.thirst-milk*.16)
+ setAction(a,'亲代哺育');a.pace=0
+ return true
+}
+function preparing214(k){
+ if(!enabledLife(4)||!w.ctrl.seasons)return true
+ const months=lifeRules[k].seasons
+ return months.includes(season())||w.ctrl.phase%6>=4.5&&months.includes((season()+1)%4)
+}
 function chooseActivity(a,k,group,cells,counts,quota,danger,hunters,unit){
  if((k===0||k===2||k===3)&&(danger||alarm212.has(a))&&evade212(a,k,danger,hunters,unit))return
- const r=lifeRules[k],juvenile=stageOf(a)==='幼年',hunger=a.e/(r.food*a.dna[4])
+ const r=lifeRules[k],stage=stageOf(a),juvenile=stage==='幼年',hunger=a.e/(r.food*a.dna[4])
  const clock=Math.abs(w.day%1-.5),twilight=Math.abs(clock-lightHours()/48)<.09
  const active=k===0?twilight||!w.env.sun:k===1||k===4?!w.env.sun||twilight:!!w.env.sun
  let target,forage,action='漫步',speed=.53
+ if(juvenile&&(k===0||k===4)&&nurse214(a,k,group))return
+ const preparing=(k===1||k===2||k===3)&&stage==='成年'&&!a.brood&&!(a.cooldown>0)&&
+  counts[k]<quota.breeding[k]&&a.strain<.36&&preparing214(k)
+ const huntReserve=k===1&&preparing&&w.ctrl.seasons?breedingReserve203(1)+.035:w.ctrl.seasons?.61:.83
  if(juvenile&&k===1){
  // Dependent kits follow the provisioning adult and draw on the adult's actual reserves.
  const parent=b=>b.k===1&&b.e>0&&(b.id===a.mother||a.parents?.includes(b.id))&&connected(a,b)
@@ -746,7 +773,12 @@ function chooseActivity(a,k,group,cells,counts,quota,danger,hunters,unit){
  if(micro(a).bank||dist(a,target)<.46){a.thirst=.04;action='饮水';speed=0}
  }else if(a.brood&&k===3&&a.brood.site&&hunger>.64&&dist(a,a.brood.site)>.18){
  target=a.brood.site;action='返回巢区';speed=.85
- }else if(!a.brood&&!a.cooldown&&stageOf(a)==='成年'&&hunger>breedingReserve203(k)&&breedingWindow(a)&&a.strain<.36&&
+ }else if(preparing&&(k===2||k===3)&&enabledLife(8)&&hunger>breedingReserve203(k)&&
+  height(a.x,a.z)<(k===2?-.55:-.4)&&(target=nearest(a,nearShore(),p=>zone(p,true)===zone(a,true),3.5))){
+ // Seek a spawning shore before courting. Two adults waiting together
+ // over deep water would otherwise fail the habitat check indefinitely.
+ action=k===2?'底栖觅食':'浅水滤食';speed=.75
+ }else if(!a.brood&&!a.cooldown&&stage==='成年'&&hunger>breedingReserve203(k)&&breedingWindow(a)&&a.strain<.36&&
  counts[k]<quota.breeding[k]&&(target=partnerOf(a,group))){
  action='接近配偶';speed=dist(a,target)>.49?1.14:0
  }else if(k===1&&hunger<1.02&&(target=locateRemains205(a,true))){
@@ -776,7 +808,7 @@ function chooseActivity(a,k,group,cells,counts,quota,danger,hunters,unit){
  action=k===1?'迁往猎场':'迁往草地';speed=k===1?1.12:.95
  }else if((k===0||k===4)&&hunger<(k===0?1.08:1.16)&&(target=forage||localForage(a,cells,k===4,hunters,unit))){
  action=dist(a,target)<.28?(target.k?'吃树叶':'吃草'):'寻找嫩叶';speed=k===0?1.36:1.18
- }else if(k===1&&hunger<(w.ctrl.seasons?.61:.83)&&w.day>=(a.restHunt||0)&&(target=foragingChoice205(a,group,hunger))){
+ }else if(k===1&&hunger<huntReserve&&w.day>=(a.restHunt||0)&&(target=foragingChoice205(a,group,hunger))){
  if(!target.dna){action='搜寻小型猎物';speed=dist(a,target)<.16?0:.94}
  else{
    const previous=pursuit212.get(a),continuing=previous&&previous.target===target&&a.action==='追逐猎物'
@@ -793,7 +825,11 @@ function chooseActivity(a,k,group,cells,counts,quota,danger,hunters,unit){
   }
  }else if((k===2||k===3)&&hunger<1.12){
  action=k===2?'底栖觅食':'浅水滤食';speed=.34
- if(k===3||a.brood||breedingWindow(a)){
+ if(juvenile){
+  target=nearest(a,w.web.patches,b=>(b.k===5||b.k===12)&&availablePatch(b.b)>.03&&waterReach212(a,b),1.55*unit)
+  if(target)speed=dist(a,target)<.14*unit?0:.65
+ }
+ if(!target&&(k===3||a.brood||breedingWindow(a))){
  target=nearest(a,nearShore(),p=>zone(p,true)===zone(a),2.5)
  }
  }else{
@@ -938,7 +974,10 @@ function moveAnimals(dt){
  const activityCost=a.pace===0?(k===1?.54:k===0?.48:.61):
   detailedNeeds()&&k===1&&a.pace<=1.14?.68:k===0&&a.pace<=1.36?.81:1
  const cost=r.loss*(k===0?.69:k===2?clamp((w.env.waterTemp+3)/20,.32,1):1)*(.5+.5*a.v*a.v)*(enabledLife(16)?(detailedNeeds()?1:.83):.59)*(stage==='幼年'?.52:stage==='老年'?1.12:1)*activityCost*(a.thirst>.9?1.28:1)
- metabolism(a,dt*cost)
+ // Low reserves reduce maintenance while resting or searching. Fleeing and
+ // sprinting still cost full energy; even a resting animal continues to lose it.
+ const saving=enabledLife(16)&&a.pace<=1.4?Math.max(0,1-a.e/(r.food*a.dna[4]*.42))*(detailedNeeds()?.12:enabledLife(8)?.15:.2):0
+ metabolism(a,dt*cost*(1-saving))
  if(!a.e||enabledLife(32)&&a.age+a.ageOffset>=lifeSpan205(a)){
  if(typeof loss193==='function'&&w.closed){
   const stress=!a.e&&a.strain>=1
@@ -965,7 +1004,8 @@ function moveAnimals(dt){
  const target=intentions.get(a)
  if(target&&dist(a,target)<(k===1?.28:biteReach204)){
  if((k===0||k===4)&&target.b>.12&&a.action!=='前往水边'){
- const bite=Math.min(Math.max(0,(k===0?1.08:1.16)*r.food*a.dna[4]-a.e),availablePlant(target),Math.max(0,target.b-(target.k?(k===0?1.39:1.32):.1)),(k===0?(target.k?.034:.13):.085)*a.dna[4])
+ const weaning=stage==='幼年'?clamp((a.age+(a.ageOffset||0))/r.adult*2.3,.16,1):1
+ const bite=Math.min(Math.max(0,(k===0?1.08:1.16)*r.food*a.dna[4]-a.e),availablePlant(target),Math.max(0,target.b-(target.k?(k===0?1.39:1.32):.1)),(k===0?(target.k?.034:.13):.085)*a.dna[4]*weaning)
  target.b-=bite;a.e+=bite
  if(bite>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
  // Succulent forage contributes water in proportion to actual intake and soil moisture.
@@ -1011,7 +1051,9 @@ function moveAnimals(dt){
  }
  if(water&&(a.action==='底栖觅食'||a.action==='浅水滤食')){
  let bite=Math.min(availableAlgae(),dt*(k===3?.6:.34)*a.dna[4]*(k===2?clamp((w.env.waterTemp+1)/18,.12,1):1)*w.algae/(w.algae+3+3*(w.succ.hydrology?.bank||0)))
- if(k===2&&a.e<r.food*.82&&waterLitter()>0){
+ if(stage==='幼年')bite*=k===2?.52:.65
+ else if(stage==='亚成年')bite*=.88
+ if(k===2&&stage!=='幼年'&&a.e<r.food*.82&&waterLitter()>0){
   const debris=Math.min(w.env.silt,dt*.24*w.env.silt/(w.env.silt+5))
   if(debris>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
   w.env.silt-=debris;a.e+=debris*.34;w.env.silt+=debris*.66;flow('底泥有机物',speciesOf(a).name,debris)

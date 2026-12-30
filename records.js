@@ -39,8 +39,9 @@ function library(tab=0){
  }).join('')+'</div><p>本球数值为相对生物量，发育阶段分条展示。演化分支请在演化树与演替站查看。</p>'
  }
  if(tab===2)html='<h3>科研里程碑 · '+lab.badges.length+' / '+medalList.length+'</h3><div class="offerGrid">'+medalList.map(([n,d],i)=>'<section class="offer '+(lab.badges.includes(i)?'earned':'')+'"><strong>'+(lab.badges.includes(i)?'✦ ':'○ ')+n+'</strong><span>'+d+'</span></section>').join('')+'</div>'
- if(tab===3)html='<button id="album194">研究相册 · P 拍照</button><section class="box"><h3>本地研究档案</h3><p>已建设 '+globes.length+' 个球，发表 '+w.papers.length+' 篇。导出包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><p>只导入你信任的 V1.0 至 V2.0.9 档案。确认后会先备份当前进度，不覆盖手动存档。</p><button id="restoreImport">恢复导入前备份</button> <button id="manualLoad">读取手动存档</button><p id="importStatus"></p>'
- wide('科研手册',career()+'<div class="gTabs">'+['入门','图鉴','成就','存档','百科全书'].map((n,i)=>'<button data-book="'+i+'" class="'+(tab===i?'chosen':'')+'">'+n+'</button>').join('')+'</div>'+html,{观测数据:()=>analytics(),本球课题:()=>proposal()})
+ if(tab===3)html='<section class="box"><h3>本机存档</h3><p>已建设 '+globes.length+' 个球，发表 '+w.papers.length+' 篇。确认载入前可以预览，载入时会备份当前进度，保留手动存档。</p><button id="manualLoad">读取手动存档</button> <button id="restoreImport">恢复载入前备份</button><p id="importStatus" role="status"></p></section>'+
+ '<section class="box"><h3>迁移与备份</h3><p>导出的 JSON 包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。只导入你信任的 V1.0 至 V2.0.10 档案。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><button id="album194">研究相册 · P 拍照</button>'
+ wide('科研手册',career()+'<div class="gTabs">'+['入门','图鉴','成就','存档','百科全书'].map((n,i)=>'<button data-book="'+i+'" class="'+(tab===i?'chosen':'')+'">'+n+'</button>').join('')+'</div>'+html)
  all('[data-book]').forEach(b=>b.onclick=()=>+b.dataset.book===4?library209.open('',()=>library(tab)):library(+b.dataset.book))
  if(tab===0)guide209.bind()
  if(tab===1){
@@ -54,21 +55,40 @@ function library(tab=0){
  }
  if(tab===3){
  $('#album194').onclick=album194
- $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.0.9-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
+ $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.0.10-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
  $('#uploadSave').onclick=()=>$('#importFile').click()
  for(const [id,key] of [['restoreImport','backup'],['manualLoad','manual']])$('#'+id).onclick=()=>{
- const raw=localStorage.getItem('habitat.10.'+key)
- if(raw)previewImport(JSON.parse(raw))
- else $('#importStatus').textContent='未找到该存档。'
+ try{
+  const slot=readStationSave(key)
+  if(!slot){$('#importStatus').textContent=key==='backup'?'还没有载入前的备份。':'未找到手动存档，请先点击主界面的保存按钮。';return}
+  previewImport(slot.data,slot.version)
+ }catch{$('#importStatus').textContent='无法读取存档。当前进度未改变。'}
  }
  }
+}
+// Key versions identify save formats. Do not migrate until the snapshot is confirmed.
+const storageBase210='habitat.'
+function readStationSave(key){
+ for(let version=10;version>=(key==='backup'?10:2);version--){
+  const raw=localStorage.getItem(storageBase210+String(version).padStart(2,'0')+'.'+key)
+  if(!raw)continue
+  const data=JSON.parse(raw)
+  if(version>=5?data?.items?.[data.active]?.edits:data?.edits)return {version,data}
+ }
+ return null
+}
+function applyStationSave({version,data}){
+ if(version>=5)return unpackStation(data)
+ if(version===2)migrate(data)
+ else w=data
+ globes=[w]
+ return true
 }
 function downloadText(name,content,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}))
  a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
-function validateStation(d){
- if(!Array.isArray(d?.items)||!d.items.length||d.items.length>6||!Number.isInteger(d.active)||!d.items[d.active]||!d.lab?.focus||!Array.isArray(d.papers)||!Array.isArray(d.lab.known))throw Error()
+function validateSaveTree(d){
  let count=0
  function check(obj,depth){
  if(depth>45||++count>1000000)throw Error()
@@ -80,6 +100,10 @@ function validateStation(d){
  }
  }
  check(d,0)
+}
+function validateStation(d){
+ if(!Array.isArray(d?.items)||!d.items.length||d.items.length>6||!Number.isInteger(d.active)||!d.items[d.active]||!d.lab?.focus||!Array.isArray(d.papers)||!Array.isArray(d.lab.known))throw Error()
+ validateSaveTree(d)
  if(d.lab.inbox198!=null){
   if(!Array.isArray(d.lab.inbox198))throw Error()
   const ids=new Set()
@@ -133,22 +157,32 @@ async function importFile(e){
  if(file.size>12000000)throw Error()
  const obj=JSON.parse(await file.text())
  if(obj.format!=='biosphere-1')throw Error()
- validateStation(obj.data);previewImport(obj.data)
- }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.0.9 JSON 存档，当前进度未改变。'}
+ previewImport(obj.data)
+ }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.0.10 JSON 存档，当前进度未改变。'}
 }
-function previewImport(data){
- modal('确认载入存档？','将替换当前进度。档案内有 '+data.items.length+' 个球和 '+data.papers.length+' 篇论文，当前球为 '+escapeText(data.items[data.active].name)+'。',{确认载入:()=>{
- const old=packStation()
- try{
- validateStation(data)
- localStorage.setItem('habitat.10.backup',old)
- if(!unpackStation(data))throw Error()
- init()
- if(!save('auto'))throw Error()
- toast('存档载入完成')
- }catch{
- unpackStation(JSON.parse(old));init();save('auto');modal('导入未完成','文件不完整或浏览器存储空间不足。已保留原进度。')
- }
+function previewImport(data,version=10){
+ if(version===10)validateStation(data)
+ else validateSaveTree(data)
+ const globe=version>=5?data.items[data.active]:data,count=version>=5?data.items.length:1
+ const stationName=escapeText(globe.name||'未命名生态球'),day=Number.isFinite(globe.day)?' · 第 '+(Math.floor(globe.day)+1)+' 天':''
+ modal('确认载入存档？','<div class="box"><b>'+stationName+day+'</b><p>'+count+' 个生态球 · '+(Array.isArray(data.papers)?data.papers.length:0)+' 篇论文'+(version<10?' · 旧版存档':'')+'</p></div>载入后会替换当前进度。可在存档页恢复本次载入前的备份。',{确认载入:()=>{
+  const old=packStation(),backup=storageBase210+'10.backup'
+  let previous,changed=false
+  try{
+   previous=localStorage.getItem(backup)
+   localStorage.setItem(backup,old)
+   changed=true
+   if(!applyStationSave({version,data}))throw Error()
+   init()
+   if(!save('auto'))throw Error()
+   toast('存档载入完成')
+  }catch{
+   if(changed){
+    unpackStation(JSON.parse(old));init()
+    try{if(previous===null)localStorage.removeItem(backup);else localStorage.setItem(backup,previous)}catch{}
+   }
+   modal('载入未完成','文件不完整或浏览器存储空间不足。已保留原进度。')
+  }
  }})
 }
 function comparisonReport(q){

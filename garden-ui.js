@@ -10,7 +10,7 @@ function studio(tab=0){
  let cards=[]
  function chip(id,label,cost,tip,extras='',tint='#348572'){
  cards.push({id,label,cost,tip})
- return '<button class="gcard" style="--tone:'+tint+'" data-brush="'+(cards.length-1)+'" '+(id!=='probe'&&(locked||w.funds<cost)?'disabled':'')+'><b>'+label+' <em>'+(cost?'◆ '+cost:'免费')+'</em></b><span>'+tip+'</span>'+extras+'</button>'
+ return '<button class="gcard" style="--tone:'+tint+'" data-brush="'+(cards.length-1)+'" '+(id.startsWith('plant')?'data-plant210="p'+id.slice(5)+'" ':'')+(id!=='probe'&&(locked||w.funds<cost)?'disabled':'')+'><b>'+label+' <em>'+(cost?'◆ '+cost:'免费')+'</em></b><span>'+tip+'</span>'+extras+'</button>'
  }
  let body=''
  const disabled=locked?' disabled':''

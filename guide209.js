@@ -21,8 +21,7 @@ const guide209=(()=>{
   try{localStorage.setItem(key,'seen')}catch{}
  }
  function boot(freshStart){
-  $('#lookup209').onclick=()=>library209.open()
-  matchMedia('(max-width:760px)').addEventListener('change',()=>{if(state())hud()})
+  matchMedia('(max-width:760px)').addEventListener('change',()=>{hud()})
   document.addEventListener('keydown',e=>{
    if(e.key==='/'&&$('#guide209')&&dlg.open&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();lookup('');return}
    if(e.key!=='/'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||dlg.open||prologue209.active||waterView||scenic||netMode?.keys||e.target.matches?.('input,textarea,select,[contenteditable]'))return
@@ -106,7 +105,6 @@ const guide209=(()=>{
  function locate(id){
   if(dlg.open)dlg.close()
   if(id==='finish')return finish()
-  if(id==='fill'){climateConsole();return guideButton($('#fillLake'))}
   if(id==='resume')return sharedProjects()
   if(id==='view')return toast('在画面中央按住左键拖动，或滚动滚轮')
   return runTask(id)
@@ -134,13 +132,14 @@ const guide209=(()=>{
  }
  function renderNext(node){
   const enabled=state()&&!w.lab.hideGuide&&!w.pending&&(running()||!w.study.active&&canEditBall(w))
-  if(enabled&&innerWidth<=760){
+  if((enabled||w.study.active&&!node.hidden)&&innerWidth<=760){
    if(node.parentElement!==document.body)document.body.append(node)
   }else if(node.parentElement===document.body)$('#monitor').prepend(node)
   if(!enabled)return false
   const rows=route(),a=current(rows)
   if(!a)return false
   node.hidden=false
+  if(a.id!=='resume'){node.step210=a.id;node.needs210=rows.filter(t=>!t.ok).map(t=>t.id)}
   const hash=['training',a.ix,a.title,a.text,a.id].join('|')
   if(node.key!==hash){
    node.key=hash
@@ -174,7 +173,7 @@ const guide209=(()=>{
  // The guide never invokes the highlighted tool. Re-open using the same UI as the player.
  const features=[
  ['造景与栖息地',[
- ['环境台','调整光照、温度和水分','season','climate'],['造景台','改变坡度、基质与水域','studio','terrain'],['选择模式','查看保护机制与科研限制','lifeMode','mode'],['投放与常用栏','绿色可放，星标便于再用','quickBar','place']]],
+ ['环境台','调整光照、温度和水分','season','climate'],['造景台','改变坡度、基质与水域','studio','terrain'],['怕虫模式','把虫形替换为芽果，保留生态作用','gentle195','mode'],['选择模式','查看保护机制与科研限制','lifeMode','mode'],['投放与常用栏','绿色可放，星标便于再用','quickBar','place']]],
  ['读懂小世界',[
  ['食物网','查食物来源和建议数量','foodWeb','web'],['物质循环','追查夜间耗氧与枯落物','cycles','air'],['演替站','观察种子传播与竞争','succession','season'],['演化树','命名新分支，开展科研复核','evo','review']]],
  ['走近生命',[

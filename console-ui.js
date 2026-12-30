@@ -20,11 +20,11 @@ function climateConsole(){
  wide('环境台 · '+sceneName(),
  '<div class="career" id="currentClimate"><b>实测　'+e.temp.toFixed(1)+' °C　湿度 '+Math.round(humidity())+'%　土水 '+Math.round(e.ground)+'　氧 '+oxygen().toFixed(1)+'%</b><span>'+(hasLake()?'水温 '+e.waterTemp.toFixed(1)+' °C　溶氧 '+Math.round(wetOxygen())+'%':'无水面')+'</span></div>'+
  (lock?'<p>封闭和结算期间锁定设置。已启用的环境模拟继续运行。'+escapeText(realismText(w.report||{real:realismResult(w.review)}))+'</p>':'')+
- '<fieldset id="climateBoard" '+(lock?'disabled':'')+'><div class="clRow">研究目标 <select id="goalClimate">'+climates.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select> <button id="preset">填入参考值</button> <label class="seasonSwitch"><input type="checkbox" id="seasons"> 四季循环 <b id="seasonFlag"></b></label></div><p id="bands"></p>'+
+ '<fieldset id="climateBoard" '+(lock?'disabled':'')+'><div class="clRow">研究目标 <select id="goalClimate">'+climates.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select> <button id="preset">填入气候参考值</button> <label class="seasonSwitch"><input type="checkbox" id="seasons"> 四季循环 <b id="seasonFlag"></b></label></div><p id="bands"></p>'+
  ''+(q?'<div class="studyDraft"><button id="studyPreset">填入课题参数</button><span id="studyNote">'+escapeText(q.name)+' · '+variables[q.key][0]+' '+q.a+variables[q.key][1]+'，应用后生效</span></div>':'')+'<div class="kitTitle"><b>设备设置</b><span id="energyPreview"></span></div><div class="gearGroup">环境模拟 · 封闭后保留<span>光照、温度与自然风力</span></div><div class="dials">'+[0,1,4,6,5].map(i=>dial(fields[i])).join('')+'<div class="kitHelp" id="windNote"></div></div>'+
  '<div class="gearGroup assisted">主动辅助 · 随策略撤除<span>当前功率 '+Math.round(supportPower()*100)+'%</span></div><div class="dials">'+[2,3,7].map(i=>dial(fields[i])).join('')+'<div class="kitHelp">外部换气低于 19% 氧时补氧排碳，待机不计负荷。<span id="ventPreview"></span></div></div>'+
- '<div class="clRow">湖水 '+Math.floor(e.lake)+'　经费 ◆ '+w.funds+' <button id="fillLake" '+(e.lake>180||w.funds<6?'disabled':'')+'>注水 120 · ◆ 6</button> <button id="seedLake" '+(!hasLake()||w.funds<4?'disabled':'')+'>引入水藻 · ◆ 4</button></div>'+
- '</fieldset><p class="muted">注水和引藻立即生效。设备需应用设置，稳定半天后可切换地表。关闭四季仍保留昼夜。</p>'+
+ '<div class="clRow">湖水 '+Math.floor(e.lake)+'　经费 ◆ '+w.funds+' <button id="fillLake" '+(e.lake>180||w.funds<6?'disabled':'')+'>注水 120 · ◆ 6</button>　水藻请在植物栏投放</div>'+
+ '</fieldset><p class="muted">注水立即生效。设备需应用设置，稳定半天后可切换地表。关闭四季仍保留昼夜。</p>'+
  '<details><summary>查看物种适生范围</summary><table class="needs"><tr><th>物种</th><th>温度</th><th>湿度</th><th>其他条件</th><th>当前</th></tr>'+need+'</table></details>',
  lock?{}:{应用设置:()=>{
  if(waterDraft)setVariable(w,q.key,q.a)
@@ -65,10 +65,10 @@ function climateConsole(){
  }
  waterDraft=q.key==='waterSet'
  $('#studyNote').textContent='待应用 · 关闭四季，启用温湿度、灌排和光照控制'+(waterDraft?'，水温 '+q.a+' °C':'')
- preview();guideButton($('#actions button'),'确认参数后，点击应用设置')
+ preview();taskCue210.ready();guideButton($('#actions button'),'确认参数后，点击应用设置')
  }
  $('#preset').onclick=()=>{
- waterDraft=false
+ taskCue210.resetDraft();waterDraft=false
  if(q)$('#studyNote').textContent='已填入气候参考值，课题另有指定参数'
  seas.checked=false
  const r=climates[+goal.value]
@@ -80,20 +80,14 @@ function climateConsole(){
  })
  preview()
  }
- function charge(water){
- if(lock)return
- if(water){e.lake+=120;w.hasPond=true;w.funds-=6}
- else{const issue=intakeReason('algae',limits(true));if(issue)return toast(issue);w.algae+=12;w.started=true;w.funds-=4}
- note(water?'注入湖水':'引入水藻');redraw=true;hud();save('auto')
+ $('#fillLake').onclick=()=>{
+ if(lock||e.lake>180||w.funds<6)return
+ e.lake+=120;w.hasPond=true;w.funds-=6
+ note('注入湖水');redraw=true;hud();save('auto')
  if(hasLake())$('#currentClimate span').textContent='水温 '+e.waterTemp.toFixed(1)+' °C　溶氧 '+Math.round(wetOxygen())+'%'
  all('.needs td:last-child').forEach((cell,i)=>{cell.textContent=canStock(i)?'可引入':'不宜';cell.style.color=canStock(i)?'#137563':'#ac4818'})
  $('#fillLake').disabled=e.lake>180||w.funds<6
- $('#seedLake').disabled=!hasLake()||w.funds<4
  $('#fillLake').parentElement.firstChild.textContent='湖水 '+Math.floor(e.lake)+'　经费 ◆ '+w.funds+'　藻 '+Math.floor(w.algae)+' '
- }
- $('#fillLake').onclick=()=>{
-  charge(true)
   if(guide209.running()&&!w.closed&&$('#studyPreset'))guideButton($('#studyPreset'))
  }
- $('#seedLake').onclick=()=>charge(false)
 }

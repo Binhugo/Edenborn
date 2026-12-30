@@ -13,7 +13,6 @@ function career(){
  return '<div class="career"><div><strong>'+ranks[r]+'</strong>　声望 '+w.lab.rep+(next?' / '+next+' · 下一级 '+ranks[r+1]:' · 最高职称')+'</div><b>✦ '+w.lab.points+' 科研点</b></div>'
 }
 function research(){
- $('#more').hidden=true
  if(w.pending)return showCards()
  if(w.report)return manuscript()
  let rows=grades.map((g,i)=>'<tr><th>'+g+' · '+[0,60,75,88][i]+' 分起</th><td>+'+(awards[i].points+(has('lab')?2:0))+'</td>'+rates[i].map(v=>'<td>'+odds198(v)+'</td>').join('')+'</tr>').join('')
@@ -22,7 +21,7 @@ function research(){
  '<div class="box"><b>论文评级与每张奖励的概率</b><table><tr><th>等级</th><th>科研点</th><th>普通</th><th>稀有</th><th>史诗</th><th>传说</th></tr>'+rows+'</table></div>'+
  '<p>课题难度 40 分，研究证据、完成情况、真实度各 20 分。四档课题难度分别计 4、16、29、40 分。创新另加最多 30 分，总分可超过 100，S 级仍需 88 分。真实度结合适生状况、场景吻合和生产者、消费者、分解者的持续共存。完成情况的 55% 取决于自维持表现。每四分之一天对比初始氧气、土水、溶氧、植被量、物种数与碎屑，结合健康度和辅助负荷计算。总分再减去平均辅助负荷 × 22 分，四舍五入。基础仪器每日采样一次。到球站的运营与设备安装记录仪、精密反馈控制器或高频监测站，增加观测覆盖并减少调节偏差。</p>'+
  '<div class="box">经费上限 '+cap()+'　·　每天 +'+income()+'　·　论文额外补贴 +'+w.lab.perks.grant+'<br>蒸散损失 −'+Math.round(adaptation('roots')*100)+'%　水气换氧 +'+Math.round(adaptation('reef')*100)+'%　额外寒耗 −'+Math.round(adaptation('fur')*100)+'%<br>生态奖励按指数 ÷（100 + 指数）生效，可叠加。<br>新世界继承论文、职称、科技和永久奖励。</div>',
- {投稿中心:mail198,期刊指南:journalGuide197,论文集:archive,科技树:tree})
+ {论文集:archive,投稿中心:mail198,期刊指南:journalGuide197})
 }
 function manuscript(){
  let r=w.report
@@ -73,14 +72,13 @@ function showCards(job=null){
  })
 }
 function tree(){
- $('#more').hidden=true
  let branches=[['植被与气候','mulch','photo','insulate'],['土壤与空间','compost','mineral','size'],['湖泊与物种','aerate','duck','deer'],['实验与资助','challenge','fund','lab']]
  let nodes=branches.map(([title,...ids])=>'<section><b>'+title+'</b>'+ids.map(id=>{
  let [name,price,level,pre,effect]=tech[id],reason=techReason(id)
  return '<button data-tech="'+id+'" class="node '+(has(id)?'done':'')+'" '+(reason?'disabled':'')+'><strong>'+name+'</strong><span>'+effect+'</span><small>'+(pre?'前置 · '+tech[pre][0]+'<br>':'')+ranks[level]+' · '+price+' 点</small><b>'+(reason||'研究 →')+'</b></button>'
  }).join('')+'</section>').join('')
  wide('科技树 · '+w.lab.known.length+' / '+Object.keys(tech).length,career()+
- '<p>开放期间点击可用的技术，直接消耗科研点。论文蓝图能跳过前置和职称要求。</p><div class="branches">'+nodes+'</div>',{研究室:research,论文集:archive})
+ '<p>开放期间点击可用的技术，直接消耗科研点。论文蓝图能跳过前置和职称要求。</p><div class="branches">'+nodes+'</div>')
  all('[data-tech]').forEach(b=>b.onclick=()=>{
  let y=$('#content').scrollTop
  if(b.dataset.tech==='size')return expansionMenu(0,'科研点 '+tech.size[1],style=>{

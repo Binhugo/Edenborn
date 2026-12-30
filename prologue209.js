@@ -120,6 +120,9 @@ const prologue209=(()=>{
   const track=[...host.querySelectorAll('.pf-progress button')]
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let done=false,paused=reduced,frame=0,t=0,lastTime=0,lastDraw=0,index=-1,film
+  // Keep one control and one stored preference through the transition to the station.
+  const gentle=document.getElementById('gentle195'),home=gentle?.parentElement
+  if(gentle){get('.pf-logo').after(gentle);gentle.addEventListener('click',paint)}
   function end(){
    if(done)return
    done=true;active=null
@@ -127,6 +130,7 @@ const prologue209=(()=>{
    document.removeEventListener('keydown',key,true)
    window.removeEventListener('resize',resize)
    document.removeEventListener('visibilitychange',watch)
+   if(gentle){gentle.removeEventListener('click',paint);home.append(gentle)}
    host.remove()
    if(film)film.dispose()
    film=null
@@ -135,6 +139,7 @@ const prologue209=(()=>{
   }
   function key(e){
    if(done)return
+   if(e.key===' '&&e.target===gentle){e.stopImmediatePropagation();return}
    if(e.key==='Tab'){
     const buttons=[...host.querySelectorAll('button')],current=buttons.indexOf(document.activeElement)
     e.preventDefault();e.stopImmediatePropagation()
@@ -714,7 +719,7 @@ const prologue209=(()=>{
    lead(i===4?t:.6+t*.37,i===4);other(t+.27,false)
    first(t);second(t)
    glints.position.x=sin(7*t)*.046
-   moving.visible=f>.68;glints.visible=f>.3
+   moving.visible=f>.68&&!gentle195;glints.visible=f>.3
    // The rabbits and their shadows are the four children between trees and wings.
    for(const object of residents)object.visible=i>=4
   }}

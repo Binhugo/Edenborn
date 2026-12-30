@@ -1,4 +1,4 @@
-const dockGroups=['植物','动物','小型生物','地形','环境','常用']
+const dockGroups=['植物','动物','小型生物','地形','水文','常用']
 const glyphs=[
  '<path d="M6 27Q6 5 27 4Q27 25 6 27M6 27L21 12M14 19V11M14 19H23" fill="#87c46e"/>',
  '<path d="M7 25Q5 20 11 16Q16 9 21 16Q28 24 23 26Q21 28 16 26Q10 29 7 25" fill="#d69b61"/><ellipse cx="5" cy="12" rx="3" ry="4"/><ellipse cx="13" cy="7" rx="3" ry="4"/><ellipse cx="22" cy="8" rx="3" ry="4"/><ellipse cx="28" cy="15" rx="2" ry="3"/>',
@@ -14,6 +14,15 @@ function normalizePins(){
 const quickActions={water:'注水',algae:'引入水藻',rain:'人工降雨',climate:'环境台',hydro:'水质处理',probe:'测量地点',mix:'混播种子',field:'造景台',web:'食物网',study:'演替站'}
 const animalTools=[3,4,6,10,11]
 const shortcuts=()=>[palettePlants.map(r=>'p'+r[0]).concat('algae','mix'),tolerances.slice(0,7).map((_,i)=>'a'+i).concat(taxa.slice(14).map((_,i)=>'t'+(14+i))),taxa.slice(0,14).map((_,i)=>'t'+i),[...earthTools.map(r=>r[0]),'probe','field'],['climate','water','rain','hydro','study','web'],w.study.pins]
+// Preserve the old shortcut catalogue for saves and personal pins.
+function trayItems(i){
+ if(i===3)return ['ridge','valley','river','pool','probe']
+ if(i===4)return ['rain','fall','remove','hydro']
+ return shortcuts()[i].slice()
+}
+function trayGroup(id){
+ return [0,1,2,3,4].find(i=>trayItems(i).includes(id))??-1
+}
 function itemInfo(id){
  const k=Number(id.slice(1))
  if(quickActions[id])return [quickActions[id],{water:6,algae:4,rain:10}[id]||0]
@@ -34,9 +43,9 @@ function hideTray(){
 function toggleTray(i,force=false){
  if(i===trayIndex&&!force){hideTray();return}
  hideTray();trayIndex=i
- const t=$('#tray'),ids=shortcuts()[i].slice()
+ const t=$('#tray'),ids=trayItems(i)
  const L=limits(true),tips=Object.fromEntries(ids.map(id=>[id,suggest20(id,L)]))
- if(i!==5)ids.sort((a,b)=>tips[b].score-tips[a].score)
+ if(i!==5)ids.sort((a,b)=>taskCue210.priority(b)-taskCue210.priority(a)||tips[b].score-tips[a].score)
  $('[data-group="'+i+'"]').classList.add('chosen')
  t.hidden=false
  t.innerHTML='<div class="trayTitle"><b>'+dockGroups[i]+'</b><span>'+(i===5?'按 1–6 键直接使用':'按课题与环境排序 · ★ 固定到常用')+'</span><button id="trayX">×</button></div><div class="trayGrid">'+ids.map((id,j)=>{
@@ -60,6 +69,7 @@ function toggleTray(i,force=false){
  else return toast('常用栏已满，请先取消一个星标')
  save('auto');toggleTray(i,true)
  })
+ taskCue210.refresh()
 }
 function useItem(id){
  if(dlg.open)dlg.close()
@@ -106,7 +116,7 @@ function taskList(){
  }
  const band=climates[w.ctrl.target],id=['p0','p12','p3','p4','p9'][w.ctrl.target]
  const ready=!problem()
- return [[hasLake()||ready,'在环境栏注水','water'],[ready||w.ctrl.heatOn&&w.ctrl.soilOn,'填入'+band[0]+'参考值并应用','climate'],[ready||!inRange(w.env.ground,...band[3]),'等待土水进入 '+band[3].join('–'),'wait'],[ready,'栽植'+subjectName(id),id],[false,'开始造景验证','seal']]
+ return [[hasLake()||ready,'在环境台注水','water'],[ready||w.ctrl.heatOn&&w.ctrl.soilOn,'填入'+band[0]+'参考值并应用','climate'],[ready||!inRange(w.env.ground,...band[3]),'等待土水进入 '+band[3].join('–'),'wait'],[ready,'栽植'+subjectName(id),id],[false,'开始造景验证','seal']]
 }
 function guideButton(el,message){
  document.querySelectorAll('.guided').forEach(n=>n.classList.remove('guided'))
@@ -118,6 +128,7 @@ function guideButton(el,message){
 }
 function runTask(id){
  if(dlg.open)dlg.close()
+ if(id==='water'||id==='fill'){climateConsole();return guideButton($('#fillLake'))}
  if(id==='pair'){proposal();return guideButton($('#pairApply'))}
  if(id==='apply'||id==='climate'){
  climateConsole()
@@ -130,7 +141,7 @@ function runTask(id){
  if(panel)setFold(panel.id,false)
  return guideButton(el,id==='wait'?'自行选择播放速度，等待环境稳定':'点击高亮按钮继续')
  }
- const group=shortcuts().slice(0,5).findIndex(ids=>ids.includes(id))
+ const group=trayGroup(id)
  if(group<0)return
  setFold('quickBar',false)
  toggleTray(group,true)
@@ -152,6 +163,7 @@ function setFold(id,fold,remember=true){
  b.title=(fold?'展开':'收起')+b.dataset.name
  b.setAttribute('aria-label',b.title)
  b.textContent=fold?b.dataset.name+' ›':b.dataset.arrow
+ taskCue210.refresh()
  if(remember)try{localStorage.setItem(sideKey205(id),fold?'1':'0')}catch{}
 }
 function bindFolds(){
@@ -187,7 +199,7 @@ function proposal(custom=false,field=0,i=0,tier=0,picking=false){
  '<p>本球当前设定　均温 '+w.ctrl.temp+' °C　湿度 '+w.ctrl.rh+'%　土水 '+w.ctrl.soil+'　日照 '+w.ctrl.light+' h。启用对照后仅改变 '+v[0]+'。</p>'+
  '<fieldset class="pairBox" '+(lock?'disabled':'')+'><label><input id="usePair" type="checkbox" '+(q.pair?'checked':'')+' '+(q.tier?'disabled':'')+'> 启用同步对照组</label>　对照'+v[0]+' <input id="controlValue" type="number" value="'+q.b+'" min="'+v[2]+'" max="'+v[3]+'"> '+v[1]+' <button id="pairApply">确认设计</button><span id="pairError"></span></fieldset>'+
  '<p>封闭时复制本球的地形、生物、设备与随机数初态，仅改变所选设定。对照不占球位，不颁发额外论文。两组生态变化可以继续分化。</p>'+rows.map(([ok,n,id],j)=>'<button class="stepRow" data-task="'+id+'" '+(ok||lock?'disabled':'')+'><span>'+(ok?'✓':j+1)+'</span>'+n+'<em>'+(ok?'达成':lock?'观察中':'定位 ›')+'</em></button>').join('')
- wide('课题任务 · '+w.name,'<button id=allProjects>全站课题 '+projectCount()+' / '+projectLimit()+' ›</button>'+html,lock?{观测数据:()=>analytics()}:{停止追踪:()=>trackProject(null)})
+ wide('课题任务 · '+w.name,'<button id=allProjects>全站课题 '+projectCount()+' / '+projectLimit()+' ›</button>'+html,lock?{观测数据:()=>analytics()}:{})
  $('#allProjects').onclick=sharedProjects
  $('#pairApply').onclick=()=>{
  const b=$('#controlValue').valueAsNumber,pair=$('#usePair').checked
@@ -227,21 +239,30 @@ function releaseHUD(){
  $('#proposal').hidden=!!w.pending||(!q&&!canEditBall(w)&&!projectCount())
  $('#proposal').textContent=q?(q.uid===w.lab.tracked?'课题 · ':'本球实验 · ')+q.name:projectCount()?'全站课题 '+projectCount()+' / '+projectLimit()+'　›':'选择课题　›'
  const guide=!q&&!w.lab.hideGuide
- if(!tool&&q&&!w.report&&!w.pending)$('#hint').textContent=q.name+' · '+(w.closed?'封闭观测中':'悬停查看适生条件')
  $('#observeDock').classList.toggle('active',!tool)
  const next=$('#nextTask')
+ next.step210='';next.needs210=[]
  next.hidden=q?w.lab.tracked!==q.uid:!guide
  if(!guide209.renderNext(next)&&!next.hidden){
- const rows=q&&!w.report&&!w.pending?researchTasks(q):taskList(),ix=rows.findIndex(t=>!t[0]),task=rows[ix]
+ const rows=taskList(),ix=rows.findIndex(t=>!t[0]),task=rows[ix]
  if(!task)next.hidden=true
  if(task){
  const observing=w.closed&&!w.report&&!w.pending
+ if(q&&w.lab.tracked===q.uid){
+ next.step210=observing?'data':task[2]
+ if(!observing)next.needs210=rows.filter(t=>!t[0]).map(t=>t[2])
+ }
  const key=rows.length+'|'+!!q+'|'+ix+'|'+task[1]+w.closed+task[2]
  if(next.key!==key){
  next.key=key;next.innerHTML='<button id="nextGo"><small>'+(q?'研究任务':'手册任务')+'　'+(ix+1)+' / '+rows.length+'</small><b>'+(observing?'查看实时曲线':task[1])+' ›</b></button>'
  $('#nextGo').onclick=()=>runTask(observing?'data':task[2])
  }
  }
+ }
+ taskCue210.update(q,next)
+ if(!tool&&q&&!w.report&&!w.pending){
+ const hasNeeds=next.needs210.some(id=>taskCue210.priority(id)===1)
+ $('#hint').textContent=w.closed?q.name+' · 封闭观测中':next.step210==='view'?'拖动视角 · 滚轮缩放':next.step210?'金框指引当前步骤'+(hasNeeds?' · 绿虚线标出后续物种':' · 点击任务卡定位'):q.name
  }
  if(q&&!w.report&&!w.pending){
  $('#goal').textContent=(w.closed?'封闭中 · ':'')+levels[q.tier]
@@ -270,6 +291,6 @@ function bindRelease(){
  if(guide209.cinematic||waterView||pendingDive||scenic||netMode?.keys||dlg.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  if(/^[1-6]$/.test(e.key)&&w.study.pins[+e.key-1])useItem(w.study.pins[+e.key-1])
  })
- document.addEventListener('pointerdown',e=>{if(!e.target.closest('footer'))hideTray()})
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('footer,#gentle195'))hideTray()})
 }
 

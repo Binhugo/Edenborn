@@ -29,7 +29,6 @@ function evolutionPanel(selected){
  const unfiled=w.succ.novel?.find(b=>!b.published)
  if(selected==null&&!w.lab.liveTree&&unfiled&&!w.evo.nodes.some(n=>n.evidence&&!n.published))return familyPanel(unfiled.source[0]==='t'?'t':'p',unfiled.source)
  if(selected==null&&!creatures().length&&!w.evo.nodes.some(n=>n.evidence)&& (w.plants.length||w.web.patches.length||w.algae))return familyPanel(w.plants.length||w.algae?'p':'t')
- $('#more').hidden=true
  const e=w.evo,list=creatures()
  const counts=new Map()
  for(const a of list)counts.set(a.sid,(counts.get(a.sid)||0)+1)
@@ -66,7 +65,7 @@ function evolutionPanel(selected){
  details+='<div class="caption">性状均值 · 金线标记初始值</div>'+animalTraitBars(avg,first)
  if(s.history.length>1)details+='<div class="historyRow"><label>历史趋势 <select id="metric">'+traits.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label><div id="curve"></div></div>'
  if(group.length)details+='<div class="caption">查看个体 · '+group.length+' 只</div><div class="roster">'+group.map(a=>'<button data-animal="'+a.id+'"><i style="background:#'+pigment(a).toString(16).padStart(6,'0')+'"></i>'+(a.shine?'✦':'')+'#'+a.id+'</button>').join('')+'</div>'
- }else details+='<p>在底部「更多」中投放该动物后，即可开始记录。</p>'
+ }else details+='<p>在底部「动物」中投放该动物后，即可开始记录。</p>'
  const disabled=w.closed||w.pending||!e.divider&&w.funds<12
  wide('演化树 · '+bioMetrics().rich+' 个现存物种',treeMenu('a')+
  '<div class="career"><div>发现 '+e.nodes.filter(n=>n.evidence).length+' 个分支　·　稀有变异 '+e.rare+' 次</div><b>'+(e.divider?'西侧 −7°C　东侧 +5°C':'自由迁徙')+'</b></div>'+

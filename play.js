@@ -3,20 +3,7 @@ function svg(content,size=22){return '<svg viewBox="0 0 32 32" width="'+size+'" 
 $('#save').innerHTML=svg('<path d="M5 5H23L27 9V27H5ZM10 5V13H21V5M10 27V18H22V27"/>')
 $('#wave').innerHTML=svg('<path d="M2 17H9L13 6L19 26L23 16H30"/>')
 for(let i=0;i<75;i++)$('#motes').innerHTML+='<circle cx="'+R()*1440+'" cy="'+R()*900+'" r="'+(R()*2+.5)+'"/>'
-const icons=[
-'<circle cx="13" cy="13" r="10" fill="#c1e2df"/><path d="M21 21L29 29" stroke-width="5"/>',
-'<path fill="#62ab49" stroke="none" d="M5 29Q7 18 2 9Q13 12 14 24Q11 8 22 1L19 21Q22 13 31 12L24 29Z"/>',
-'<path stroke="#986542" stroke-width="5" d="M16 18V29"/><path fill="#247e63" stroke="none" d="M16 1L3 25H29Z"/><path fill="#5ca646" stroke="none" d="M16 0L6 17H26Z"/>',
-'<g fill="#fffaf3" stroke="#957961" stroke-width="1.3"><ellipse cx="10" cy="10" rx="4" ry="9"/><ellipse cx="22" cy="10" rx="4" ry="9"/><ellipse cx="16" cy="21" rx="12" ry="9"/></g><path stroke="#ffa8a0" d="M10 6v6M22 6v6M15 24h2"/><path d="M10 21h.3M22 21h.3"/>',
-'<path fill="#ec752c" stroke="none" d="M3 2L13 10H19L29 2L28 21L16 31L4 21Z"/><path fill="#fff3d5" stroke="none" d="M3 18L16 24L29 18L16 31Z"/><path d="M10 18h.2M22 18h.2M15 26h2"/>',
-'<path fill="#8bcbea" stroke="none" d="M7 20A7 7 0 0 1 8 6A9 9 0 0 1 25 10A5 5 0 0 1 25 20Z"/><path stroke="#2a92cd" d="M10 23l-2 4M17 23l-3 6M24 23l-2 4"/>']
-icons.push(
-'<path fill="#ffa133" stroke="none" d="M1 8L10 13Q21 2 31 16Q21 30 10 19L1 24Z"/><circle cx="23" cy="14" r="1"/>',
-'<path d="M2 25L12 7L17 15L22 9L30 25Z" fill="#86bb72"/><path d="M19 22L29 12" stroke="#cc872e" stroke-width="5"/>',
-'<path d="M3 25L16 6L29 25Z" fill="#80b966"/><path d="M16 11V1M12 5L16 1L20 5"/>',
-'<path d="M3 16Q16 28 29 16V25H3Z" fill="#58c3e5"/><path d="M16 2V15M11 10L16 15L21 10"/>',
-'<ellipse cx="14" cy="21" rx="13" ry="7" fill="#bd8959"/><circle cx="21" cy="12" r="7" fill="#32936c"/><path stroke="#e89420" d="M27 14h4"/>',
-'<path d="M10 13L5 4M22 13L27 4M3 9L7 8M29 9L25 8"/><path fill="#d89858" d="M4 11L16 15L28 11L21 27L16 30L11 27Z"/><path d="M12 20h1M19 20h1"/>')
+const icons=['<circle cx="13" cy="13" r="10" fill="#c1e2df"/><path d="M21 21L29 29" stroke-width="5"/>']
 const names=['观察','草丛','树木','兔子','狐狸','降雨','锦鲤','更多','隆起','挖湖','绿头鸭','梅花鹿'],cost=[0,4,6,8,16,10,6,0,7,7,13,18]
 const wildNames=['锦鲤','绿头鸭','梅花鹿']
 function locked(i){return i===10&&!has('duck')||i===11&&!has('deer')}
@@ -159,7 +146,7 @@ function modal(title,html,actions={}){
  for(let [label,fn] of Object.entries({...actions,返回:()=>{}})){
  let b=document.createElement('button');b.textContent=label;b.onclick=()=>{dlg.close();fn();focus206.closed(true)};$('#actions').append(b)
  }
- dlg.showModal()
+ dlg.showModal();taskCue210.refresh()
 }
 function notifyDiscovery(node,key){
  const home=w,tip=$('#toast')
@@ -175,7 +162,7 @@ function select(i){
  cancelNet()
  hideTray()
  brush=null;redraw=true
- $('#more').hidden=true;tool=i;all('#tools button,#more button').forEach((b,j)=>b.classList.toggle('active',j===i))
+ tool=i
  $('#hint').textContent=i?(i===8||i===9?'点击岛内调整地形 · 生物自动迁移':'点击'+([6,10].includes(i)?'水面':'陆地')+'投放'+names[i])+' · 右键取消':!w.started?'环境台注水 → 填入参考值并应用 → 等待后播种':'拖动旋转 · 指向目标滚轮缩放 · 点击生物查看'
 }
 function rain(){
@@ -183,16 +170,6 @@ function rain(){
  if(w.funds<10||w.closed||w.pending)return
  w.funds-=10;w.rain=Math.max(w.rain,w.day)+2;note('人工降雨 2 天');toast('降雨促进植被生长，持续 2 天');select(0);hud()
 }
-names.forEach((n,i)=>{
- let b=document.createElement('button');b.innerHTML=svg(icons[i],31)+n+'<span>'+(i?'◆ '+cost[i]:'免费')+'</span>'
- if(i===7)b.innerHTML=svg(icons[i],31)+'更多<span>地形 / 物种</span>'
- b.onclick=()=>{
- if(i===7){$('#more').hidden=!$('#more').hidden;return}
- if(locked(i)){tree();return}
- if(i===5)rain();else select(i)
- }
- $(i<8?'#tools':'#more').append(b)
-})
 const palette=['#67a440','#4399bd','#e37b36','#13adae','#348455','#a36a33']
 function updateMarkup(target,value){
  const node=$(target)
@@ -235,10 +212,6 @@ function hud(){
  $('#pause').setAttribute('aria-label',paused?'继续模拟':'暂停模拟')
  $('#pause').title=paused?'继续模拟':'暂停模拟'
  all('[data-rate]').forEach(b=>b.classList.toggle('active',!paused&&+b.dataset.rate===rate))
- all('#tools button,#more button').forEach((b,i)=>{
- b.disabled=i>0&&i!==7&&(w.pending||w.closed||(!locked(i)&&w.funds<cost[i]))
- if(i>=10)b.querySelector('span').textContent=locked(i)?'科技解锁':'◆ '+cost[i]
- })
  let a=stats()
  updateMarkup('#stats',a.map((n,i)=>!n?'':'<div class="stat"><i class="dot" style="background:'+palette[i]+'"></i>'+['草量','兔子','狐狸',...wildNames][i]+'<b>'+n+'</b></div>').join(''))
  updateMarkup('#soil','水藻 '+Math.floor(w.algae)+'　土壤养分　<b>'+Math.ceil(w.soil)+'</b><p class="muted">待分解 '+Math.ceil(w.waste)+'　乔木 '+w.plants.filter(isCanopy).length+'</p><p class="muted">栖息面积 '+Math.round(100*area())+'% · 水域 '+(hasLake()?Math.round(w.waterArea/60*100):0)+'%</p>')
@@ -285,7 +258,7 @@ $('#seasonQuick').onclick=()=>{
  const msg=w.ctrl.seasons?'四季已开启':'四季已关闭，保留昼夜变化'
  note(msg);toast(msg);hud();save('auto');redraw=true
 }
-$('#health').onclick=()=>health()
+$('#health').onclick=()=>health(currentNotice)
 $('#hideGear').onclick=()=>{w.hideGear=!w.hideGear;redraw=true;hud();save('auto')}
 $('#assistRatio').oninput=e=>{
  if(w.closed||w.report||w.pending)return
@@ -296,7 +269,6 @@ $('#assist').onchange=e=>{if(!w.closed&&!w.report&&!w.pending){w.assistMode=e.ta
 $('#powerRead').onclick=()=>modal('自维持实验','<div class="box"><b>当前辅助负荷 '+Math.round(supportLoad()*100)+'%</b><p>'+ (Object.entries(assistance()).filter(([,v])=>v>0).map(([k,v])=>k+' '+(v*supportPower()*100).toFixed(1)+'%').join('　')||'当前没有产生辅助负荷')+'</p>各项为模拟干预权重，合计上限 100%。</div><p>开放时可使用全部设备。封闭后，逐步撤除会在实验前四分之一把辅助功率降到零。立即停用适合已有稳定循环的球。持续辅助适合湿度、强制增氧或灌排对照，辅助负荷会计入评分。</p><p><b>保留环境设定</b>　补光、遮光、昼夜温差、四季、气温、独立水温与观测仪器持续工作。水体换气 0–100% 模拟环境风力，静风也保留基础扩散。</p><p><b>随策略撤除</b>　灌排、喷雾除湿、主动曝气、瀑布循环、动力过滤与水体换气超过 100% 的泵送部分。保留蒸腾、自然降雨和基质过滤。</p><p><b>跨球壁交换</b>　外部换气在氧气低于 19% 时补氧排碳，满功率权重 32%，待机不计。发生交换的时段不属于严格物质封闭。</p><p>先建立植被和分解者，逐项关闭灌排、喷雾与换气，观察至少一个昼夜的氧气、土水和种群趋势。封闭时停止人工天气。两组按相同进度撤除辅助，实测值可能离开课题设定。</p><p>自维持得分取决于生态健康、相对基线的波动和辅助负荷，占完成情况的 55%。总分另扣平均辅助负荷 × 22 分，四舍五入。</p>')
 $('#prevBall').onclick=()=>moveBall(-1);$('#nextBall').onclick=()=>moveBall(1)
 $('#prevAlert').onclick=()=>moveAlert(-1);$('#nextAlert').onclick=()=>moveAlert(1)
-$('#moreAdvice').onclick=()=>health(currentNotice)
 $('#evo').onclick=()=>evolutionPanel()
 $('#verifyOpen').onclick=()=>verificationPanel()
 $('#tree').onclick=tree
@@ -521,37 +493,32 @@ view.onpointerup=e=>{
 }
 let hudPending206=false,last=performance.now(),acc=0,dirty=0,slowFrames=0,measured=0,windowTime=0
 function init(){setLayer(-1);stopWatch();$('#toast').hidden=true;acc=dirty=0;blend=1;initEvolution();prepareGlobe();if(!globes.includes(w))globes=[w];normalizePins();syncProjects();mergeStock();buildHabitats();habitatCache.set(w,habitats);select(0);landscape();plants();resetCam();rate=1;paused=false;hud();render(clock)}
-function save(key){try{localStorage.setItem('habitat.10.'+key,packStation());return true}catch{return false}}
-function loadSave(key){try{
- if(unpackStation(JSON.parse(localStorage.getItem('habitat.10.'+key))))return true
- if(unpackStation(JSON.parse(localStorage.getItem('habitat.09.'+key))))return true
- if(unpackStation(JSON.parse(localStorage.getItem('habitat.08.'+key))))return true
- if(unpackStation(JSON.parse(localStorage.getItem('habitat.07.'+key))))return true
- if(unpackStation(JSON.parse(localStorage.getItem('habitat.06.'+key))))return true
- if(unpackStation(JSON.parse(localStorage.getItem('habitat.05.'+key))))return true
- let data=JSON.parse(localStorage.getItem('habitat.04.'+key));if(!data?.edits)data=JSON.parse(localStorage.getItem('habitat.03.'+key))
- if(!data?.edits){
- let legacy=JSON.parse(localStorage.getItem('habitat.02.'+key))
- if(!legacy?.edits)return false
- migrate(legacy)
- }else w=data;return true}catch{return false}}
+function save(key){try{localStorage.setItem(storageBase210+'10.'+key,packStation());return true}catch{return false}}
+function loadSave(key){try{const slot=readStationSave(key);return !!slot&&applyStationSave(slot)}catch{return false}}
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.9','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，停稳后按右键试着轻抚动物，水边可拨水，靠近植物可拂过枝叶。F 跟随或停止跟随。收集时右键连续拉网，左键点选增减，Esc 退出。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
- const fear=document.createElement('button')
- fear.id='gentle195';fear.className='go'
- const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}
- refresh();$('#content').prepend(fear)
- fear.onclick=()=>{
-  gentle195=!gentle195;refresh();redraw=true;hideTray()
-  try{localStorage.setItem('habitat.gentle195',gentle195?'1':'0')}catch{toast('偏好仅在本次有效')}
- }
+ modal('游戏设置 · 2.0.10','<div class="settings210"><label for="quality">画面质量</label><select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>读档、备份与导入导出在「手册与百科 → 存档」中。</p><div class="reset210"><div><b>重建当前球</b><p>清除本球的生物、地形、扩建和设备。</p></div><button id="reset210">重建…</button></div>')
+ $('#reset210').onclick=()=>w.pending?showCards():modal('重建当前球？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认重建:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})
  $('#quality').value=quality
  $('#quality').onchange=e=>{setQuality(e.target.value);measured=windowTime=slowFrames=0}
 
 }
+function showGentle210(){
+ const b=$('#gentle195')
+ b.setAttribute('aria-pressed',String(gentle195))
+ b.querySelector('b').textContent=gentle195?'开':'关'
+ b.title='怕虫模式'+(gentle195?'已开启 · 用芽果替代虫形':'已关闭 · 点击用芽果替代虫形')+'，不影响生态模拟'
+ const sprout='<circle cx="16" cy="21" r="9" fill="#f4aa63"/><path d="M16 13Q5 13 5 4Q16 4 16 13M16 13Q16 3 27 3Q27 13 16 13" fill="#97d682"/>'
+ $('[data-group="2"] svg').outerHTML=svg(gentle195?sprout:glyphs[2],28)
+}
+$('#gentle195').onclick=()=>{
+ gentle195=!gentle195;showGentle210();redraw=true
+ if(trayIndex>=0){const y=$('.trayGrid').scrollTop;toggleTray(trayIndex,true);$('.trayGrid').scrollTop=y}
+ try{localStorage.setItem('habitat.gentle195',gentle195?'1':'0')}catch{toast('偏好仅在本次有效')}
+}
 bindRelease()
+showGentle210()
 bindField()
 const entering209=!loadSave('auto')
 if(entering209)fresh()

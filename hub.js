@@ -67,10 +67,10 @@ function stationHUD(){
  noticeRisk=noticeRows[0].risk
  const top=noticeRows[ix];currentNotice=top.label
  $('#health').className='risk'+top.risk
- $('#health').textContent=['建议','警告','危机'][top.risk]+' · '+noticeText205(top,true)
+ updateMarkup('#health','<span>'+['建议','警告','危机'][top.risk]+' · '+escapeText(noticeText205(top,true))+'</span><small>详细建议　'+(ix+1)+' / '+noticeRows.length+' ↗</small>')
  $('#prevAlert').disabled=$('#nextAlert').disabled=noticeRows.length<2
- $('#moreAdvice').textContent='详细建议　'+(ix+1)+' / '+noticeRows.length+'　↗'
- $('#hideGear').textContent=w.hideGear?'显示科研设备':'隐藏科研设备'
+ $('#hideGear').textContent=w.hideGear?'显示设备':'隐藏设备'
+ $('#hideGear').setAttribute('aria-pressed',String(!!w.hideGear))
  $('#hideGear').title='只改变画面，不改变设备运行'
  const mode=w.assistMode||'fade'
  $('#assistPct').textContent=(w.openPower??100)+'%'
@@ -108,7 +108,7 @@ function detailedAdvice(r){
  text=waterLabel()+'。进入水质页，pH 低于 6.4 时用 +0.5，高于 8.5 时用 −0.5。盐度偏高可换淡水 30%，浑浊度高于 48 时提高过滤流量，等一天复查。每次处理消耗 3 经费。';action='hydro'
  }else if(x.includes('湖水')||x==='土壤水'){
  if(x==='土壤水')soil(e.ground,band[3][0],band[3][1])
- text='现有湖水 '+v(e.lake)+'，土水 '+v(e.ground)+'。'+(e.lake<43?'先在环境栏注水，每次补充 120。':'')+'在环境台开启灌排，按'+band[0]+'目标调到 '+band[3].join('–')+'。调湿和灌排共用湖水，等待 1–2 天复查。'
+ text='现有湖水 '+v(e.lake)+'，土水 '+v(e.ground)+'。'+(e.lake<43?'先在环境台注水，每次补充 120。':'')+'在环境台开启灌排，按'+band[0]+'目标调到 '+band[3].join('–')+'。调湿和灌排共用湖水，等待 1–2 天复查。'
  }else if(x.includes('气温')){
  temp(e.temp,...band[1])
  text='研究目标为'+band[0]+'，建议范围 '+band[1].join('–')+' °C。勾选温控器，将均温设为 '+Math.round((band[1][0]+band[1][1])/2)+' °C。四季和天气会叠加温差，检查昼夜最低与最高值。'
@@ -166,7 +166,7 @@ function detailedAdvice(r){
 }
 function health(selected){
  let rows=noticesForBall()
- if(selected)rows=rows.filter(r=>r.label===selected)
+ if(selected)rows.sort((a,b)=>Number(b.label===selected)-Number(a.label===selected))
  wide('生态诊断 · '+w.name,'<div class="career"><strong>'+rows.length+' 个异常指标</strong><b>'+weatherText()+' · '+w.env.temp.toFixed(1)+' °C</b></div>'+
  (w.closed?'<p>封闭期间可观察和记录。若要干预，请先重新开放，实验进度会清零。</p>':'')+
  (rows.map(r=>'<section class="box risk'+r.risk+'"><b>'+['建议','警告','危机'][r.risk]+'　'+escapeText(noticeText205(r))+'</b><br>'+r.tip+detailedAdvice(r)+'</section>').join('')||'<p>目前没有越过预警线的指标。</p>')+

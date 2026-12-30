@@ -7,6 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const p=await b.newPage({viewport:{width:1280,height:800}})
   const errors=[]
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  await p.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
   await p.goto(require('url').pathToFileURL(require('path').resolve('Edenborn.html')).href)
   await p.click('#pause')
   const totals={frames:0,over:0,overlap:0,penetrations:0,lateral:0,peak:0}

@@ -6,6 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  try{
   const page=await b.newPage({viewport:{width:1366,height:810}}),errors=[]
   page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
   await page.goto(require('url').pathToFileURL(require('path').resolve(process.argv.includes('--source')?'index.html':'Edenborn.html')).href)
   await page.click('#pause')
   const seeds=process.argv.includes('--matrix')?[67,47,152,348,960,2118]:[67]

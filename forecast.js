@@ -51,7 +51,7 @@ function forecastPanel(){
    marker.textContent='模拟进度　'+(n/40).toFixed(1)+' / '+days+' 天'
    return requestAnimationFrame(frame)
   }
-  forecasts193.set(owner,sim.trial193);learned20('forecast')
+  forecasts193.set(owner,sim.trial193);guide209.forecast(owner);learned20('forecast')
   links['预演曲线']=()=>review193(sim.trial193,true)
   const reason=sim.study.failure||'未达成目标'
   wide('封闭预演 · '+(n/40).toFixed(2)+' 天','<div id="forecastResult"><b>'+(result&&result!=='win'?'预计中断 · '+reason:'预演期内未中断')+'</b>　正式目标 '+duration()+' 天<p class="muted">按当前模式和辅助策略模拟一次。最低值包含起点，短期结果无法保证全程成功。正式球未改变。同一页面内，下次封闭同一课题时自动对比本次预演。</p>'+groups.map(report).join('')+'</div>',links)

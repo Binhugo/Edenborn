@@ -8,6 +8,7 @@ const old=process.argv.includes('--old')
   const page=await browser.newPage({viewport:{width:1366,height:880}})
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  await page.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
   await page.goto(require('url').pathToFileURL(require('path').resolve(old?'Edenborn-V2.0.5.html':'Edenborn.html')).href)
   await page.click('#pause')
   const results=await page.evaluate(()=>{

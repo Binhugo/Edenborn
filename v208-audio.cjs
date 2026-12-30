@@ -8,6 +8,7 @@ const url=require('url').pathToFileURL(require('path').resolve('Edenborn.html'))
    const p=await b.newPage(),err=[]
    p.on('pageerror',e=>err.push(e.message))
    p.setDefaultTimeout(8000)
+   await p.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
    await p.goto(url)
    const playing=()=>p.waitForFunction(()=>!track.paused&&track.currentTime>.015)
    if(policy.startsWith('user')){

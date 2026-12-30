@@ -91,6 +91,9 @@ function climateConsole(){
  $('#seedLake').disabled=!hasLake()||w.funds<4
  $('#fillLake').parentElement.firstChild.textContent='湖水 '+Math.floor(e.lake)+'　经费 ◆ '+w.funds+'　藻 '+Math.floor(w.algae)+' '
  }
- $('#fillLake').onclick=()=>charge(true)
+ $('#fillLake').onclick=()=>{
+  charge(true)
+  if(guide209.running()&&!w.closed&&$('#studyPreset'))guideButton($('#studyPreset'))
+ }
  $('#seedLake').onclick=()=>charge(false)
 }

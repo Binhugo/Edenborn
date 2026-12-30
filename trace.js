@@ -149,7 +149,7 @@ function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes(
  if(g.airAt!=null)timeline.push([g.airAt,'气氧低谷 '+g.minAir.toFixed(2)+'%',1])
  timeline.sort((a,b)=>a[0]-b[0])
  wide(preview?'预演曲线':t.reason?'实验中断 · 失败复盘':'实验复盘 · '+esc(t.status),
- '<div id="trace193"><div class="trStatus"><strong>'+esc(t.title)+'　'+day193(last[0])+' / '+Number(t.goal)+' 天</strong>'+
+ guide209.interrupted(t,preview)+'<div id="trace193"><div class="trStatus"><strong>'+esc(t.title)+'　'+day193(last[0])+' / '+Number(t.goal)+' 天</strong>'+
  (t.reason?'<p>中断条件　'+esc(t.reason)+(pick?' · 请切换至对照组':'')+'</p>':'')+
  (t.legacy?'<p>旧档续接，仅展示升级后取得的记录。</p>':'')+'</div>'+
  summary+'<div class="trHead">'+(t.groups.length>1?buttons:'')+'<select id="metric193" aria-label="曲线指标">'+ranges+'</select></div>'+

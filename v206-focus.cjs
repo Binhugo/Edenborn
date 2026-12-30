@@ -13,6 +13,7 @@ const url=require('url').pathToFileURL(require('path').resolve('Edenborn.html'))
   await page.mouse.click(683,415)
  }
  try{
+  await page.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
   await page.goto(url)
   await page.click('#pause')
   await ev(()=>{

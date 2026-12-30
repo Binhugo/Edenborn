@@ -427,7 +427,11 @@ function release198(r,job){
  }
  if(r.project){
  const uid=w.study.active?.uid
- if(uid){w.lab.projects=w.lab.projects.filter(q=>q.uid!==uid);if(w.lab.tracked===uid)w.lab.tracked=null}
+ if(uid&&w.lab.training209?.uid===uid){
+   const t=w.lab.training209
+   t.result={mail:job?.id||0,min:r.min?.slice(0,2),days:r.length}
+  }
+  if(uid){w.lab.projects=w.lab.projects.filter(q=>q.uid!==uid);if(w.lab.tracked===uid)w.lab.tracked=null}
  w.study.active=null;if(!r.project.branchTag)w.study.deck=[];delete w.study.run}
  w.report=null;w.streak=0;w.win=false;w.closed=false
  syncProjects()

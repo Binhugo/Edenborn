@@ -7,6 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  try{
+  await page.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
   await page.goto(require('url').pathToFileURL(require('path').resolve('Edenborn.html')).href)
   await page.click('#pause')
   const result=await page.evaluate(()=>{

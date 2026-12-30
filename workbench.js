@@ -231,7 +231,7 @@ function releaseHUD(){
  $('#observeDock').classList.toggle('active',!tool)
  const next=$('#nextTask')
  next.hidden=q?w.lab.tracked!==q.uid:!guide
- if(!next.hidden){
+ if(!guide209.renderNext(next)&&!next.hidden){
  const rows=q&&!w.report&&!w.pending?researchTasks(q):taskList(),ix=rows.findIndex(t=>!t[0]),task=rows[ix]
  if(!task)next.hidden=true
  if(task){
@@ -264,10 +264,10 @@ function bindRelease(){
  toast('课题保留在全站课题中，可切换实验类型')
  }
  $('#analytics').onclick=()=>analytics()
- $('#library').onclick=()=>library()
+ $('#library').onclick=()=>guide209.open()
  $('#importFile').onchange=importFile
  document.addEventListener('keydown',e=>{
- if(waterView||pendingDive||scenic||netMode?.keys||dlg.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ if(guide209.cinematic||waterView||pendingDive||scenic||netMode?.keys||dlg.open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  if(/^[1-6]$/.test(e.key)&&w.study.pins[+e.key-1])useItem(w.study.pins[+e.key-1])
  })
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('footer'))hideTray()})

@@ -18,6 +18,7 @@ const path=require('node:path'),url=require('node:url')
  const esc=()=>page.keyboard.press('Escape')
  const saveImage=async name=>{if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png'})}
  try{
+  await page.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
   await page.goto(url.pathToFileURL(path.resolve(process.argv.includes('--source')?'index.html':'Edenborn.html')).href)
   await click('#pause')
   await ev(()=>{

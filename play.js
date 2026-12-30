@@ -244,7 +244,7 @@ function hud(){
  updateMarkup('#soil','水藻 '+Math.floor(w.algae)+'　土壤养分　<b>'+Math.ceil(w.soil)+'</b><p class="muted">待分解 '+Math.ceil(w.waste)+'　乔木 '+w.plants.filter(isCanopy).length+'</p><p class="muted">栖息面积 '+Math.round(100*area())+'% · 水域 '+(hasLake()?Math.round(w.waterArea/60*100):0)+'%</p>')
  $('#goal').textContent=w.pending?'✓ 已发表 · 待选奖励':w.report?'✓ 研究成果待发表':w.closed?'封闭中 · '+modes[w.mode]:'封闭实验'
  let desc=['草量 ≥ 10，兔子和狐狸存活。','草量 ≥ 10，兔狐存活，锦鲤 ≥ 3，水藻 ≥ 3。','跨越四季，草量 ≥ 20，兔、狐、鱼都存活。','维持植物或水藻存活，按目标气候评估真实度。','维持生产者与至少 3 种小型生物，含初级消费者及蚯蚓、水虱或真菌。','维持植被或种子库，第 8 天进行扰动。','第 8、55 天进行扰动，记录群落变化。','在 100 天内观测到同一谱系新增 4 代。'][w.mode]
- $('#detail').textContent=w.pending?'请从已抽取的三项奖励中保留一项。':w.report?'成功！为论文命名并发表，按评级抽取三张奖励。':desc+(w.closed?' 重新开放会清零进度。':problem()?' 还需满足条件。':'')
+ $('#detail').textContent=w.pending?'请从已抽取的三项奖励中保留一项。':w.report?(w.report.credit?.reward===0?'为研究记录命名，完成内部归档。':'为论文命名，选刊投稿。录用后结算奖励。'):desc+(w.closed?' 重新开放会清零进度。':problem()?' 还需满足条件。':'')
  $('#elapsed').textContent=w.streak.toFixed(1)+' 天'
  $('#target').textContent=w.mode===7?'新增 '+(w.closed?w.review.long.advance:0)+' / 4 代':'目标 '+duration()+' 天'
  $('progress').max=duration();$('progress').value=w.streak
@@ -377,6 +377,7 @@ function setScenic(on){
 }
 $('#scenic').onclick=()=>setScenic(true)
 onkeydown=e=>{
+ if(guide209.cinematic)return
  if(waterView&&focus206.stopped&&e.key!=='Escape')return
  if(waterView&&!dlg.open&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[0138]$/.test(e.key)){
   e.preventDefault();$(e.key==='0'?'#pause':'[data-rate="'+e.key+'"]').click()
@@ -537,7 +538,7 @@ function loadSave(key){try{
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('Edenborn　2.0.8','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，停稳后按右键试着轻抚动物，水边可拨水，靠近植物可拂过枝叶。F 跟随或停止跟随。收集时右键连续拉网，左键点选增减，Esc 退出。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
+ modal('Edenborn　2.0.9','<div class="fieldPick">画质　<select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>空格暂停，H 切换纯净视图。进入生态球后移动鼠标环视，Esc 释放鼠标，再按一次离开。WASD 移动，空格跳跃或上浮，Shift 轻步精瞄，Tab 切换附近目标。0 暂停或继续，1、3、8 切换倍速。左键查看详情，停稳后按右键试着轻抚动物，水边可拨水，靠近植物可拂过枝叶。F 跟随或停止跟随。收集时右键连续拉网，左键点选增减，Esc 退出。</p><p>左侧管理环境和种群，右侧开题、预演和封闭。详细玩法与存档导入导出见科研手册。</p>',{读取存档:()=>{if(loadSave('manual'))init();else toast('没有可用的手动存档')},新世界:()=>w.pending?showCards():modal('重新开始？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})})
  const fear=document.createElement('button')
  fear.id='gentle195';fear.className='go'
  const refresh=()=>{fear.textContent='怕虫模式 · '+(gentle195?'已开启 · 芽果模型':'已关闭 · 原生模型');fear.setAttribute('aria-pressed',String(gentle195))}
@@ -552,19 +553,21 @@ $('#menu').onclick=()=>{
 }
 bindRelease()
 bindField()
-if(!loadSave('auto'))fresh()
+const entering209=!loadSave('auto')
+if(entering209)fresh()
 init();if(w.lab.honor&&!w.pending&&!w.report)showHonor()
+guide209.boot(entering209)
 // Keep periodic saves out of camera motion and simulation bursts. Manual
 // saves, completions and pagehide are synchronous even on a busy device.
 let pendingSave206=false
 setInterval(()=>{
- if(pendingSave206)return
+ if(pendingSave206||guide209.cinematic)return
  pendingSave206=true
  const run=()=>{pendingSave206=false;save('auto')}
  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:1700})
  else setTimeout(run,30)
 },10000)
-onpagehide=()=>save('auto')
+onpagehide=()=>{if(!guide209.cinematic||!entering209)save('auto')}
 function tune(delta){
  if(quality!=='auto'||delta<=0)return
  measured++;windowTime+=delta
@@ -581,6 +584,7 @@ function tune(delta){
 document.addEventListener('visibilitychange',()=>{last=performance.now();redraw=true})
 dlg.addEventListener('close',()=>{focus206.closed();last=performance.now();redraw=true})
 function frame(now){
+ if(guide209.cinematic){last=now;requestAnimationFrame(frame);return}
  let delta=clamp((now-last)/1000,0,.16);last=now
  if(!netMode?.keys&&!paused&&!dlg.open&&!document.hidden&&!w.report&&!w.pending){
  tune(delta);redraw=true

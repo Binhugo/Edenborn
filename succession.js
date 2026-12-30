@@ -242,13 +242,20 @@ function evolveSmall(a){
  s.branches.push({id,k,name,day:Math.floor(w.day)+1,why,trait:smallLabels[j],gap:Math.round(best*100),gen:a.generation,family:a.family,traits:a.traits.slice()})
  a.lineage=id;journal('新生态型 · '+name);note('演替站发现 '+name)
 }
+function spawnMass215(a){
+ // The mass of a school is not individual maturity. A small, well-fed
+ // school can produce a correspondingly small clutch from its own stores.
+ const ready=a.k===23&&!(a.grow214<1)&&a.hungry<=.5&&a.fed214>=.48
+ const invested=ready?clamp((a.reserve215||0)/.36,0,1):0
+ return (.6-.34*invested)*massGate214(a.k)
+}
 // A cold spring is often the yearly low in adult prey. A pike fry
 // feeds on zooplankton, not on the fish that its parent hunted last
 // summer. Require accessible nursery prey and an adult prey base too.
 function nurseryBudget214(a,peers){
- if(a.b<.6*massGate214(23)||a.fed214<.48||!Number.isFinite(a.fed214)||a.risk>.22)return false
- const food=limits().lake214?.[23]?.available||0
- if(food<webMass(23)*.55)return false
+ if(a.b<spawnMass215(a)||a.fed214<.48||!Number.isFinite(a.fed214)||a.risk>.22)return false
+ const food=localLake214(23,[a],true)
+ if(food<peers.reduce((n,b)=>n+(samePool211(a,b,zone(a,true))?b.b:0),0)*.55)return false
  const fry={k:23,grow214:0,x:a.x,z:a.z}
  const plankton=localLake214(23,[fry])
  return plankton>a.b*.32*1.35&&peers.length<limits().water*2.1
@@ -295,11 +302,13 @@ function advanceSmall(a,activity,meal=0,coldRest=false){
   !peers.some(p=>p.grow214<1)&&(
    capacity>0&&peers.length===capacity&&a.fed214>=.55&&webMass(k)<=capacity*.9||
    k===23&&nurseryBudget214(a,peers))
- if(a.b<.6*massGate214(k)||peers.length>=capacity&&!overlap||w.web.patches.length>=patchCapacity()){
+ if(a.b<spawnMass215(a)||peers.length>=capacity&&!overlap||w.web.patches.length>=patchCapacity()){
   if(meal>0&&condition>=(k===2?.25:school214(k)?.42:.48)&&activity>.72&&a.adultDays>2){
-   const fraction=Math.min(.55,meal/a.b*(k===2?16:8))
+   const fraction=lakeTaxa214.includes(k)?Math.min(.50,a.reserve215||0):Math.min(.55,meal/a.b*(k===2?16:8))
+   if(lakeTaxa214.includes(k)&&fraction<.16)return
    const investment=a.b*fraction*.13
    a.b-=investment;depositDetritus(investment,water)
+   if(lakeTaxa214.includes(k))a.reserve215=0
    a.adultDays*=1-fraction;a.clock=0;logTurn214(k,false)
   }
   return
@@ -315,6 +324,7 @@ function advanceSmall(a,activity,meal=0,coldRest=false){
  if(k===25&&enabledLife(8)&&!cover211({x,z},1.1))continue
  const mass=a.b*.32
  a.b-=mass;a.clock=0
+ if(lakeTaxa214.includes(k))a.reserve215=0
  const child=addPatch(k,{x,z},mass)
  breedSmall(a,child)
  return

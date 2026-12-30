@@ -200,6 +200,7 @@ function limits(refresh=false){
    dependents+=1-clamp((age-1)/5,0,1)
   }
  }
+ breeding[4]=deerRecruitment215(breeding[4],stock[4],meals[4],gas,deer)
  breeding[0]=Math.min(stock[0],Math.floor(space[0]),Math.floor(breeding[0]+rabbitTurnover*clamp(meals[0]/Math.max(1,r),0,1)))
  breeding[2]=Math.min(breeding[2],animal[2]+Math.ceil(animal[2]*.25))
  // A surplus at the start of a run does not immediately create new territories.
@@ -317,7 +318,8 @@ function webEat(a,ask){
  for(const b of w.web.patches){
  if(!sameSide(a,b))continue
  if(dist(a,b)>radius)continue
- if(b.k===2&&landReach213(a,b))rivals+=b.b
+ if(!b.winter204&&(b.k===2||b.k===10)&&
+  (lifeStage(b)==='幼虫'||b.k===2&&lifeStage(b)==='成虫')&&landReach213(a,b))rivals+=b.b
  if(b.k===1&&!b.winter204&&landReach213(a,b))prey+=b.b
  }
  if(prey>0){
@@ -342,7 +344,15 @@ function webEat(a,ask){
  const prey=k===8?[9,3,1,10]:[1],radius=(k===8?.82:.66)/Math.sqrt(scaleWorld())
  const accessible=w.web.patches.filter(b=>prey.includes(b.k)&&!b.winter204&&dist(a,b)<=radius&&landReach213(a,b))
  const stock=accessible.reduce((n,b)=>n+b.b,0)
- ask*=stock/(stock+.28+.32*webMass(k))
+ // Count only nearby, active predators consuming this resource.
+ let rivals=0
+ if(k===10){
+  for(const b of w.web.patches){
+   if(b.winter204||(b.k!==2&&b.k!==10)||dist(a,b)>radius*2||!landReach213(a,b))continue
+   if(lifeStage(b)==='幼虫'||b.k===2&&lifeStage(b)==='成虫')rivals+=b.b
+  }
+ }else rivals=webMass(k)
+ ask*=stock/(stock+.28+.32*rivals)
  for(const j of prey)for(const b of accessible){
   if(j!==b.k)continue
   take(j,availablePatch(b.b),Math.min(ask-eaten,b.b*.23*(j===3?.4:1))*landAccess213(b),n=>b.b-=n)
@@ -363,7 +373,7 @@ function webEat(a,ask){
  })
  }
  }
- const efficiency=k===11?.74:k===12?.32:k===13?.36:k===4?.36:k===3?.27:k===2||k===8?.76:k>=22&&k<=24?.72:.56
+ const efficiency=k===11?.74:k===12?.32:k===13?.36:k===4?.36:k===3?.27:k===2||k===8?.76:k===15?.67:k>=22&&k<=24?.72:.56
  a.b+=eaten*efficiency
  const remains=eaten*(1-efficiency)
  const used=respire(remains*(k===4||k===13?.92:.55),water&&!airHunter211(k))
@@ -420,9 +430,25 @@ function rest204(a,shelter){
   a.b-=spent;depositDetritus(spent,false)
   a.winter204='卵';a.eggHost204=host.id;a.x=host.x;a.z=host.z;a.hungry=0
  }else if(k===2&&stage==='成虫'&&shelter>.14)a.winter204='成虫'
+ else if(k===10&&stage==='成虫'&&shelter>.18)a.winter204=stage
  else if(k===9&&stage==='卵'||k===10&&stage==='蛹'||k===0&&stage==='成虫'&&shelter>.24)a.winter204=stage
  else return false
  a.heat204=0
+ return true
+}
+
+// Hibernation requires persistent local cooling and nesting cover. An
+// exposed hedgehog cannot use a cold night as a free pause. The same
+// cohort pays maintenance from its reserves until sustained warming.
+function hedgehogRest215(a){
+ const temp=micro(a).temp
+ const mean=a.thermal204=(a.thermal204??temp)*.79+.21*temp
+ const sheltered=groundCover213(a)>.18
+ if(a.winter204){
+  if(!sheltered||mean>11)delete a.winter204
+ }else if(mean<9&&sheltered)a.winter204='冬眠'
+ if(!a.winter204)return false
+ a.rest20=true;a.curl20=false
  return true
 }
 
@@ -436,7 +462,34 @@ function webTick(){
  aquaticPlants214=w.plants.filter(p=>isAquatic(p)||plantType(p)===12)
  try{advanceCohorts214()}finally{aquaticPlants214=null}
 }
+// A census spans six hours. Integrate the overlap with usable daylight
+// rather than letting a single dawn sample turn a whole meal on or off.
+function daylight215(day,hours,transmission,threshold){
+ if(transmission<=threshold)return 0
+ const half=hours/24*Math.acos(threshold/transmission)/Math.PI
+ const d=Math.abs(day%1-.5)
+ return clamp((Math.min(d+.125,half)-Math.max(d-.125,-half))*4,0,1)
+}
+let light215,dusk215
+function activity215(k){
+ const sun=aquaticPlants214?light215:Number(w.env.sun>.12)
+ return k===22?(aquaticPlants214?dusk215:Number(w.env.sun<=.4)):k===20||k===24||k===25?sun:1
+}
+// Brief suboptimal exposure and sustained chilling have different effects.
+// Shelter attenuates a short cold front, never severe or prolonged cold.
+function chill215(a,winter,risk,shelter){
+ const load=a.chill215||0
+ a.chill215=clamp(load+(winter?.25*clamp(risk,.12,1):-.18),0,4)
+ if(!winter)return risk
+ const refuge=cover211(a,.78)?.78:height(a.x,a.z)<-.4?.52:.12
+ const severity=clamp((risk-1.02)*2.6,0,1)
+ const buffering=clamp(shelter*(.71+.26*refuge),0,.94)*(1-.76*severity)*(1-.48*a.chill215/4)
+ return risk*(1-buffering)
+}
 function advanceCohorts214(){
+ const transmission=1-shadePercent()/100,hours=lightHours()
+ light215=daylight215(w.day,hours,transmission,.12)
+ dusk215=1-daylight215(w.day,hours,transmission,.4)
  const net=w.web,dt=.25
  const before=activeTaxa(),cohorts=net.patches.slice()
  // Resolve short defensive moves before anyone takes a meal. The predator
@@ -449,6 +502,7 @@ function advanceCohorts214(){
  }
  if(a.reaction213)a.reaction213=null
  if(a.intake213!=null)a.intake213=null
+ if(k===15&&hedgehogRest215(a))continue
  if(k>=14){move20(a);continue}
  if(!water&&insectStages(k)&&rest204(a,groundCover213(a)))continue
  if(!resting213(k,lifeStage(a))){
@@ -462,7 +516,7 @@ function advanceCohorts214(){
  const fled=a.intake213!=null,resting=resting213(k,stage)
  const [why,exposure]=webSite(k,a)
  const winter=why==='温度'&&(water&&!airHunter211(k)?w.env.waterTemp:micro(a).temp)<taxa[k][2]
- const insect203=insectStages(k)&&!water,coldRest=insect203&&a.winter204
+ const insect203=insectStages(k)&&!water,coldRest=(insect203||k===15)&&a.winter204
  const shelter=winter||coldRest?(water?clamp(w.env.lake/140,0,1):groundCover213(a)):0
  const egg=coldRest&&a.winter204==='卵'
  const lostHost=egg&&k===1&&!w.plants.some(p=>p.id===a.eggHost204&&aphidHost(p)&&sameSide(a,p))
@@ -474,14 +528,16 @@ function advanceCohorts214(){
  const turnover=k===23?1-.49*(a.grow214??1):1
  const metabolic=thermal*turnover*(coldRest?(egg?.075:.17):winter&&k!==18?clamp(1-exposure*1.4,.22,1):1)
  // Short dry spells are less damaging than prolonged desiccation to sheltered colonies.
- const protectedSite=why==='空气湿度'&&[0,1,2,9,10,14,17,18].includes(k)
- const cover201=protectedSite?clamp(micro(a).shadow+(k===1&&aphidHostNear201(a)?.48:.12),0,.8):0
- // A vegetated overwintering site attenuates short cold spells for
- // medaka. A sustained temperature deficit still carries a cost.
- const coldCover=k===25&&winter&&cover211(a,.75)?.19:0
- const risk=exposure*(1-(winter?.55+coldCover:0)*shelter)*(1-cover201)
+ const protectedSite=why==='空气湿度'&&[0,1,2,9,10,14,15,17,18].includes(k)
+ // Dry nesting ground buffers brief spells of humid air for hedgehogs.
+ const bed=k===15&&protectedSite&&!micro(a).bank&&micro(a).soil<77?.52:0
+ const cover201=protectedSite?clamp(micro(a).shadow+(k===1&&aphidHostNear201(a)?.48:.12)+bed,0,.8):0
+ const risk=k===20||k===25?chill215(a,winter,exposure,shelter):
+  exposure*(1-(winter?.55:0)*shelter)*(1-cover201)
  const refuge=k>=14&&k<=18&&winter?micro(a).shadow:0
- const burden=insect203?risk*(coldRest&&winter?.16:.67):risk*(1-.45*refuge)
+ const chill=(k===20||k===25)&&winter
+ const burden=chill?risk*clamp(.14+.086*a.chill215+Math.max(0,exposure-1.12)*2,.14,1):
+  coldRest&&winter?risk*.16:insect203?risk*.67:risk*(1-.45*refuge)
  
  a.risk=risk
  const activity=clamp(1-risk*.65,.04,1)
@@ -498,14 +554,24 @@ function advanceCohorts214(){
  }
  }
  }
- const flush=k===1&&siteFlush204(a)?1.28:1
- const req=a.b*dt*flush*metabolic*[k===0&&stage==='幼虫'?.17:.55,.44,.32,.52,.5,.56,.29,.44,.31,.34,.33,.32,.45,.5,.26,.28,.34,.32,.29,.19,.42,.32,.29,.19,.3,.46][k]*(a.rest20?.4:1)
+ const flush=k===1&&siteFlush204(a)?1.28:1,active=activity215(k)
+ // A fed hunter spends less time searching while digesting. Reserve
+ // already belongs to the group. Reducing intake does not pay maintenance.
+ const satiated=k>=22&&k<=24&&!(a.grow214<1)?clamp((a.fed214??0)*1.25,0,1)*clamp((a.reserve215||0)*4,0,1):0
+ const effort=1-satiated*(k===23?.32:.45)
+ const req=a.b*dt*flush*metabolic*effort*[k===0&&stage==='幼虫'?.17:.55,.44,.32,.52,.5,.56,.29,.44,.31,.34,.33,.32,.45,.5,.26,.36,.34,.32,.29,.19,.42,.32,.29,.19,.3,.46][k]*active
  const digesting=a.digest211>w.day,offDuty=k>=14&&a.rest20
  const meal=resting||coldRest||digesting||offDuty?0:webEat(a,req*activity*traits[2]*(a.intake213??1))
  if(fled)a.intake213=null
  a.food=resting||coldRest||digesting?1:offDuty?a.food:clamp(meal/Math.max(.0001,req*activity),0,1)
- if(!coldRest&&!resting&&!offDuty)a.hungry=clamp((a.hungry||0)+dt*(a.food<(k===2?.17:.25)?1:-1),0,5)
- if(lakeTaxa214.includes(k))feedHistory214(a,offDuty)
+ if(!coldRest&&!resting&&!offDuty)a.hungry=clamp((a.hungry||0)+dt*active*(school214(k)?Math.min(1,thermal):1)*(a.food<(k===2?.17:.25)?1:-1),0,5)
+ if(lakeTaxa214.includes(k)){
+  feedHistory214(a,offDuty,active)
+  // Bookkeeping only. This reserve is a fraction of existing biomass.
+  // Credit real intake, deplete it under stress and spend it once at spawning.
+  if(!(a.grow214<1))a.reserve215=clamp((a.reserve215||0)+meal/a.b*.48-
+   dt*(.008+.022*risk+.016*(a.hungry||0)),0,.55)
+ }
  a.reason=lostHost?'越冬寄主损失':coldRest?(egg?'越冬卵':'休眠越冬'):risk>.42?why:resting?stage:k===0&&w.env.sun<=0?'夜间休息':(a.hungry||0)>=1?'食物不足':'适宜'
  if((fled||a.reaction213)&&a.reason==='适宜')a.reason=a.reaction213||'躲避猎手'
  else if(k>=22&&a.reason==='适宜')a.reason=offDuty?(k===25?'夜间缓游':'岸边休息'):digesting?'消化猎物':a.stalk211?'隐蔽伏击':meal>0?'正在取食':'搜寻食物'
@@ -514,7 +580,7 @@ function advanceCohorts214(){
  // is a space cost. A fall in the prey census constrains reproduction
  // immediately, but does not shrink the physical lake overnight.
  const space=limits()
- const cap=school214(k)?Math.max(.2,space.water*(k===23?1.3:5)):
+ const cap=k===22||k===24?Math.max(.2,space.water*(k===22?.84:1.08)):school214(k)?Math.max(.2,space.water*(k===23?1.13:5)):
   Math.max(1.6,(k===1?.98:.8)*space.tiny[k])
  // During cold spells sheltered cohorts consume reserves instead of foraging at summer rates.
  const crowd=Math.max(0,webMass(k)/cap-.65)
@@ -523,7 +589,7 @@ function advanceCohorts214(){
  const hunter=k===2||k===8||k===10&&stage==='幼虫'||k===11||k===15||k===18||k>=22&&k<=24
  const fasting=a.hungry||0,conserve=hunter?Math.min(1,fasting/2):0
  const penalty=enabledLife(16)?(detailedNeeds()?1:enabledLife(8)?.85:.68):0
- const upkeep=(resting||a.rest20?.021:a.stalk211?.034:k===2?.065:.064)*traits[3]
+ const upkeep=(resting||a.rest20?.021:active<1?.021+.043*active:a.stalk211?.034:k===2?.065:.064)*traits[3]
  const rate=upkeep*(1-.21*conserve)+(k===2&&stage==='成虫'?.019:k===23?.012:hunter?.018:.036)*fasting*penalty
  const cost=Math.min(availablePatch(a.b),a.b*dt*(rate*metabolic+ageCost*(coldRest?.19:1)+burden*(why==='温度'?.31:.4)+crowd*(coldRest?.035:school214(k)?.2:.34)+(lostHost?.44:0)))
  a.b-=cost;depositDetritus(cost-respire(cost*.77,water&&!airHunter211(k)),water)
@@ -688,15 +754,32 @@ function stalkLand213(a,prey,reach,stride,label){
  }
  a.reaction213=label;a.reacted213=w.day
 }
+// Sniff out concentrated ground prey. A small nearby colony can be a
+// poorer destination than a dense worm bed a little farther away.
+function hedgehogTarget215(a){
+ let best,score=0
+ const radius=a.hungry>=.5?4.2:2.6
+ for(const p of w.web.patches){
+  if(p.winter204||!prey20[1].includes(p.k)||p.b<=.04)continue
+  const d=dist(a,p)
+  if(d>=radius)continue
+  const food=availablePatch(p.b)
+  const site=micro(p)
+  const soaked=site.bank&&site.rh>91
+  const gain=food/(food+.28)*(p.k===3?1.25:1)*(soaked?.55:1)/(.65+d)
+  if(gain>score&&connected(a,p)){best=p;score=gain}
+ }
+ return best
+}
 function move20(a){
  if(a.k>=22)return move211(a)
- const k=a.k-14,wetland=k>=5,day=w.env.sun>.12
+ const k=a.k-14,wetland=k>=5,day=k===6?activity215(20)>0:w.env.sun>.12
  a.rest20=(k===1&&(day||w.env.temp<7))||([0,4,5,6].includes(k)&&!day)||(k===2&&day&&w.env.temp>28)
  if(!wetland&&landAlert213(a))return true
  if((k===6||k===7)&&lakeAlert213(a))return true
  if(a.rest20)return
- let target=prey20[k].length&&nearest(a,w.web.patches,p=>edible214(a,p)&&p.b>.09&&!p.winter204&&
-  (wetland?zone(a,true)===zone(p,true):k===4||connected(a,p)),k===1&&a.hungry>=.5?3.4:2.6)
+ let target=k===1?hedgehogTarget215(a):prey20[k].length&&nearest(a,w.web.patches,p=>edible214(a,p)&&p.b>.09&&!p.winter204&&
+  (wetland?zone(a,true)===zone(p,true):k===4||connected(a,p)),2.6)
  if(!target&&leaves20[k].length)target=nearest(a,w.plants,p=>p.b>(p.k?1.33:.28)&&leaves20[k].includes(plantType(p))&&(k===4||connected(a,p)),3)
  if(k===6)target=shoalTarget214(a,target)
  if(k===6&&!target)target=nearest(a,w.web.patches,p=>p!==a&&p.k===20&&dist(a,p)>.26&&zone(a,true)===zone(p,true),1.7)
@@ -705,7 +788,7 @@ function move20(a){
  if(target&&k!==4&&!wetland&&!connected(a,target))target=null
  const aim=target&&k!==4?toward204(a,target,wetland):target
  let angle=aim?Math.atan2(aim.x-a.x,aim.z-a.z):(a.dir20||a.id)+1.25*Math.sin(a.id+w.day*3)
- const stride=Math.min(aim?dist(a,aim):1,[.25,target?.b&&a.hungry>=.5?.21:.14,.19,.17,.46,.1,.21,.05][k]/scaleWorld())
+ const stride=Math.min(aim?dist(a,aim):1,[.25,target?.b&&a.hungry>=.5?.39:.22,.19,.17,.46,.1,.21,.05][k]/scaleWorld())
  for(let i=0;i<4;i++,angle+=1.53){
   const x=a.x+stride*Math.sin(angle),z=a.z+stride*Math.cos(angle)
   if(wetland?!waterReach212(a,{x,z}):!land(x,z)||!sameSide(a,{x}))continue
@@ -713,20 +796,27 @@ function move20(a){
   a.prev20=[a.x,a.z,w.day];a.dir20=angle;a.x=x;a.z=z;break
  }
 }
+// Dispersed water fleas take longer to find. Macrophytes further
+// reduce encounter rates, particularly in cool conditions.
+function planktonBite215(a,b){
+ const margin=cover211(b,.52),cold=clamp((17-w.env.waterTemp)/9,0,1)
+ const exposed=(margin?.65:1)*(1-.25*cold)
+ return b.b*(a.grow214<.52?.09:.052)*exposed*b.b/(b.b+.36)
+}
 function feed20(a,take,ask){
  const k=a.k-14
  let insects=0
  for(const b of w.web.patches){
-  if(b.winter204||!edible214(a,b)||dist(a,b)>(k>=5?1.25:(k===1?.68:.83)/Math.sqrt(scaleWorld()))||!(k>=5?waterReach212(a,b):landReach213(a,b)))continue
-  const limit=b.b*.11*b.b/(b.b+.24)
+  if(b.winter204||!edible214(a,b)||dist(a,b)>(k>=5?1.25:(k===1?.8:.83))/Math.sqrt(scaleWorld())||!(k>=5?waterReach212(a,b):landReach213(a,b)))continue
+  const limit=b.k===5&&k===6?planktonBite215(a,b):b.b*.11*b.b/(b.b+.24)
   insects+=take(b.k,availablePatch(b.b),Math.min(ask,limit)*(k>=5?lakeExposure213(b):landAccess213(b)),n=>b.b-=n)
  }
  if(k===4){
   // Seed meals can sustain the adults. Brood care also needs insects.
   a.insectMeals214=.72*(a.insectMeals214||0)+.28*clamp(insects/Math.max(.001,ask),0,1)
  }
- if(k===7)take('底泥有机物',waterLitter(),.05,n=>w.env.silt-=n)
- if(k>=6)take('水藻',availableAlgae(),ask*(k===6&&a.grow214<.52?.34:1)*w.algae/(w.algae+4),n=>w.algae-=n)
+ if(k===7)take('底泥有机物',waterLitter(),Math.min(.08,ask*.75),n=>w.env.silt-=n)
+ if(k>=6)take('水藻',availableAlgae(),ask*(k===6&&a.grow214<.52?.34:1)*w.algae/(w.algae+(k===6?2.55:4)),n=>w.algae-=n)
  if(!leaves20[k].length)return
  for(const seed of w.succ.bank){
   if(!leaves20[k].includes(seed.k)||seed.b<=.03||!sameSide(a,seed)||dist(a,seed)>1||k!==4&&!landReach213(a,seed))continue
@@ -769,7 +859,7 @@ const lakeResponses213={
  7:[.49,.14,'摆尾逃生',.75,.75],
  11:[.37,.135,'潜水回避',.78,.76],
  12:[.28,0,'躲入底泥',.72,.62],
- 20:[.57,.22,'群游闪避',.84,.93],
+ 20:[.72,.22,'群游闪避',.84,.93],
  21:[.42,.16,'弹尾后退',.78,.72],
  25:[.72,.20,'群游闪避',.84,.93]
 }
@@ -837,15 +927,17 @@ function shoalCover214(a,reach){
 // Juveniles stay near stems between meals. Adults return to vegetation
 // as the water warms. Hunger and nearby prey take priority over shelter.
 function shoalTarget214(a,target){
+ if((a.k===20||a.k===25)&&w.env.waterTemp<taxa[a.k][2]&&a.hungry<.75)
+  return shoalCover214(a,1.55/Math.sqrt(scaleWorld()))||target
  if(a.hungry>=.5||a.fed214<.7||target&&dist(a,target)<.48)return target
  const fry=a.grow214<.52
  if(!fry&&(a.clock<3||w.env.waterTemp<(a.k===20?21:17)))return target
- if(fry||a.k===25)return shoalCover214(a,1.35/Math.sqrt(scaleWorld()))||target
+ if(fry||a.k===25||a.k===20&&a.clock>=4)return shoalCover214(a,1.35/Math.sqrt(scaleWorld()))||target
  return target
 }
 function pikeNursery211(a,region){
  const early=w.ctrl.seasons&&season()===3&&w.env.waterTemp<=13
- if(a.grow214<1||!enabledLife(8)||a.clock<7*prepTime214()||a.hungry>.5||a.b<.45||enabledLife(4)&&!early&&!pikeSpring211())return
+ if(a.grow214<1||!enabledLife(8)||a.clock<7*prepTime214()||a.hungry>.5||a.b<Math.min(.45,spawnMass215(a))||enabledLife(4)&&!early&&!pikeSpring211())return
  if(height(a.x,a.z)>-.35&&cover211(a,1.1))return a
  const plant=nearest(a,aquaticPlants214||w.plants,p=>p.b>.1&&isAquatic(p)&&samePool211(a,p,region),4)
  if(plant)return nearest(plant,nearShore(),p=>samePool211(a,p,region),1.1)
@@ -879,6 +971,14 @@ function preyOdds211(a,b){
 }
 // Small, scattered prey cost more search time. Prefer a productive
 // patch over a few stragglers, especially after repeated missed attacks.
+function niche215(a,b){
+ if(a.k===22)return b.k===21?1.35:b.k===7?1.1:b.grow214<.52?.28:.7
+ if(a.k===24){
+  const surface=height(b.x,b.z)>-.34
+  return (surface?1:.5)*(b.k===11||b.k===21?1.32:b.grow214<1?1.07:.79)
+ }
+ return 1
+}
 function foragingSite214(a,region,reach){
  let best,score=-1
  for(const b of w.web.patches){
@@ -888,7 +988,7 @@ function foragingSite214(a,region,reach){
   const mass=availablePatch(b.b)
   if(mass<=.04)continue
   const yieldRate=mass/(mass+.36)*(b.grow214<.52?.76:1)
-  const value=yieldRate/(.55+d)
+  const value=yieldRate*niche215(a,b)/(.76+d)
   if(value>score){score=value;best=b}
  }
  return best
@@ -896,7 +996,7 @@ function foragingSite214(a,region,reach){
 function move211(a){
  const k=a.k,i=k-22,region=zone(a,true),day=w.env.sun>.12
  const otter=k===22,pike=k===23,bird=k===24,medaka=k===25
- a.rest20=otter?w.env.sun>.4:(bird||medaka)&&!day
+ a.rest20=activity215(k)<=0
  a.stalk211=false
  if(!region||!hasLake())return
  const scale=scaleWorld(),hunger=a.hungry||0
@@ -912,7 +1012,7 @@ function move211(a){
   if(!target||dist(a,target)<.12)return
  }else{
   const reach=(pike?1.35+Math.min(1.85,hunger*.8):otter?3.2:2.4)/Math.sqrt(scale)
-  target=(bird||otter)&&hunger>=.5?foragingSite214(a,region,reach):
+  target=(bird||otter||pike&&hunger>=.75)?foragingSite214(a,region,reach):
    nearest(a,w.web.patches,b=>edible214(a,b)&&availablePatch(b.b)>.04&&samePool211(a,b,region),reach)
   if((otter||pike)&&enabledLife(128)){
    const fish=nearest(a,w.pond,b=>b.k===0&&preyOdds211(a,b)>0&&samePool211(a,b,region),target?dist(a,target)*1.15:reach)
@@ -967,7 +1067,7 @@ function feed211(a,take,ask){
   if(prey){
    const refuge=cover211(prey)?.43:1
    const encounter=nearby/(nearby+1.75)
-   if(R()<chance*skill*refuge*encounter*clamp(a.b,.25,1.25)){
+   if(R()<chance*skill*refuge*encounter*clamp(a.b,.25,1.25)*(aquaticPlants214?activity215(k):1)){
     const mass=prey.e,name=speciesOf(prey).name
     const portion=Math.min(mass*.82,a.b*(k===22?.61:.46))
     // Only the swallowed fraction is assimilated by webEat. The remaining
@@ -983,23 +1083,27 @@ function feed211(a,take,ask){
    }
   }
  }
- let remaining=ask
+ const bites=[]
+ let exposed=0
  for(const b of w.web.patches){
-  if(remaining<=0)break
-  if(!edible214(a,b)||b.b<=.04||dist(a,b)>range||!samePool211(a,b,region)||!clearWater211(a,b))continue
+  if(b.b<=.04||!edible214(a,b)||dist(a,b)>range||!samePool211(a,b,region)||!clearWater211(a,b))continue
   const refuge=k!==25&&cover211(b)?(b.grow214<1?.32+.23*b.grow214:.55):1
-  // A depleted school is hard to locate even inside the strike radius.
-  // Vegetation reduces the exposed fraction, including small meals.
   const shoal=b.k===20||b.k===25
-  const encounter=b.b/(b.b+(shoal?.38:.25))
-  // Otters chase and kingfishers dive. They hunt in fewer active
-  // hours than pike. Each encounter can remove a larger share.
-  const ambush=shoal&&k===23
-  const exposed=b.b*(ambush?.062:shoal?.11:.135)*skill*refuge*encounter
-  const catchable=ambush?remaining*Math.min(1,1.55*encounter*refuge*skill):remaining
-  remaining-=take(b.k,availablePatch(b.b),Math.min(catchable,exposed)*lakeExposure213(b),n=>b.b-=n)
+  // Diminishing returns for hunting small, scattered schools. In
+  // cover, fish can escape into spaces too narrow for large hunters.
+  const encounter=b.b/(b.b+(shoal?(refuge<1?.86:.49):.25))
+  const niche=niche215(a,b)
+  const vulnerable=k===25&&b.k===5?planktonBite215(a,b):
+   b.b*(shoal?(k===23?.062:.08):.135)*skill*refuge*encounter
+  const catchable=shoal?ask*Math.min(1,1.65*encounter*refuge*skill):ask
+  const share=Math.min(availablePatch(b.b),Math.min(catchable,vulnerable)*lakeExposure213(b)*niche)
+  if(share>0){bites.push({b,share});exposed+=share}
  }
- if(k===25)take('水藻',availableAlgae(),ask*(a.grow214<.52?.28:.74)*w.algae/(w.algae+4),n=>w.algae-=n)
+ // Partition intake among reachable cohorts. Planting order never
+ // designates the first fish species as everybody's main food source.
+ const fraction=exposed>ask?ask/exposed:1
+ for(const {b,share} of bites)take(b.k,availablePatch(b.b),share*fraction,n=>b.b-=n)
+ if(k===25)take('水藻',availableAlgae(),ask*(a.grow214<.52?.28:.88)*w.algae/(w.algae+2.8),n=>w.algae-=n)
  return 0
 }
 
@@ -1044,14 +1148,14 @@ function edible214(hunter,p){
 // cannot turn into a large predator by waiting for a calendar date.
 function growFish214(a,activity,pace){
  if(!(a.grow214<1))return
- const growth=clamp((a.food-.1)/.8,0,1)*Math.min(1.2,pace)
+ const growth=clamp((a.food-.1)/.8,0,1)*Math.min(1.2,pace)*activity215(a.k)
  a.grow214=Math.min(1,a.grow214+.25*growth/(a.k===23?7:4))
 }
 // Integrate feeding opportunities, not raw clock time. No debit or credit
 // of biomass here. Only webEat transfers food into a consumer.
-function feedHistory214(a,offDuty){
+function feedHistory214(a,offDuty,active=1){
  if(offDuty)return
- a.fed214=(a.fed214??a.food)*.88+a.food*.12
+ a.fed214=(a.fed214??a.food)*(1-.12*active)+a.food*.12*active
 }
 function logTurn214(k,child){
  const book=w.web.turn214??={}
@@ -1065,7 +1169,7 @@ function logTurn214(k,child){
 // Project the next foraging period, separately from today's catch.
 // For each prey patch, only count its best accessible share once. A route
 // around a bank is discounted. Disconnected water contributes nothing.
-function localLake214(k,groups){
+function localLake214(k,groups,competition=false){
  if(!groups.length)return 0
  const scale=Math.sqrt(scaleWorld()),menu=k===23&&groups.some(a=>a.grow214<1)?[5,7,11,20,21,25]:diet214({k})
  const regions=groups.map(p=>zone(p,true))
@@ -1087,14 +1191,20 @@ function localLake214(k,groups){
   return best
  }
  let volume=0
+ const rivals=competition?w.web.patches.filter(p=>p.k!==k&&lakeTaxa214.includes(p.k)):[]
  for(const b of w.web.patches){
   if(b.b<=.04||!menu.includes(b.k))continue
   const access=reachable(b,false)
   if(!access)continue
   let amount=availablePatch(b.b)
-   if(k===23&&(b.k===20||b.k===25))amount*=Math.min(1,1.55*b.b/(b.b+.38))*(cover211(b)?.7:1)
+  if(k===23&&(b.k===20||b.k===25))amount*=Math.min(1,1.55*b.b/(b.b+.38))*(cover211(b)?.7:1)
   if(k===22||k===23||k===24)amount*=b.k===7?.55:b.k===21?.64:1
-  volume+=amount*access
+  let pressure=0
+  for(const rival of rivals){
+   if(!edible214(rival,b)||dist(rival,b)>3.2/scale||!sameSide(rival,b)||zone(rival,true)!==zone(b,true))continue
+   pressure+=rival.b*niche215(rival,b)*(rival.k===23?.32:rival.k===22?.26:.18)
+  }
+  volume+=amount*access*niche215(groups[0],b)/(1+pressure)
  }
  if((k===22||k===23)&&enabledLife(128))for(const b of w.pond){
   if(b.k===0&&b.e>0)volume+=.83*reachable(b,true)
@@ -1108,7 +1218,7 @@ function lakeBudget214(supply,biomass,patches,food,visibility){
  for(const k of lakeTaxa214){
   if(!patches[k])continue
   const groups=w.web.patches.filter(a=>a.k===k)
-  const amount=localLake214(k,groups)
+  const amount=localLake214(k,groups,true)
   const history=w.web.days,prior=history.at(-4)?.mass
   let change=1
   if(prior){
@@ -1121,8 +1231,7 @@ function lakeBudget214(supply,biomass,patches,food,visibility){
   for(const a of groups){fill+=(a.fed214??a.food??1)*a.b;load+=a.b}
   const fed=load>0?fill/load:0
   const small=k===20||k===25
-  const rivals=small?.18*biomass[k===20?25:20]:.26*biomass[22]+.32*biomass[23]+.2*biomass[24]-(k===22?.26:k===23?.32:.2)*biomass[k]
-  const access=amount*(k===24?visibility:1)/(1+Math.max(0,rivals))
+  const access=amount*(k===24?visibility:1)
   const resource=small?access*1.75+food*(k===20?.13:.09):access*(k===23?1.05:k===22?.64:.95)
   supply[k]=resource*change*(.78+.22*fed)
   out[k]={available:access,food:fed,change}
@@ -1137,6 +1246,11 @@ function lakeStatus214(k){
  const mass=groups.reduce((n,a)=>n+a.b,0),hungry=groups.filter(a=>a.hungry>=1).length
  const food=!groups.some(a=>Number.isFinite(a.fed214))?null:q?.food??groups.reduce((n,a)=>n+(a.fed214??a.food??0)*a.b,0)/Math.max(.001,mass)
  const available=q?.available??localLake214(k,groups)
+ // Compare the same accessible prey with and without local rivals.
+ // Only compute the counterfactual when opening a diagnostic.
+ const hunting=k>=22&&k<=24
+ const gross=hunting&&q?localLake214(k,groups)*(k===24?clamp(1-w.garden.haze/105,.09,1):1):0
+ const shared=gross>.05&&available<.9*gross
  let renewed=0,born=0
  for(const d of w.web.turn214?.[k]?.days||[])if(d.day>=Math.floor(w.day)-9){renewed+=d.renewed;born+=d.born}
  const stage=[...new Set(groups.map(stage214))].join('、')
@@ -1148,12 +1262,15 @@ function lakeStatus214(k){
   advice=focus.grow214<.52?'在幼鱼同侧的浅水保留水蚤和藻类，减少同区捕食者。':
    k===23?'先让青鳉或斑马鱼在同一水域繁殖，保留水草边的开阔水面，暂缓添加猎手。':
    k===24||k===22?'让鱼虾先恢复，检查水域连通性和岸边植被。':'检查藻量和水蚤能否恢复，减少同一水面的竞争。'
+  if(shared)advice+='附近还有其他种群争食，先观察小鱼回升情况。'
  }else if(groups.every(a=>a.grow214<1)){
   issue='尚未长成';advice='幼鱼需要持续进食才能成熟。按当前食谱检查食源，先观察生长阶段。'
  }else if(k===23&&enabledLife(4)&&!pikeSpring211()){
   issue='未到冷水繁殖期';advice='亲群准备好后，春季保留有水草的浅岸，观察实测水温能否进入 4–16 °C。'
  }else if((k===20||k===25)&&enabledLife(4)&&w.env.waterTemp<(k===20?22:18)){
-  issue='水温低于产卵范围';advice='暖期让水温达到 '+(k===20?22:18)+' °C，给小鱼留出繁殖时间。'
+  const cold=groups.some(a=>a.chill215>.25)
+  issue=cold?'低温持续，正在消耗储备':'水温低于产卵范围'
+  advice=(cold?'检查溶氧和就近水草，留出深水缓冲区。':'')+'暖期水温达到 '+(k===20?22:18)+' °C 后再观察繁殖，暂缓增加猎手。'
  }else if(k===23&&enabledLife(8)&&!groups.some(a=>height(a.x,a.z)>-.35&&cover211(a,1.1))){
   issue='缺少就近的浅岸产卵点';advice='在同片浅水种水草，保留通往浅岸的路线。'
  }else if(k===25&&enabledLife(4)&&effectiveLight()<11){
@@ -1163,7 +1280,7 @@ function lakeStatus214(k){
  }else if(info.tiny[k]<=groups.length&&food>=.45){
   issue='新增子群空间或食物受限';advice='查看食物变化及原群更新记录，暂缓继续投放。'
  }
- return {stage,diet,focusId:focus.id,focusStage:stage214(focus),food,hungry,available,mass,renewed,born,issue,advice}
+ return {stage,diet,shared,focusId:focus.id,focusStage:stage214(focus),food,hungry,available,mass,renewed,born,issue,advice}
 }
 
 // Match custom rules to their equivalent preset, including full realism.

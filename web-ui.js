@@ -247,9 +247,12 @@ function lakePanel214(){
  if(!present.length)return ''
  const urgent=present.find(([,s])=>s.issue&&(s.hungry||s.food!=null&&s.food<.45))||present.find(([,s])=>s.issue)
  const tip=urgent?'<p><b>'+urgent[0]+' · '+urgent[1].issue+'</b>　'+urgent[1].advice+'</p>':''
- return tip+'<details><summary>分阶段食谱与繁殖记录 · '+present.length+' 种</summary>'+
-  present.map(([name,s])=>'<p><b>'+name+' · '+s.stage+'</b>　'+(s.focusId?'#'+s.focusId+' '+s.focusStage+'食谱 · ':'')+s.diet+'<br>全种群摄食满足度 '+(Number.isFinite(s.food)?Math.round(s.food*100)+'%':'待观察')+' · 持续缺食 '+s.hungry+' 群 · 可达猎物约 '+s.available.toFixed(2)+'<br>原群更新 '+s.renewed+' 次 · 新建子群 '+s.born+' 次'+(s.issue&&s!==urgent?.[1]?'<br>'+s.issue+'。'+s.advice:'')+'</p>').join('')+
-  '<small>满足度侧重近两天的摄食与消化，按生物量加权。可达猎物按食谱和距离折算，不含藻类。更新与新群统计近 10 天，旧档从升级后开始记录。</small></details>'
+ const samples=w.web.days,lo=samples.at(-4)?.mass,hi=samples.at(-1)?.mass
+ const prey=m=>(m[20]||0)+(m[25]||0)
+ const trend=lo&&hi&&(prey(lo)||prey(hi))?'<p>斑马鱼与青鳉总生物量 · 近 3 天　'+prey(lo).toFixed(2)+' → '+prey(hi).toFixed(2)+'</p>':''
+ return tip+'<details><summary>分阶段食谱与繁殖记录 · '+present.length+' 种</summary>'+trend+
+  present.map(([name,s])=>'<p><b>'+name+' · '+s.stage+'</b>　'+(s.focusId?'#'+s.focusId+' '+s.focusStage+'食谱 · ':'')+s.diet+'<br>全种群摄食满足度 '+(Number.isFinite(s.food)?Math.round(s.food*100)+'%':'待观察')+' · 持续缺食 '+s.hungry+' 群 · 可达猎物约 '+s.available.toFixed(2)+(s.shared?' · 同区争食':'')+'<br>原群更新 '+s.renewed+' 次 · 新建子群 '+s.born+' 次'+(s.issue&&s!==urgent?.[1]?'<br>'+s.issue+'。'+s.advice:'')+'</p>').join('')+
+  '<small>满足度侧重近两天的摄食与消化，按生物量加权。可达猎物按食谱、距离和竞争折算，不含藻类。同区争食表示其他物种使估计可得量下降超过一成。更新与新群统计近 10 天，旧档从升级后开始记录。</small></details>'
 }
 function inspectPatch(a){
  smallGenes(a)

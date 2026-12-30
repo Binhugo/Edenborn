@@ -266,7 +266,7 @@ function lifeSpan205(a){
 }
 function stageOf(a){
  const r=lifeRules[kind(a)],age=a.age+(a.ageOffset||0)
- return age<r.adult*.45?'幼年':age<r.adult?'亚成年':age>=lifeSpan205(a)*(kind(a)===1?.95:kind(a)===0?.9:kind(a)===2?.91:.8)?'老年':'成年'
+ return age<r.adult*.45?'幼年':age<r.adult?'亚成年':age>=lifeSpan205(a)*(kind(a)===1?.95:kind(a)===0?.9:kind(a)===2?.91:kind(a)===4?.92:.8)?'老年':'成年'
 }
 function setupAnimal(a,newborn=false){
  if(a.ageOffset!=null&&a.events)return
@@ -354,8 +354,9 @@ function exposed213(a,p,foxes,unit,d){
 }
 function localForage(a,cells,deer,foxes,unit){
  const region=zone(a),key=feedingCell(a),sense=detection(a),range=Math.min(4,Math.ceil(2.5*sense))
- const lean=!deer&&a.e<lifeRules[0].food*a.dna[4]*.64
+ const lean=a.e<lifeRules[deer?4:0].food*a.dna[4]*.64
  const browse=lean||season()===3
+ const winterDeer=deer&&season()===3
  const traffic=!deer&&grazeTraffic213.get(cells),old=intentions.get(a)
  let best=null,d2=(2.65*sense)**2
  for(let i=-range;i<=range;i++)for(let j=-range;j<=range;j++){
@@ -369,13 +370,20 @@ function localForage(a,cells,deer,foxes,unit){
  if(d>=d2)continue
  // Grazers prefer accessible turf; they can still forage on flowering hosts if grass runs short.
  let score=d+(lean?.018:.052)*(d<.048?.42:1)/(.12+Math.max(0,p.b-(p.k?1.32:.1)))+(!deer&&p.k?lean?.12:.42:!deer&&flower(p)?lean?.044:.32:0)
+ if(deer){
+  const bite=p.b-(p.k?1.32:.1)
+  // A distant, depleted blade may cost more to reach than it supplies.
+  // In winter browse low branches closer to the tree line.
+  score+=Math.min(.45,.08*Math.sqrt(d)/Math.max(.02,bite))
+  if(winterDeer&&!p.k)score+=.12
+ }
  if(score>=d2)continue
  if(!deer&&d>.052){
   const rivals=(traffic?.get(p)||0)-(old===p?1:0)
   if(rivals>0)score+=Math.min(.52,.11*rivals/(.2+p.b))
   if(score<d2&&foxes?.length)score+=exposed213(a,p,foxes,unit,d)*(lean?.86:1.35)
  }
- if(lean&&score<d2&&d>.08&&!pass204(a,p,habitats[0],region))score+=.49
+ if((lean||deer)&&score<d2&&d>.08&&!pass204(a,p,habitats[0],region))score+=.49
  if(score<d2&&region===zone(p)){best=p;d2=score}
  }
  }
@@ -384,6 +392,24 @@ function localForage(a,cells,deer,foxes,unit){
 function territoryShare205(a){
  const age=(a.age+(a.ageOffset||0))/lifeSpan205(a)
  return .77*clamp((age-.36)/.48,0,1)
+}
+// Fawns use part of a home range during their first season. Project
+// replacement across gestation, growth and the next opportunity to mate.
+// Do not discount adults' intake or override physical stocking limits.
+function deerRecruitment215(capacity,stock,meals,gas,count){
+ if(!count||!capacity||capacity>=stock||meals*gas<count)return capacity
+ const seasonal=w.ctrl.seasons&&enabledLife(4),r=lifeRules[4]
+ const horizon=(seasonal?12+24:r.term+r.rest)+r.adult
+ let turnover=0,provision=0
+ for(const a of w.pond)if(a.k===2&&a.e>0){
+  const remaining=lifeSpan205(a)-a.age-(a.ageOffset||0)
+  if(enabledLife(32))turnover+=clamp(1-remaining/horizon,0,1)
+  if(stageOf(a)==='成年'&&!a.brood&&a.strain<.36)provision+=clamp(a.e/(r.food*a.dna[4])-.93,0,.23)
+ }
+ const spare=Math.max(0,meals*gas-count)
+ // Count at most half a spare adult ration per nursing group.
+ const calves=Math.floor((Math.min(spare,.5)+provision+turnover)/.61)
+ return Math.min(stock,capacity+calves)
 }
 function breedingWindow(a){
  const k=kind(a)
@@ -406,6 +432,8 @@ function breedingReserve203(k,style=pairingStyle()){
 function barrier194(a,k,limit,count){
  const style=pairingStyle()
  if(stageOf(a)!=='成年')return '年龄'
+ // A full seasonal gestation must fit within the remaining lifespan.
+ if(k===4&&enabledLife(32)&&lifeSpan205(a)-a.age-(a.ageOffset||0)<=(w.ctrl.seasons&&enabledLife(4)?12:lifeRules[4].term))return '年龄'
  if(a.cooldown>0)return '恢复期'
  if(!breedingWindow(a)){
   if(enabledLife(4)&&w.ctrl.seasons&&!lifeRules[k].seasons.includes(season()))return '季节'
@@ -428,7 +456,7 @@ function reproduction(a,k,group,limit,counts){
  delete a.brood
  a.cooldown=r.rest
  // A parent's reserves can carry a litter through a brief drop in prey after conception.
- if((k===1||k===0&&a.e>r.food*.81)&&Number.isInteger(brood.limit))
+ if((k===1||k===0&&a.e>r.food*.81||k===4&&a.e>r.food*.75&&limit>0)&&Number.isInteger(brood.limit))
   limit=Math.max(limit,Math.min(brood.limit,limits().stock[k]))
  if(a.e<r.food*.43||a.strain>.78||counts[k]>=limit){lifeEvent(a,'繁殖中止 · 能量、压力或空间受限');return}
  const father=group.find(b=>b.id===brood.sire.id&&b.sid===a.sid)||brood.sire
@@ -795,12 +823,13 @@ function chooseActivity(a,k,group,cells,counts,quota,danger,hunters,unit){
  action='休息';speed=0
  }else if(hunger>.55&&(!active&&hunger>.88&&(w.day*3+a.id*.37)%1<.46||detailedNeeds()&&(a.stamina<.19&&hunger>.7||!active&&hunger>.78&&a.stamina<.88)||a.brood&&k===3&&dist(a,a.brood.site)<.21)){
  action=a.brood&&k===3?'孵卵':k===2?'悬停':'休息';speed=0
- }else if(k===0&&!active&&hunger>.9&&a.thirst<.68){
+ }else if((k===0||k===4&&season()===3)&&!active&&hunger>.9&&a.thirst<.68){
   action='休息';speed=0
  }else if((k===0||k===4)&&hunger<.96&&(target=forage=localForage(a,cells,k===4,hunters,unit))&&dist(a,target)<(hunger<.68?2.5:1.16)){
  // Wait briefly by a depleted pasture when travelling would cost more
  // than the next mouthful. Growth still needs light, water and carbon.
- const recover=k===0&&hunger<.64&&!target.k&&target.b-.1<(dist(a,target)-.25)*.18&&
+ const recover=k===4&&season()===3&&hunger>.62&&dist(a,target)>.8&&target.b-(target.k?1.32:.1)<.32||
+  k===0&&hunger<.64&&!target.k&&target.b-.1<(dist(a,target)-.25)*.18&&
   ((w.day*2+a.id*.37)%1<.52)&&micro(a).soil>16
  if(recover){action='休息';speed=0;target=null}
  else{action='寻找嫩叶';speed=k===0?1.36:1.18}
@@ -972,12 +1001,14 @@ function moveAnimals(dt){
  // Separate resting, ordinary travel and sprinting. Rabbits grazing on
  // one patch no longer pay the same locomotion cost as a fleeing animal.
  const activityCost=a.pace===0?(k===1?.54:k===0?.48:.61):
-  detailedNeeds()&&k===1&&a.pace<=1.14?.68:k===0&&a.pace<=1.36?.81:1
+  detailedNeeds()&&k===1&&a.pace<=1.14?.68:k===0&&a.pace<=1.36?.81:k===4&&a.pace<=1.18?.86:1
  const cost=r.loss*(k===0?.69:k===2?clamp((w.env.waterTemp+3)/20,.32,1):1)*(.5+.5*a.v*a.v)*(enabledLife(16)?(detailedNeeds()?1:.83):.59)*(stage==='幼年'?.52:stage==='老年'?1.12:1)*activityCost*(a.thirst>.9?1.28:1)
  // Low reserves reduce maintenance while resting or searching. Fleeing and
  // sprinting still cost full energy; even a resting animal continues to lose it.
  const saving=enabledLife(16)&&a.pace<=1.4?Math.max(0,1-a.e/(r.food*a.dna[4]*.42))*(detailedNeeds()?.12:enabledLife(8)?.15:.2):0
- metabolism(a,dt*cost*(1-saving))
+ // Seasonal inactivity lowers maintenance in northern ruminants.
+ const winterRest=k===4&&season()===3&&a.pace<=1.18?clamp((15-w.env.temp)/50,0,.18):0
+ metabolism(a,dt*cost*(1-saving)*(1-winterRest))
  if(!a.e||enabledLife(32)&&a.age+a.ageOffset>=lifeSpan205(a)){
  if(typeof loss193==='function'&&w.closed){
   const stress=!a.e&&a.strain>=1
@@ -1005,7 +1036,7 @@ function moveAnimals(dt){
  if(target&&dist(a,target)<(k===1?.28:biteReach204)){
  if((k===0||k===4)&&target.b>.12&&a.action!=='前往水边'){
  const weaning=stage==='幼年'?clamp((a.age+(a.ageOffset||0))/r.adult*2.3,.16,1):1
- const bite=Math.min(Math.max(0,(k===0?1.08:1.16)*r.food*a.dna[4]-a.e),availablePlant(target),Math.max(0,target.b-(target.k?(k===0?1.39:1.32):.1)),(k===0?(target.k?.034:.13):.085)*a.dna[4]*weaning)
+ const bite=Math.min(Math.max(0,(k===0?1.08:1.16)*r.food*a.dna[4]-a.e),availablePlant(target),Math.max(0,target.b-(target.k?(k===0?1.39:1.32):.1)),(k===0?(target.k?.034:.13):.108)*a.dna[4]*weaning)
  target.b-=bite;a.e+=bite
  if(bite>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
  // Succulent forage contributes water in proportion to actual intake and soil moisture.

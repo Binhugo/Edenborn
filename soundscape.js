@@ -5,6 +5,8 @@ const soundscape205=(()=>{
  let nextMix=0,nextCall=0,lastX,lastZ,wasJump=false,travel=0,foot=1,wasIn=false
  let currentGlobe,liveCount=0,voices=0,unavailable=false,nextBrush=0,leavesNear=false
  const samples=new Map()
+ const animalSources=new Set()
+ let nextBite=0,nextLoss=0,heard211=0
  try{
   const volume=localStorage.getItem('edenborn.ambient')
   if(+volume>0&&Number.isFinite(+volume))level=clamp(+volume,0,1)
@@ -23,7 +25,23 @@ const soundscape205=(()=>{
     continue
    }
    let sound=0
-   if(name==='foot'){
+   if(name==='nibble'||name==='snap'){
+    // Soft, uneven leaf crunches or a single short jaw closure.
+    const u=name==='nibble'&&t>.148?t-.148:t
+    const dry=(.23*(raw-mid)+.64*(mid-low))*(.5+.5*Math.cos(224*u)**2)
+    sound=(dry+low*.38)*Math.min(1,u*450)*Math.exp(-(name==='snap'?39:30)*u)
+    sound+=.086*Math.sin(6.283*(201-320*u)*u)*Math.exp(-55*u)
+   }else if(name==='gulp'||name==='sink'){
+    const down=name==='sink',u=t>.137?t-.137:t
+    const f=down?510-375*t:310+680*u
+    phase+=6.283*f/rate
+    sound=(low*.86+.25*mid)*Math.exp(-10*t)+.105*Math.sin(phase)*Math.sin(Math.min(1,u*7)*Math.PI)**2
+    if(down)sound+=.16*(mid-low)*Math.sin(Math.PI*t/seconds)**2
+   }else if(name==='settle'){
+    phase+=6.283*(123-58*t)/rate
+    sound=(low*1.24+.125*Math.sin(phase))*Math.exp(-12*t)+
+     (.34*low+.19*(mid-low))*Math.sin(Math.PI*t/seconds)**2
+   }else if(name==='foot'){
     sound=low*1.3*Math.exp(-22*t)+.14*(mid-low)*Math.exp(-30*t)+
      .095*Math.sin(2*Math.PI*(121-120*t)*t)*Math.exp(-34*t)
    }else if(name==='leaves'){
@@ -80,18 +98,40 @@ const soundscape205=(()=>{
    nextMix=0
   }catch{unavailable=true}
  }
- function strike(name,amount=1,pan=0){
+ function strike(name,amount=1,pan=0,animalOnly=false){
   if(!master||!level||document.hidden||ctx.state!=='running'||liveCount>=6)return false
   const src=ctx.createBufferSource(),bus=ctx.createGain(),side=ctx.createStereoPanner?ctx.createStereoPanner():null
-  src.buffer=make(name,({foot:.21,leaves:.46,bird:.34,insects:.6,frog:.4})[name]||.47)
+  src.buffer=make(name,({nibble:.29,snap:.14,gulp:.28,settle:.44,sink:.41,foot:.21,leaves:.46,bird:.34,insects:.6,frog:.4})[name]||.47)
   src.playbackRate.value=1+.104*noise()
   bus.gain.value=amount;src.connect(bus)
   if(side){side.pan.value=pan;bus.connect(side).connect(filter)}
   else bus.connect(filter)
   liveCount++;voices++
-  src.onended=()=>{src.disconnect();bus.disconnect();side?.disconnect();liveCount--}
+  if(animalOnly){animalSources.add(src);heard211++}
+  src.onended=()=>{animalSources.delete(src);src.disconnect();bus.disconnect();side?.disconnect();liveCount--}
   src.start()
   return true
+ }
+ // One local event at a time per channel. A dense school at 8× must stay quiet.
+ function animal(a,name,loss=false){
+  if(!waterView||!level||!master||track.muted||document.hidden||dlg.open||paused)return
+  const now=performance.now()
+  if(now<(loss?nextLoss:nextBite)||animalSources.size>=3)return
+  const p=contact206.pose(a)||fishBodies205.get(a)||wildlife205.pose(a)||a
+  const dx=p.x-swim.x,dz=p.z-swim.z,dy=(p.y??robotFloor(p.x,p.z)+.1)-swim.y
+  const d2=dx*dx+dz*dz+dy*dy
+  const tiny=!a.dna&&a.k<14
+  if(d2>(tiny?.88:loss?10:5.2))return
+  const pan=.79*Math.sin(diveYaw-Math.atan2(dx,dz))
+  const gain=(tiny?.28:loss?.92:.78)/(1+2*d2)
+  if(strike(name,gain,pan,true)){
+   if(loss)nextLoss=now+370
+   else nextBite=now+310
+  }
+ }
+ function stopAnimals(){
+  for(const src of animalSources){src.disconnect();try{src.stop()}catch{}}
+  animalSources.clear();nextBite=nextLoss=0
  }
  // A soft, directional cue for foliage disturbed right next to the robot.
  // One animal or a whole startled group produces at most one cue per second.
@@ -156,12 +196,14 @@ const soundscape205=(()=>{
  }
  function setLevel(v){
   level=clamp(v,0,1)
+  if(!level)stopAnimals()
   try{localStorage.setItem('edenborn.ambient',String(level))}catch{}
   if(!ctx&&level)start()
   if(master)approach(master.gain,document.hidden||track.muted?0:level,.065)
   robotMix(true);nextMix=0
  }
  function hush(){
+  if(document.hidden)stopAnimals()
   if(master&&document.hidden)approach(master.gain,0,.035)
   nextMix=0
   if(subAudio)robotMix(true)
@@ -178,7 +220,9 @@ const soundscape205=(()=>{
  document.addEventListener('pointerdown',unlock,true)
  document.addEventListener('pointerup',unlock,true)
  document.addEventListener('keydown',unlock,true)
- return {start,mix,setLevel,noise,rustle,touch:water=>strike(water?'water':'leaves',.68),splash:()=>strike('water',.94),
+ return {start,mix,setLevel,noise,rustle,animal,stopAnimals,
+  get animalCount(){return heard211},get animalActive(){return animalSources.size},
+  touch:water=>strike(water?'water':'leaves',.68),splash:()=>strike('water',.94),
   get volume(){return level},get active(){return liveCount},get count(){return voices},
   get context(){return ctx},get output(){return master}}
 })()

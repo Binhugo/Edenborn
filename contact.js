@@ -244,8 +244,8 @@ const contact206=(()=>{
   if(!p){p={};pools.set(a,p)}
   const k=a.k
   if(p.terrain!==terrain||p.srcX!==x||p.srcZ!==z||p.size!==s||p.divider!==w.evo.divider||p.kind!==k){
-   const radius=k===5?.142:k===7?.248:k===11?.193:.219
-   const half=k===5?.028:k===7?.053:k===11?.051:.062
+   const radius=k===22?.368:k===23?.358:k===25?.155:k===5?.142:k===7?.248:k===11?.193:.219
+   const half=k===22?.124:k===23?.122:k===25?.059:k===5?.028:k===7?.053:k===11?.051:.062
    let u=x,v=z,size=s,lo=0,hi=0
    const side=w.evo.divider?(a.x<0?-1:1):0
    // A school may compress to a smaller radius in an isolated puddle.

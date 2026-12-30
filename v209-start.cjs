@@ -102,7 +102,7 @@ const url=require('node:url').pathToFileURL(path.resolve(process.argv.includes('
   await click('#actions button:last-child')
   await key('Escape');await key('/')
   await p.waitForSelector('#lib209q')
-  assert.equal(await p.locator('[data-entry]').count(),71)
+  assert.equal(await p.locator('[data-entry]').count(),75)
   await p.fill('#lib209q','poa pratensis')
   assert.ok(await p.locator('[data-entry="p0"]').count())
   await click('[data-entry="p0"]');await p.waitForSelector('#turnModel')

@@ -21,11 +21,17 @@ const taxa=[
  ['大山雀','林间鸟类',5,29,32,90,12,'日间在林冠间飞行，摄食昆虫和种子'],
  ['欧洲泽龟','淡水杂食',13,29,30,100,14,'浅水活动，日间晒背，摄食螺类与水生小动物'],
  ['斑马鱼','群游鱼类',19,30,60,100,8,'日间群游，取食水蚤等小动物和藻类'],
- ['米虾','底栖杂食',16,28,53,100,5,'在水草附近刮食藻膜和沉底碎屑']]
+ ['米虾','底栖杂食',16,28,53,100,5,'在水草附近刮食藻膜和沉底碎屑'],
+ ['欧亚水獭','滨水食肉兽',4,26,0,100,20,'多在黄昏和夜间巡游捕鱼，兼食虾、蝌蚪，偶尔捕鸭。需要隐蔽的河岸与充足鱼群'],
+ ['白斑狗鱼','淡水伏击鱼',5,24,52,100,16,'在水草间伏击小鱼和蝌蚪，大型个体偶食幼鸭。春季在浅水植被间产卵'],
+ ['普通翠鸟','滨水食鱼鸟',7,28,0,100,13,'白天从岸边俯冲捕小鱼，也吃虾和水生昆虫。浑水会妨碍视线'],
+ ['青鳉','浅水群游鱼',13,30,40,100,6,'在浅水中群游，摄食水蚤，兼食藻类。暖季在水草上附卵']]
 const decomposerTaxon=k=>[3,4,12,13].includes(k)
 const waterLitter=()=>hasLake()?(w.env.silt||0):0
 
-const aquaticTaxon=k=>k>=5&&k<=7||k>=11&&k<=13||k>=19&&k<=21
+const aquaticTaxon=k=>k>=5&&k<=7||k>=11&&k<=13||k>=19&&k<=25
+// Habitat and respiratory medium differ for the two shoreline hunters.
+const airHunter211=k=>k===22||k===24
 const flower=p=>[10,11].includes(plantType(p))
 const webName=id=>typeof id==='number'?taxa[id][0]:id
 const webMass=k=>w.web.patches.reduce((n,a)=>n+(a.k===k?a.b:0),0)
@@ -50,15 +56,15 @@ function networkFlows(){
 function plantName(p){return tolerances[plantType(p)+7][0]}
 function webSite(k,p){
  const water=aquaticTaxon(k),m=micro(p),soil=k===3||k===4
- const [, ,lo,hi,l,h]=taxa[k],temp=water?w.env.waterTemp:m.temp
- const wetness=water?wetOxygen():soil?m.soil:m.rh
+ const [, ,lo,hi,l,h]=taxa[k],temp=water&&!airHunter211(k)?w.env.waterTemp:m.temp
+ const submerged=water&&!airHunter211(k),wetness=submerged?wetOxygen():soil?m.soil:m.rh
  const cold=((p.traits?.[0]??1)-1)*16,dry=((p.traits?.[1]??1)-1)*30
  const factors=[
  ['温度',inRange(temp,lo-cold,hi-cold)/11],
- [water?'溶氧':soil?'土壤水分':'空气湿度',water?Math.max(0,l-dry-wetness)/32:inRange(wetness,l-dry,h-dry*.4)/27],
+ [submerged?'溶氧':soil?'土壤水分':'空气湿度',submerged?Math.max(0,l-dry-wetness)/32:airHunter211(k)?0:inRange(wetness,l-dry,h-dry*.4)/27],
  ['缺少水域',water&&(!hasLake()||!wet(p.x,p.z))?3:0],
- ['水质',water?Math.max(waterStress(),k===6?Math.max(0,7-w.garden.ph):0):0],
- ['空气缺氧',water?0:Math.max(0,16-oxygen())/4],
+ ['水质',water&&!airHunter211(k)?Math.max(waterStress(),k===6?Math.max(0,7-w.garden.ph):0):0],
+ ['空气缺氧',water&&!airHunter211(k)?0:Math.max(0,16-oxygen())/4],
  ['岸边干燥',k===8&&(!hasLake()||!m.bank)?.85:0],
  ['土壤过干',k===4?Math.max(0,33-m.soil)/20:0]]
  return factors.reduce((a,b)=>a[1]>=b[1]?a:b)
@@ -145,9 +151,20 @@ function limits(refresh=false){
  })
  const supply=[flowers/3,hosts*.52,biomass203[1]/1.33,w.waste/2,w.waste/1.8,food/3,food/5,food/4,(biomass203[9]+biomass203[3]+biomass203[1]+biomass203[10])*.55,(plants[0]+hosts)/9,Math.min(flowers/3,1+biomass203[1]),(biomass203[5]+larvae)/(2.2+.25*fish),waterLitter()/(1.8+biomass203[13]*.15),waterLitter()/(1.6+biomass203[12]*.15)]
  supply.push(canopy*.35+plants[6]*.3,(biomass203[3]+biomass203[9]+biomass203[10])*.85,herbs*.18,Math.min(herbs*.25,canopy+plants[6]),canopy*.28+biomass203[1]+biomass203[9],biomass203[6]+biomass203[12]+biomass203[21],bugs*1.4+food*.13,food*.21+waterLitter()*.8)
- const smallSpace=supply.map((_,k)=>k===8?Math.min(water*6,landArea*6):aquaticTaxon(k)?10*water:landArea*(k===1?17:10))
+ // Birds and otters share small fish with pike. Waterfowl are occasional
+ // catches and never counted as a sustainable food supply for any hunter.
+ const shoal=biomass203[20]+biomass203[25],otter=biomass203[22],pike=biomass203[23],bird=biomass203[24]
+ const smallKoi=enabledLife(128)?w.pond.reduce((n,p)=>n+Number(p.k===0&&p.e>0&&koiSize211(p)<.85),0):0
+ const fishSupply=enabledLife(128)?fish:0
+ const visibility=clamp(1-w.garden.haze/105,.09,1)
+ supply.push(
+  (fishSupply*.34+shoal*.55+biomass203[21]*.16+biomass203[7]*.12)/(1+.35*pike+.23*bird),
+  (smallKoi*.62+shoal*.68+biomass203[7]*.28)/(1+.37*otter+.25*bird),
+  (shoal*.82+biomass203[21]*.38+biomass203[11]*.24)*visibility/(1+.3*(otter+pike)),
+  (biomass203[5]*1.95+food*.065)/(1+.18*biomass203[20]+.06*fish))
+ const smallSpace=supply.map((_,k)=>k===8?Math.min(water*6,landArea*6):k>=22?[1.25,2.1,2.3,11][k-22]*water:aquaticTaxon(k)?10*water:landArea*(k===1?17:10))
  const limit=smallSpace.map((v,k)=>Math.min(k===1?24:18,Math.ceil(v*1.35)))
- const tiny=supply.map((v,k)=>Math.floor(Math.min(v,smallSpace[k],limit[k])*(aquaticTaxon(k)?do2:gas)*(1-microRisk[k]/Math.max(1,patches[k]))))
+ const tiny=supply.map((v,k)=>Math.floor(Math.min(v,smallSpace[k],limit[k])*(aquaticTaxon(k)&&!airHunter211(k)?do2:gas)*(1-microRisk[k]/Math.max(1,patches[k]))))
  // The first flush of algae is not a stable food supply. Reserve feeding space for future cohorts.
  const fishRoom=Math.floor(Math.min(water*9,animal[2])*(history?.length>=5?1:.66))
  animal[2]=Math.max(0,fishRoom)
@@ -202,7 +219,7 @@ function limits(refresh=false){
  const room=(k===7?water:landArea)*([1,9].includes(k)?36:[6,8].includes(k)?58:175)
  return Math.floor(Math.min(room,Math.max(0,totalPlants-w.plants.length+n))*clamp(w.soil/([1,6,8,9].includes(k)?45:22),0,1)*clamp(1-plantStress(k),0,1))
  })
- const info={foodStress194,seedlings,tick,gas,breeding,landArea,water,plants,patches,pop,animal,tiny,limit,stock,totalPlants,hosts,flowers,canopy,shore}
+ const info={foodStress194,seedlings,tick,gas,breeding,landArea,water,plants,patches,pop,animal,tiny,limit,stock,totalPlants,hosts,flowers,canopy,shore,biomass203,supply}
  quotas.set(w,info);return info
 }
 function intakeReason(id,q=limits()){
@@ -245,11 +262,16 @@ function webEat(a,ask){
  let eaten=0
  function take(source,available,limit,remove){
  const bite=Math.min(ask-eaten,available,limit)
- if(bite<=0)return
+ if(bite<=0)return 0
  remove(bite);eaten+=bite;flow(source,k,bite)
+ return bite
  }
  if(k===3||k===4)take('枯落物',w.waste,w.waste*.28,n=>w.waste-=n)
- if(k>=14)feed20(a,take,ask)
+ if(k>=22){
+  const catchMass=feed211(a,take,ask)
+  eaten+=catchMass
+ }
+ else if(k>=14)feed20(a,take,ask)
  else if(k===11){
  for(const b of w.web.patches){
  if(eaten>=ask)break
@@ -325,15 +347,16 @@ function webEat(a,ask){
  })
  }
  }
- const efficiency=k===11?.74:k===12?.32:k===13?.36:k===4?.36:k===3?.27:k===2||k===8?.76:.56
+ const efficiency=k===11?.74:k===12?.32:k===13?.36:k===4?.36:k===3?.27:k===2||k===8?.76:k>=22&&k<=24?.72:.56
  a.b+=eaten*efficiency
  const remains=eaten*(1-efficiency)
- const used=respire(remains*(k===4||k===13?.92:.55),water)
+ const used=respire(remains*(k===4||k===13?.92:.55),water&&!airHunter211(k))
  depositDetritus(remains-used,water)
  if(decomposerTaxon(k)){
  w.env.flux.decay+=used
  flow(k,'铵态氮',used,'矿化')
  }
+ if(eaten>0&&k!==4&&k!==13&&typeof lifeFX211!=='undefined')lifeFX211.eat(a,'t'+k)
  return eaten
 }
 function webPredators(){
@@ -345,6 +368,7 @@ function webPredators(){
  const encounter=prey.b/(prey.b+(cover?.85:.35))
  const n=Math.min(availablePatch(prey.b),prey.b*(cover?.04:.11),.026)*encounter
  prey.b-=n;predator.e+=n*.72;depositDetritus(n*.28,true);flow(prey.k,speciesOf(predator).name,n)
+ if(n>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(predator,'a'+rootType(predator))
  }
 }
 function aphidHostNear201(a){return w.plants.some(p=>aphidHost(p)&&sameSide(a,p)&&dist(a,p)<1)}
@@ -400,7 +424,7 @@ function webTick(){
  if(k>=14)move20(a)
  const resting=stage==='卵'||stage==='蛹'||(stage==='成虫'&&(k===0||k===10)&&w.env.sun<=0)
  const [why,exposure]=webSite(k,a)
- const winter=why==='温度'&&(water?w.env.waterTemp:micro(a).temp)<taxa[k][2]
+ const winter=why==='温度'&&(water&&!airHunter211(k)?w.env.waterTemp:micro(a).temp)<taxa[k][2]
  const shelter=winter||insectStages(k)||a.winter204?(water?clamp(w.env.lake/140,0,1):clamp(micro(a).shadow+(w.waste/(w.waste+16))*.6,0,1)):0
  const insect203=insectStages(k)&&!water
  const coldRest=insect203&&rest204(a,shelter)
@@ -427,18 +451,20 @@ function webTick(){
  }
  }
  const flush=k===1&&siteFlush204(a)?1.28:1
- const req=a.b*dt*flush*metabolic*[.55,.44,.32,.52,.5,.56,.29,.44,.31,.34,.33,.32,.45,.5,.26,.28,.34,.32,.29,.19,.35,.32][k]*(a.rest20?.4:1)
- const meal=resting||coldRest?0:webEat(a,req*activity*traits[2])
- a.food=resting||coldRest?1:clamp(meal/Math.max(.0001,req*activity),0,1)
- if(!coldRest&&!resting)a.hungry=clamp((a.hungry||0)+dt*(a.food<(k===2?.17:.25)?1:-1),0,5)
+ const req=a.b*dt*flush*metabolic*[.55,.44,.32,.52,.5,.56,.29,.44,.31,.34,.33,.32,.45,.5,.26,.28,.34,.32,.29,.19,.35,.32,.29,.19,.3,.35][k]*(a.rest20?.4:1)
+ const digesting=a.digest211>w.day,offDuty=k>=22&&a.rest20
+ const meal=resting||coldRest||digesting||offDuty?0:webEat(a,req*activity*traits[2])
+ a.food=resting||coldRest||digesting?1:offDuty?a.food:clamp(meal/Math.max(.0001,req*activity),0,1)
+ if(!coldRest&&!resting&&!offDuty)a.hungry=clamp((a.hungry||0)+dt*(a.food<(k===2?.17:.25)?1:-1),0,5)
  a.reason=lostHost?'越冬寄主损失':coldRest?(egg?'越冬卵':'休眠越冬'):risk>.42?why:resting?stage:k===0&&w.env.sun<=0?'夜间休息':(a.hungry||0)>=1?'食物不足':'适宜'
+ if(k>=22&&a.reason==='适宜')a.reason=offDuty?(k===25?'夜间缓游':'岸边休息'):digesting?'消化猎物':a.stalk211?'隐蔽伏击':meal>0?'正在取食':'搜寻食物'
  const ageCost=Math.max(0,(a.adultDays||0)-(k>=14?adult20[k-14]:k===2?22:insectStages(k)?10:16))*.045
  const cap=Math.max(1.6,(k===1?.98:.8)*limits().tiny[k])
  // During cold spells sheltered cohorts consume reserves instead of foraging at summer rates.
  const crowd=Math.max(0,webMass(k)/cap-.65)
- const rate=(resting||a.rest20?.021:k===2?.065:.064)*traits[3]+(k===2&&stage==='成虫'?.024:.045)*(a.hungry||0)
+ const rate=(resting||a.rest20?.021:a.stalk211?.034:k===2?.065:.064)*traits[3]+(k===2&&stage==='成虫'?.024:.045)*(a.hungry||0)
  const cost=Math.min(availablePatch(a.b),a.b*dt*(rate*metabolic+ageCost*(coldRest?.19:1)+burden*(why==='温度'?.31:.4)+crowd*(coldRest?.035:.34)+(lostHost?.44:0)))
- a.b-=cost;depositDetritus(cost-respire(cost*.77,water),water)
+ a.b-=cost;depositDetritus(cost-respire(cost*.77,water&&!airHunter211(k)),water)
  advanceSmall(a,activity,meal,coldRest)
  a.age+=dt*activity*clamp(a.food,.12,1)
  if(k===7&&a.age>=5&&a.b>.22&&a.risk<.45){
@@ -459,6 +485,7 @@ function webTick(){
  webPredators()
  net.patches=net.patches.filter(a=>{
  if(a.b>=.04||!enabledLife(512)&&a.b>0)return true
+ if(a.k!==4&&a.k!==13&&typeof lifeFX211!=='undefined')lifeFX211.die(a,'t'+a.k)
  if(w.closed&&typeof loss193==='function')loss193(webName(a.k),'小种群低于存续阈值',17,a.reason||'')
  flow(a.k,aquaticTaxon(a.k)?'底泥有机物':'枯落物',a.b,'死亡')
  depositDetritus(a.b,aquaticTaxon(a.k));return false
@@ -499,10 +526,11 @@ function networkSummary(){
 }
 
 // Additional fauna use the same local biomass, dispersal and lineage accounting as the food web.
-const adult20=[55,61,34,29,48,98,38,22]
+const adult20=[55,61,34,29,48,98,38,22,103,90,42,25]
 const prey20=[[],[3,9,10],[],[],[1,9,10,2],[6,12,21,7],[5,7],[]]
 const leaves20=[[1,6,9],[],[0,4,11],[0,6,10,11],[1,6,9],[],[],[]]
 function breedSeason20(a){
+ if(a.k>=22)return breeding211(a)
  const k=a.k-14
  if(a.clock<[6,7,3,3,6,12,4,3][k])return false
  if(!enabledLife(4))return true
@@ -510,6 +538,7 @@ function breedSeason20(a){
  return k<5||w.env.waterTemp>=[18,22,18][k-5]&&(k!==5||micro(a).bank)
 }
 function move20(a){
+ if(a.k>=22)return move211(a)
  const k=a.k-14,wetland=k>=5,day=w.env.sun>.12
  a.rest20=(k===1&&(day||w.env.temp<7))||([0,4,5,6].includes(k)&&!day)||(k===2&&day&&w.env.temp>28)
  if(a.rest20)return
@@ -550,4 +579,156 @@ function feed20(a,take,ask){
   if(!leaves20[k].includes(plantType(p))||dist(a,p)>1.2||!sameSide(a,p))continue
   take(plantName(p),availablePlant(p),Math.min(.028,Math.max(0,p.b-(p.k?1.3:.18))),n=>p.b-=n)
  }
+}
+
+// Shoreline food web. A patch represents a local cohort, whereas koi and
+// mallards are counted individually. Never recreate a fish from leftover food.
+const diets211=[[20,25,21,7],[20,25,7],[20,25,21,11],[5]]
+function koiSize211(p){
+ const age=p.age+(p.ageOffset||0)
+ return (p.dna?.[0]||1)*clamp(.24+.76*age/lifeRules[2].adult,.24,1)
+}
+function samePool211(a,b,region){
+ return region>0&&sameSide(a,b)&&zone(b,true)===region
+}
+function clearWater211(a,b){
+ return wet(b.x,b.z)&&pass204(a,b,habitats[1],zone(a,true))
+}
+function cover211(a,reach=.55){
+ const region=zone(a,true)
+ return w.plants.some(p=>p.b>.1&&sameSide(a,p)&&dist(a,p)<reach&&
+  (isAquatic(p)?zone(p,true)===region:plantType(p)===12&&height(a.x,a.z)>-.35))
+}
+function pikeSpring211(){
+ return (!w.ctrl.seasons||season()===0)&&w.env.waterTemp>=4&&w.env.waterTemp<=16
+}
+// Ready adults seek real vegetated shallows. Pick a plant first so that the
+// search does not scan the vegetation once per shoreline cell.
+function pikeNursery211(a,region){
+ if(!enabledLife(4)||a.clock<8||a.hungry>.5||a.b<.45||!pikeSpring211())return
+ if(height(a.x,a.z)>-.35&&cover211(a,1.1))return a
+ const plant=nearest(a,w.plants,p=>p.b>.1&&isAquatic(p)&&samePool211(a,p,region),4)
+ if(plant)return nearest(plant,nearShore(),p=>samePool211(a,p,region),1.1)
+}
+function breeding211(a){
+ const k=a.k
+ if(a.rest20||a.clock<[11,9,6,4][k-22]||a.hungry>.5)return false
+ if(!enabledLife(4))return true
+ const s=season(),seasonal=w.ctrl.seasons,t=w.env.waterTemp
+ const bank=height(a.x,a.z)>-.35,cover=cover211(a,1.1)
+ if(k===22)return bank&&(cover||micro(a).shadow>.1)
+ if(k===23)return pikeSpring211()&&bank&&cover
+ if(k===24)return (!seasonal||s<=1)&&bank&&w.garden.haze<60
+ return (!seasonal||s<=1)&&t>=18&&effectiveLight()>=11&&cover
+}
+function preyOdds211(a,b){
+ if(!enabledLife(128)||b.e<=0||b.k===2||a.b<.22)return 0
+ const otter=a.k===22
+ if(!otter&&a.k!==23)return 0
+ if(b.k===0){
+  const size=koiSize211(b)
+  if(!otter&&size>clamp(.34+a.b*.64,.4,1.06))return 0
+  return clamp((otter?.98:.85)-.48*size,.17,.9)
+ }
+ // Only a well-grown pike can reach a small duckling at the surface.
+ // Mature ducks are rare, opportunistic otter prey.
+ const young=stageOf(b)==='幼年'
+ if(!otter)return young&&a.b>=.74&&b.age+(b.ageOffset||0)<1.55?.13:0
+ return young?.21:a.b>=.75&&height(b.x,b.z)>-.35?.025:0
+}
+function move211(a){
+ const k=a.k,i=k-22,region=zone(a,true),day=w.env.sun>.12
+ const otter=k===22,pike=k===23,bird=k===24,medaka=k===25
+ a.rest20=otter?w.env.sun>.4:(bird||medaka)&&!day
+ a.stalk211=false
+ if(!region||!hasLake())return
+ const scale=scaleWorld(),hunger=a.hungry||0
+ const edge=()=>nearest(a,nearShore(),p=>samePool211(a,p,region),6)
+ let target,threat
+ const nursery=pike&&pikeNursery211(a,region)
+ if(nursery){
+  if(nursery===a)return
+  target=nursery
+ }else if(a.rest20||a.digest211>w.day){
+  if(otter||bird)target=edge()
+  if(!target||dist(a,target)<.12)return
+ }else{
+  if(medaka)threat=nearest(a,w.web.patches,b=>b.k>=22&&b.k<=24&&!b.rest20&&b.b>.1&&samePool211(a,b,region),.72)
+  const reach=(pike?1.35+Math.min(1.85,hunger*.8):otter?3.2:2.4)/Math.sqrt(scale)
+  if(!threat){
+   target=nearest(a,w.web.patches,b=>diets211[i].includes(b.k)&&availablePatch(b.b)>.06&&samePool211(a,b,region),reach)
+   if((otter||pike)&&enabledLife(128)){
+    const fish=nearest(a,w.pond,b=>b.k===0&&preyOdds211(a,b)>0&&samePool211(a,b,region),target?dist(a,target)*1.15:reach)
+    if(fish)target=fish
+    if(!target&&hunger>=.5)target=nearest(a,w.pond,b=>b.k===1&&preyOdds211(a,b)>0&&samePool211(a,b,region),.85/Math.sqrt(scale))
+   }
+   if(pike&&cover211(a)&&(!target||dist(a,target)<.48)&&hunger<1.25){
+    a.stalk211=true
+    if(target)a.dir20=Math.atan2(target.x-a.x,target.z-a.z)
+    return
+   }
+   if(!target&&(medaka||pike))target=nearest(a,w.plants,p=>isAquatic(p)&&samePool211(a,p,region),1.6)
+   if(!target&&medaka)target=nearest(a,w.web.patches,b=>b.k===25&&dist(a,b)>.21&&samePool211(a,b,region),1.2)
+   if(!target&&(bird||otter))target=edge()
+  }
+ }
+ const aim=target?toward204(a,target,true):null
+ const stride=[.41,.19,.52,.2][i]/Math.pow(scale,.7)
+ let angle=threat?Math.atan2(a.x-threat.x,a.z-threat.z):aim?Math.atan2(aim.x-a.x,aim.z-a.z):
+  (a.dir20??a.id)+1.1*Math.sin(a.id+w.day*3)
+ const d=aim?Math.min(stride,Math.max(0,dist(a,aim)-.06)):stride
+ if(d<.005)return
+ for(let j=0;j<5;j++,angle+=1.36){
+  const x=a.x+d*Math.sin(angle),z=a.z+d*Math.cos(angle)
+  const pos={x,z}
+  if(!samePool211(a,pos,region)||!clearWater211(a,pos))continue
+  a.prev20=[a.x,a.z,w.day];a.dir20=angle;a.x=x;a.z=z
+  break
+ }
+}
+function feed211(a,take,ask){
+ if(!(ask>0)||!hasLake()||!wet(a.x,a.z))return 0
+ const k=a.k,i=k-22,region=zone(a,true),scale=Math.sqrt(scaleWorld())
+ const range=[.59,.61,.78,.45][i]/scale
+ const clarity=clamp(1-w.garden.haze/105,.09,1)
+ const skill=k===24?clarity:k===23?(.4+.6*clarity)*(a.stalk211?1.3:.91):1
+ if((k===22||k===23)&&enabledLife(128)){
+  let prey,chance=0,nearby=0
+  for(const p of w.pond){
+   if(p.k===2||p.e<=0||dist(a,p)>1.65/scale||!samePool211(a,p,region))continue
+   const odds=preyOdds211(a,p)
+   if(!odds)continue
+   nearby+=p.k===0?1:.7
+   if(dist(a,p)>range||!clearWater211(a,p))continue
+   const weight=odds*(1-.47*dist(a,p)/range)
+   if(weight>chance){prey=p;chance=weight}
+  }
+  if(prey){
+   const refuge=cover211(prey)?.43:1
+   const encounter=nearby/(nearby+1.75)
+   if(R()<chance*skill*refuge*encounter*clamp(a.b,.25,1.25)){
+    const mass=prey.e,name=speciesOf(prey).name
+    const portion=Math.min(mass*.82,a.b*(k===22?.61:.46))
+    // Only the swallowed fraction is assimilated by webEat. The remaining
+    // carcass immediately enters the sediment food web as organic matter.
+    depositDetritus(mass-portion,true)
+    flow(name,k,portion);flow(name,'底泥有机物',mass-portion,'捕食残余')
+    if(typeof lifeFX211!=='undefined')lifeFX211.die(prey,'a'+rootType(prey))
+    if(w.closed&&typeof loss193==='function')loss193(name,'被'+webName(k)+'捕食',prey.k===0?6:21,'同一水域 · '+stageOf(prey))
+    w.pond.splice(w.pond.indexOf(prey),1);prey.e=0
+    a.digest211=w.day+clamp(portion/a.b*4,.25,2.5)
+    a.hungry=Math.max(0,(a.hungry||0)-portion/(.2*a.b))
+    return portion
+   }
+  }
+ }
+ let remaining=ask
+ for(const b of w.web.patches){
+  if(remaining<=0)break
+  if(!diets211[i].includes(b.k)||b.b<=.04||dist(a,b)>range||!samePool211(a,b,region)||!clearWater211(a,b))continue
+  const refuge=k!==25&&cover211(b)?.55:1
+  remaining-=take(b.k,availablePatch(b.b),b.b*.135*skill*refuge*b.b/(b.b+.25),n=>b.b-=n)
+ }
+ if(k===25)take('水藻',availableAlgae(),ask*.49*w.algae/(w.algae+4),n=>w.algae-=n)
+ return 0
 }

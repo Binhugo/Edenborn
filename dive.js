@@ -209,6 +209,7 @@ function exitDive(){
  wildlife205.reset()
  arms.visible=false;afloat=dived=jumping=false;lift=entryDelay=0
  const was=waterView
+ soundscape205.stopAnimals()
  waterView=pendingDive=false;waves.visible=motes.visible=false
  scene.fog=null;scene.background=null;lake.visible=hasLake();redraw=true
  if(was)underwaterSound(false)
@@ -440,7 +441,7 @@ function reticleTarget(cycle=false){
  if(pick){
   const obj=pick.a,who=obj.dna?kind(obj):-1
   const extent=obj.dna?[.3,.28,.084,.26,.61][who]*obj.dna[0]:
-    w.plants.includes(obj)?(obj.k?.55:.16):obj.k===14?.27:obj.k===18?.21:.145
+    w.plants.includes(obj)?(obj.k?.55:.16):obj.k===14||obj.k===22||obj.k===23?.28:obj.k===18||obj.k===24?.21:.145
   const z=Math.max(.16,pick.t??diveRay.far)
   const height=extent*innerHeight*subCam.zoom/(2*Math.tan(subCam.fov*Math.PI/360)*scaleWorld()*z)
   const top=Math.round(clamp(height+13,32,Math.max(36,Math.min(innerHeight*.292,innerHeight*.5-(innerWidth<761?150:112)))))
@@ -505,10 +506,10 @@ function followPose(now){
   if(body){x=body.x;z=body.z}
   y=(body?.y??fishHeight196(a,robotFloor(x,z),clock))+.036*a.dna[0]/scaleWorld()
  }else y=.17
- const scale=scaleWorld(),aquatic=a.dna?a.wild&&a.k!==2:aquaticTaxon(a.k)
+ const scale=scaleWorld(),aquatic=a.dna?a.wild&&a.k!==2:a.k!==24&&aquaticTaxon(a.k)
  // A duck (or a basking turtle) is watched from above the surface. For a
  // diving animal, keep the eye underwater and off the subject's body.
- const surface=aquatic&&(a.dna?a.k===1:a.k===19&&y>.052)
+ const surface=aquatic&&(a.dna?a.k===1:a.k===19&&y>.052||a.k===22&&y>-.08)
  const submerged=aquatic&&!surface
  if(aquatic&&!inWater(x,z)){endFollow();toast('目标已离开水域');return}
  if(surface&&a.dna)y=.077+.12*a.dna[0]/scale

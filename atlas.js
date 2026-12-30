@@ -43,6 +43,11 @@ guideRows.forEach((row,i)=>{
 fieldGuide.t8=[...fieldGuide.t7]
 fieldGuide.t7[0]+='（蝌蚪）';fieldGuide.t8[0]+='（成蛙）'
 fieldGuide.t7[2]='稻田、水洼等浅水环境';fieldGuide.t7[4]='对比变态前后的栖息位置，注意幼体和成蛙属于同一物种。'
+// Keep natural history separate from the simulated prey list and growth rates.
+fieldGuide.t22=['欧亚水獭','Lutra lutra','鱼类丰富、岸边有树根和灌丛的河湖','潜泳追鱼时，长尾帮助转向。回到水面换气时，常常只露出头和背。鱼是主食，也会捕食两栖动物和水鸟。','在傍晚沿岸观察水獭，再到食物网查看它究竟吃到了什么。','https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/otter']
+fieldGuide.t23=['白斑狗鱼','Esox lucius','有水草带和凉爽深水区的河流、湖泊','细长的身体适合突然加速。它常藏在水草旁，等小鱼游近才冲出。大型个体偶尔也能捕到游过的幼鸭。','在水草边缘找找狗鱼，比较小鱼和幼鸭在取食记录里出现的频率。','https://www.nps.gov/miss/learn/nature/northern-pike.htm']
+fieldGuide.t24=['普通翠鸟','Alcedo atthis','靠近浅水、岸边有低枝和土坡的河流与池塘','常在临水的枝头侧头寻找小鱼。发现猎物后，翠鸟会俯冲入水，再带着鱼回到栖枝。繁殖时会在土岸挖洞筑巢。','白天在水面附近观察，水变浑后翠鸟还能顺利找到小鱼吗？','https://www.wildlifetrusts.org/wildlife-explorer/birds/woodpeckers-cuckoo-kingfisher-and-waxwing/kingfisher']
+fieldGuide.t25=['日本青鳉','Oryzias latipes','稻田、沟渠和缓流小溪的浅水带','小巧的青鳉常成群游在水面附近，吃浮游生物与藻类。岸边的水草既能为小鱼遮蔽，也能让鱼卵附着。','比较水草旁和开阔水面的鱼群。引入一种捕食者后，青鳉能补回损失吗？','https://www.ifarc.metro.tokyo.lg.jp/archive/27%2C942%2C55%2C225.html']
 function speciesPage(id){
  const [name,latin,place,story,watch,url]=fieldGuide[id]
  const [type,range,tip]=description(id)

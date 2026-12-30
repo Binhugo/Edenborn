@@ -221,7 +221,7 @@ const lifeRules=[
  {adult:8,old:82,term:5.5,rest:6,seasons:[2],food:7.7,loss:.58,group:1.15}
 ]
 const playStyles=['轻松','真实硬核','观赏','自定义','入门','进阶']
-const lifeFeatures=['体力与休息','口渴与饮水','繁殖季节限制','求偶距离与产卵条件','饥饿死亡','自然衰老','环境致死','狐狸捕杀兔子','植物与藻类自然损耗至消失','昆虫等小型种群自然死亡']
+const lifeFeatures=['体力与休息','口渴与饮水','繁殖季节限制','求偶距离与产卵条件','饥饿死亡','自然衰老','环境致死','捕食者猎杀个体（兔、鱼、鸭）','植物与藻类自然损耗至消失','昆虫等小型种群自然死亡']
 const lifePresets=[1008,1023,0,null,208,1020]
 const styleIndex=()=>w.lifeMode??0
 const ruleMask=(g=w)=>lifePresets[g.lifeMode??0]??g.customRules??lifePresets[0]
@@ -812,6 +812,7 @@ function moveAnimals(dt){
   loss193(kinds[k],a.e?'达到寿命':stress?'环境压力 · '+a.limiting:'能量耗尽',metric,detail)
  }
  if((k===0||k===4)&&a.e>0)trail205(a,a.e*.65)
+ if(typeof lifeFX211!=='undefined')lifeFX211.die(a)
  depositDetritus(a.e,k===2);a.e=0;counts[k]--;continue}
  const decide=(tick+a.id)%4===0||!intentions.has(a)
  const heading=a.dir
@@ -820,7 +821,8 @@ function moveAnimals(dt){
  if(target&&dist(a,target)<(k===1?.28:biteReach204)){
  if((k===0||k===4)&&target.b>.12&&a.action!=='前往水边'){
  const bite=Math.min(Math.max(0,(k===0?1.08:1.16)*r.food*a.dna[4]-a.e),availablePlant(target),Math.max(0,target.b-(target.k?(k===0?1.39:1.32):.1)),(k===0?(target.k?.034:.13):.085)*a.dna[4])
- target.b-=bite;a.e+=bite;
+ target.b-=bite;a.e+=bite
+ if(bite>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
  // Succulent forage contributes water in proportion to actual intake and soil moisture.
  if(bite>0&&enabledLife(2))a.thirst=Math.max(0,a.thirst-bite*(k===0?1.14:.9)*clamp(micro(target).soil/44,0,1));
  flow(plantName(target),speciesOf(a).name,bite)
@@ -844,6 +846,10 @@ function moveAnimals(dt){
   if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.26*gain)
   w.waste+=target.e-gain;trail205(target,target.e-gain,a)
   if(w.closed&&typeof loss193==='function')loss193('兔子','被狐狸捕食',4)
+  if(typeof lifeFX211!=='undefined'){
+   lifeFX211.die(target)
+   if(gain>0)lifeFX211.eat(a)
+  }
   target.e=0;counts[0]--;lifeEvent(a,'捕获兔子 #'+target.id)
   a.restHunt=w.day+1+gain*.4+1.22*(1-scarcity)
  }
@@ -854,22 +860,25 @@ function moveAnimals(dt){
  let bite=Math.min(availableAlgae(),dt*(k===3?.6:.34)*a.dna[4]*(k===2?clamp((w.env.waterTemp+1)/18,.12,1):1)*w.algae/(w.algae+3+3*(w.succ.hydrology?.bank||0)))
  if(k===2&&a.e<r.food*.82&&waterLitter()>0){
   const debris=Math.min(w.env.silt,dt*.24*w.env.silt/(w.env.silt+5))
+  if(debris>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
   w.env.silt-=debris;a.e+=debris*.34;w.env.silt+=debris*.66;flow('底泥有机物',speciesOf(a).name,debris)
  }
- if(bite>0){flow('水藻',speciesOf(a).name,bite);a.e+=bite;w.algae-=bite}
+ if(bite>0){if(typeof lifeFX211!=='undefined')lifeFX211.eat(a);flow('水藻',speciesOf(a).name,bite);a.e+=bite;w.algae-=bite}
  }
  if(k===1&&stage!=='幼年'&&a.e<r.food*.74&&decide&&enabledLife(128)){
   const prey=nearest(a,w.web.patches,b=>smallPrey205(b)&&b.b>.15&&connected(a,b),.49/walkScale204)
   if(prey){
    const meal=Math.min(availablePatch(prey.b),.091*prey.b/(prey.b+.46))
-   prey.b-=meal;a.e+=meal*.75;if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.16*meal);w.waste+=meal*.25;flow(prey.k,speciesOf(a).name,meal)
+   if(meal>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
+  prey.b-=meal;a.e+=meal*.75;if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.16*meal);w.waste+=meal*.25;flow(prey.k,speciesOf(a).name,meal)
   }
  }
  if(k===1&&stage!=='幼年'&&a.e<r.food*a.dna[4]*1.03&&w.remains205?.length){
   const rem=morsel205(a,.35/walkScale204)
   if(rem){
    const bite=Math.min(w.waste,rem.b,dt*1.7)
-   w.waste-=bite;rem.b-=bite;a.e+=bite;if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.16*bite);flow('猎物残余',speciesOf(a).name,bite)
+   if(bite>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
+  w.waste-=bite;rem.b-=bite;a.e+=bite;if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.16*bite);flow('猎物残余',speciesOf(a).name,bite)
   }
  }
  if(decide&&a.e>r.food*.48&&a.risk>.24&&a.action!=='接近配偶'&&a.action!=='寻找嫩叶'&&a.action!=='潜伏'&&a.pace>0&&a.pace<1.4&&a.action!=='前往水边'&&!a.action.startsWith('迁往')&&a.action!=='搜寻小型猎物'&&a.action!=='循迹觅食'&&a.action!=='返回藏食处')findShelter(a)

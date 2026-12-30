@@ -49,7 +49,7 @@ function nextSong(){
 track.onended=()=>playSong(repeat191==='one'?song191:nextSong())
 track.onplay=track.onpause=()=>{musicIcon();syncPlayer()}
 function player191(){
- modal('生境配乐','<div class="songs191">'+scores191.map(([n],i)=>'<button data-song="'+i+'"><small>0'+(i+1)+'</small> '+escapeText(n)+'</button>').join('')+'</div><div class="controls191"><button id="prev191">上一首</button><button id="toggle191" class="go"></button><button id="next191">下一首</button></div><label class="controls191">播放顺序<select id="order191"><option value="list">列表循环</option><option value="one">单曲循环</option><option value="random">随机播放</option></select></label><label class="controls191">配乐音量<input id="vol191" type="range" min="0" max="1" step=".01" value="'+track.volume+'"></label><label class="controls191">投放音效<input id="effects204" aria-label="投放音效音量" type="range" min="0" max="1" step=".01" value="'+fxAmount204+'"></label><label class="controls191">环境音效<input id="ambient205" aria-label="环境音量" type="range" min="0" max="1" step=".01" value="'+soundscape205.volume+'"></label><p class="muted">环境音控制风雨、脚步、生物鸣叫和水声。各音量都可调至静音。</p><div class="controls191"><button class="go" id="addMusic">＋ 加入本地音乐</button><button id="clearMusic" '+(scores191.length===3?'disabled':'')+'>移除本地曲目</button></div><p class="muted">支持多选，仅保存在本机。移除不会删除原文件。</p>')
+ modal('生境配乐','<div class="songs191">'+scores191.map(([n],i)=>'<button data-song="'+i+'"><small>0'+(i+1)+'</small> '+escapeText(n)+'</button>').join('')+'</div><div class="controls191"><button id="prev191">上一首</button><button id="toggle191" class="go"></button><button id="next191">下一首</button></div><label class="controls191">播放顺序<select id="order191"><option value="list">列表循环</option><option value="one">单曲循环</option><option value="random">随机播放</option></select></label><label class="controls191">配乐音量<input id="vol191" type="range" min="0" max="1" step=".01" value="'+track.volume+'"></label><label class="controls191">投放音效<input id="effects204" aria-label="投放音效音量" type="range" min="0" max="1" step=".01" value="'+fxAmount204+'"></label><label class="controls191">环境音效<input id="ambient205" aria-label="环境音量" type="range" min="0" max="1" step=".01" value="'+soundscape205.volume+'"></label><p class="muted">环境音控制风雨、脚步、鸣叫和水声。只有进入生态球，才能听到附近动物进食和死亡的声音。</p><div class="controls191"><button class="go" id="addMusic">＋ 加入本地音乐</button><button id="clearMusic" '+(scores191.length===3?'disabled':'')+'>移除本地曲目</button></div><p class="muted">支持多选，仅保存在本机。移除不会删除原文件。</p>')
  all('[data-song]').forEach(b=>b.onclick=()=>playSong(+b.dataset.song))
  $('#addMusic').onclick=()=>chooseAudio.click()
  $('#clearMusic').onclick=()=>{
@@ -492,13 +492,13 @@ view.onpointerup=e=>{
  if(w.funds<cost[tool])select(0);plants();hud()
 }
 let hudPending206=false,last=performance.now(),acc=0,dirty=0,slowFrames=0,measured=0,windowTime=0
-function init(){setLayer(-1);stopWatch();$('#toast').hidden=true;acc=dirty=0;blend=1;initEvolution();prepareGlobe();if(!globes.includes(w))globes=[w];normalizePins();syncProjects();mergeStock();buildHabitats();habitatCache.set(w,habitats);select(0);landscape();plants();resetCam();rate=1;paused=false;hud();render(clock)}
+function init(){lifeFX211.reset();setLayer(-1);stopWatch();$('#toast').hidden=true;acc=dirty=0;blend=1;initEvolution();prepareGlobe();if(!globes.includes(w))globes=[w];normalizePins();syncProjects();mergeStock();buildHabitats();habitatCache.set(w,habitats);select(0);landscape();plants();resetCam();rate=1;paused=false;hud();render(clock)}
 function save(key){try{localStorage.setItem(storageBase210+'10.'+key,packStation());return true}catch{return false}}
 function loadSave(key){try{const slot=readStationSave(key);return !!slot&&applyStationSave(slot)}catch{return false}}
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('游戏设置 · 2.0.10','<div class="settings210"><label for="quality">画面质量</label><select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>读档、备份与导入导出在「手册与百科 → 存档」中。</p><div class="reset210"><div><b>重建当前球</b><p>清除本球的生物、地形、扩建和设备。</p></div><button id="reset210">重建…</button></div>')
+ modal('游戏设置 · 2.0.11','<div class="settings210"><label for="quality">画面质量</label><select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>读档、备份与导入导出在「手册与百科 → 存档」中。</p><div class="reset210"><div><b>重建当前球</b><p>清除本球的生物、地形、扩建和设备。</p></div><button id="reset210">重建…</button></div>')
  $('#reset210').onclick=()=>w.pending?showCards():modal('重建当前球？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认重建:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})
  $('#quality').value=quality
  $('#quality').onchange=e=>{setQuality(e.target.value);measured=windowTime=slowFrames=0}
@@ -554,7 +554,7 @@ function frame(now){
  if(guide209.cinematic){last=now;requestAnimationFrame(frame);return}
  let delta=clamp((now-last)/1000,0,.16);last=now
  if(!netMode?.keys&&!paused&&!dlg.open&&!document.hidden&&!w.report&&!w.pending){
- tune(delta);redraw=true
+ lifeFX211.advance(delta);tune(delta);redraw=true
  clock+=delta*Math.sqrt(rate);acc+=delta*rate
  const sliceStart=performance.now()
  acc=Math.min(acc,2)

@@ -209,7 +209,7 @@ function adultStage(k){return (insectStages(k)?.length||1)-1}
 function lifeStage(a){return a.winter204==='卵'?'卵':insectStages(a.k)?.[a.stage??adultStage(a.k)]||webName(a.k)}
 function breedSmall(a,child){
  const parent=smallGenes(a)
- const mate=w.web.patches.find(b=>b!==a&&b!==child&&b.k===a.k&&b.novel===a.novel&&sameSide(a,b)&&b.stage===adultStage(b.k)&&dist(a,b)<2)
+ const mate=w.web.patches.find(b=>b!==a&&b!==child&&b.k===a.k&&b.novel===a.novel&&sameSide(a,b)&&b.stage===adultStage(b.k)&&dist(a,b)<2&&(a.k<22||zone(a,true)===zone(b,true)))
  child.traits=inheritTraits(parent,mate?.traits)
  child.depth09=(a.depth09||0)+1;child.generation=a.generation+1;child.family=a.family;child.parent=a.id;child.clock=0;child.stage=0
  child.exposure=a.exposure.map(n=>n*.78)
@@ -217,7 +217,7 @@ function breedSmall(a,child){
  w.succ.offspring++
 }
 function evolveSmall(a){
- const s=w.succ,k=a.k,water=aquaticTaxon(k),m=micro(a)
+ const s=w.succ,k=a.k,water=aquaticTaxon(k)&&!airHunter211(k),m=micro(a)
  const t=water?w.env.waterTemp:m.temp
  const cold=(taxa[k][2]+taxa[k][3])/2-t
  const stress=[cold/10,(water?75-wetOxygen():60-m.rh)/32,(k===0||k===10)&&!w.env.sun?0:1-a.food,a.risk]
@@ -242,7 +242,7 @@ function evolveSmall(a){
 }
 function advanceSmall(a,activity,meal=0,coldRest=false){
  const k=a.k,t=smallGenes(a),stage=lifeStage(a),water=aquaticTaxon(k)
- const temp=water?w.env.waterTemp:micro(a).temp
+ const temp=water&&!airHunter211(k)?w.env.waterTemp:micro(a).temp
  const pace=clamp((temp-taxa[k][2]+5)/13,.05,1.3)*activity*t[3]
  if(coldRest)return
  const dormant=stage==='卵'||stage==='蛹'
@@ -277,7 +277,8 @@ function advanceSmall(a,activity,meal=0,coldRest=false){
  const centre=nursery||a,spread=nursery?.42:1.7
  for(let i=0;i<5;i++){
  const x=centre.x+(R()-.5)*spread,z=centre.z+(R()-.5)*spread
- if(!(water?wet:land)(x,z)||!sameSide(a,{x}))continue
+ if(!(water?wet:land)(x,z)||!sameSide(a,{x})||k>=22&&zone(a,true)!==zone({x,z},true))continue
+ if(k===23&&enabledLife(4)&&(height(x,z)<=-.35||!cover211({x,z},1.1)))continue
  const mass=a.b*.32
  a.b-=mass;a.clock=0
  const child=addPatch(k,{x,z},mass)

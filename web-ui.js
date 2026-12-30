@@ -5,18 +5,20 @@ function networkDiagram(rows){
  const k=taxa.findIndex(t=>t[0]===n)
  if(n==='铵态氮')return 2
  if(['枯落物','水藻','底泥有机物'].includes(n)||tolerances.slice(7).some(t=>t[0]===n))return 0
- if(k>=0)return [2,8,11].includes(k)?2:1
+ if(k>=0)return [22,23,24].includes(k)?3:[2,8,11,15,18,19,20,25].includes(k)?2:1
  const animal=w.evo.nodes.find(a=>a.name===n)
  return [0,4].includes(animal?.root)?1:2
  }
- const cols=[0,1,2].map(j=>labels.filter(n=>rank(n)===j))
+ const cols=[[],[],[],[]]
+ for(const name of labels)cols[rank(name)].push(name)
+ if(!cols[3].length)cols.pop()
  const h=Math.max(176,Math.max(...cols.map(c=>c.length))*43+38)
  const pos=new Map()
  let nodes=''
- const colors=['#385f39','#146965','#845327']
+ const colors=['#385f39','#146965','#845327','#286687']
  cols.forEach((col,j)=>{
- const x=90+j*260
- nodes+='<text x="'+x+'" y="18" fill="#687d70" font-size="12">'+['植物与碎屑','初级消费者与分解者','捕食、杂食与矿化'][j]+'</text>'
+ const x=90+j*520/(cols.length-1)
+ nodes+='<text x="'+x+'" y="18" fill="#687d70" font-size="12">'+['植物与碎屑','初级消费者与分解者','捕食、杂食与矿化','食鱼动物'][j]+'</text>'
  col.forEach((n,i)=>{
  const y=30+(h-30)*(i+.5)/col.length
  pos.set(n,[x,y])
@@ -24,11 +26,11 @@ function networkDiagram(rows){
  })
  })
  const links=rows.map(([a,b,t,n])=>{
- let [x,y]=pos.get(a),[u,v]=pos.get(b),dir=Math.sign(u-x)||1
- const col=t==='传粉'?'#d28a22':t==='取食'?'#4a9280':t==='矿化'||t==='死亡'?'#9f6842':'#8063bf'
+ let [x,y]=pos.get(a),[u,v]=pos.get(b),dir=Math.sign(u-x)||(x>350?-1:1)
+ const col=t==='传粉'?'#d28a22':t==='取食'?'#4a9280':t==='矿化'||t==='死亡'||t==='捕食残余'?'#9f6842':'#8063bf'
  if(t==='传粉'){y+=8;v+=8}
- let start=x+dir*74,end=u-(u===x?-1:dir)*79
- return '<path d="M'+start+' '+y+' C'+(start+dir*64)+' '+y+' '+(end+(u===x?1:-dir)*64)+' '+v+' '+end+' '+v+'" stroke="'+col+'" fill="none" stroke-width="'+Math.min(4,1.5+Math.sqrt(n)*.65)+'" '+(t==='取食'?'':'stroke-dasharray="5 3"')+' marker-end="url(#edge)"><title>'+escapeText(a+' → '+b+' · '+t+' '+n.toFixed(2))+'</title></path>'
+ const start=x+dir*74,end=u-(u===x?-dir:dir)*79,bend=dir*(u===x?42:Math.min(64,Math.abs(end-start)*.55))
+ return '<path d="M'+start+' '+y+' C'+(start+bend)+' '+y+' '+(end+(u===x?bend:-bend))+' '+v+' '+end+' '+v+'" stroke="'+col+'" fill="none" stroke-width="'+Math.min(4,1.5+Math.sqrt(n)*.65)+'" '+(t==='取食'?'':'stroke-dasharray="5 3"')+' marker-end="url(#edge)"><title>'+escapeText(a+' → '+b+' · '+t+' '+n.toFixed(2))+'</title></path>'
  }).join('')
  return '<svg class="foodChart" viewBox="0 0 700 '+h+'" text-anchor="middle"><defs><marker id="edge" refX="6" refY="3" markerWidth="7" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L7 3 L0 6Z" fill="#57746b"/></marker></defs>'+links+nodes+'</svg>'
 }
@@ -39,24 +41,30 @@ function foodPanel(tab=0,focus=''){
  const names=[...new Set(rows.flatMap(r=>r.slice(0,2)))]
  let content=''
  if(tab===0){
- content='<p>最近 3 个完整日及今天 · 实线从食物指向摄食者，橙色虚线为传粉，紫色为变态或繁殖，棕色为死亡或矿化。点击物种筛选。</p>'+(focus?'<button id="webClear">显示全部 · '+escapeText(focus)+'</button>':'')+networkDiagram(rows)
+ content='<p>最近 3 个完整日及今天 · 实线从食物指向摄食者，橙色虚线为传粉，紫色为变态或繁殖，棕色为死亡、捕食残余或矿化。点击物种筛选。</p>'+(focus?'<button id="webClear">显示全部 · '+escapeText(focus)+'</button>':'')+networkDiagram(rows)
  if(rows.length)content+='<table><tr><th>来源</th><th>去向</th><th>关系</th><th>累计量</th></tr>'+rows.map(([a,b,t,n])=>'<tr><td>'+escapeText(a)+'</td><td>'+escapeText(b)+'</td><td>'+t+'</td><td>'+(t==='传粉'?n+' 次':n.toFixed(3))+'</td></tr>').join('')+'</table>'
  }
- if(tab===1)content='<p>'+(locked?'封闭或结算期间仅可查看。':'点击卡片，随后在球内选择投放位置。每次引入 0.8 单位生物量。')+'　◆ '+w.funds+'　温度单位 °C</p><div class="ggrid">'+taxa.map(([n,type,l,h,a,b,c,tip],k)=>'<button class="gcard" data-release="'+k+'" style="--tone:'+ (aquaticTaxon(k)?'#4a99b1':k===3||k===4?'#9d755a':'#478b5d')+'" '+(locked||w.funds<c?'disabled':'')+'><b>'+n+'<em>◆ '+c+'</em></b><span>'+type+' · '+l+'–'+h+'°</span><span>'+(aquaticTaxon(k)?'溶氧 ≥ '+a+'%':(k===3||k===4?'土水 ':'湿度 ')+a+'–'+b+(k===3||k===4?'':'%'))+'</span><span>'+tip+'</span></button>').join('')+'</div>'
+ if(tab===1)content='<p>'+(locked?'封闭或结算期间仅可查看。':'点击卡片，随后在球内选择投放位置。每次引入 0.8 单位生物量。')+'　◆ '+w.funds+'　温度单位 °C</p><div class="ggrid">'+taxa.map(([n,type,l,h,a,b,c,tip],k)=>'<button class="gcard" data-release="'+k+'" style="--tone:'+ (aquaticTaxon(k)?'#4a99b1':k===3||k===4?'#9d755a':'#478b5d')+'" '+(locked||w.funds<c?'disabled':'')+'><b>'+n+'<em>◆ '+c+'</em></b><span>'+type+' · '+l+'–'+h+'°</span><span>'+(airHunter211(k)?'空气呼吸 · 岸边水域':aquaticTaxon(k)?'溶氧 ≥ '+a+'%':(k===3||k===4?'土水 ':'湿度 ')+a+'–'+b+(k===3||k===4?'':'%'))+'</span><span>'+tip+'</span></button>').join('')+'</div>'
  if(tab===2){
  const data=w.web.days
- content='<p>小型生物按局部种群模拟。折线为最近 14 天的生物量，每行独立缩放。蝌蚪和成蛙合计一种。</p><table><tr><th>种群</th><th>生物量</th><th>变化</th><th>当前限制</th></tr>'+taxa.map(([name],k)=>{
+ content='<p>本表按局部种群统计。折线为最近 14 天的生物量，每行独立缩放。蝌蚪和成蛙合计一种。</p><table><tr><th>种群</th><th>生物量</th><th>变化</th><th>当前限制</th></tr>'+taxa.map(([name],k)=>{
  const group=w.web.patches.filter(a=>a.k===k)
  const v=data.map(x=>x.mass[k]??0).concat(webMass(k))
  const points=v.map((n,i)=>i*110/Math.max(1,v.length-1)+','+(25-23*n/Math.max(.1,...v))).join(' ')
  return '<tr><td>'+name+'</td><td>'+webMass(k).toFixed(2)+'</td><td><svg width="100" height="28" viewBox="0 0 110 28"><polyline points="'+points+'" stroke="#267967" stroke-width="2" fill="none"/></svg></td><td>'+(group.length?[...new Set(group.map(a=>a.reason))].join(' / '):v.some(Boolean)?'已消失':'未引入')+'</td></tr>'
  }).join('')+'</table><p>香农指数和均匀度按各物种生物量占比计算。丰富度相同的生态球，单一物种占比越高，均匀度越低。</p>'
  }
- if(tab===3)content='<h3>食物网观察 · 12 天</h3><p>维持植物或水藻，以及至少三种小型生物。其中需有初级消费者，并保留蚯蚓、腐生真菌、水虱或水生真菌之一。主界面选择「食物网观察」后封闭。</p><div class="box"><b>草甸观察</b><p>先种野花和三叶草，再放野蜂、蚜虫、腐生真菌。等蚜虫建立种群后，引入瓢虫。观察传粉、取食和捕食是否持续。</p></div><div class="box"><b>浅水观察</b><p>先注水并引藻，再栽水草。引入水蚤、水虱与水生真菌，待水蚤充足再少量引入仰泳蝽。岸边留出湿润草地和昆虫。蝌蚪需要足够食物和适宜水质才能变态。</p></div><div class="box"><b>碎屑循环</b><p>植物凋落及生物死亡产生有机碎屑。蚯蚓和真菌利用碎屑，呼吸与矿化将养分送回环境。未引入时仍有基础分解。</p></div><p>研究证据看物种丰富度、摄食联系、均匀度与近 8 天的稳定性。温湿度范围、种群大小与时间均为游戏简化值。</p>'
+ if(tab===3)content='<h3>食物网观察 · 12 天</h3><p>维持植物或水藻，以及至少三种小型生物。其中需有初级消费者，并保留蚯蚓、腐生真菌、水虱或水生真菌之一。主界面选择「食物网观察」后封闭。</p><div class="box"><b>草甸观察</b><p>先种野花和三叶草，再放野蜂、蚜虫、腐生真菌。等蚜虫建立种群后，引入瓢虫。观察传粉、取食和捕食是否持续。</p></div><div class="box"><b>浅水观察</b><p>先注水并引藻，再栽水草。引入水蚤、水虱与水生真菌，待水蚤充足再少量引入仰泳蝽。岸边留出湿润草地和昆虫。蝌蚪需要足够食物和适宜水质才能变态。</p></div><div class="box"><b>谁会吃鱼和鸭？</b><p>水蚤繁盛后再引入青鳉或斑马鱼，用成片水草给小鱼留出藏身处。等鱼群能稳定繁殖，再少量引入一种食鱼动物。欧亚水獭偶尔捕鸭，大型白斑狗鱼也能捕幼鸭。普通翠鸟主要在清水中捕小鱼。点击联系图中的物种，查看实际吃了什么。</p></div><div class="box"><b>碎屑循环</b><p>植物凋落及生物死亡产生有机碎屑。蚯蚓和真菌利用碎屑，呼吸与矿化将养分送回环境。未引入时仍有基础分解。</p></div><p>研究证据看物种丰富度、摄食联系、均匀度与近 8 天的稳定性。温湿度范围、种群大小与时间均为游戏简化值。</p>'
  if(tab===4)content=carryingTable()
  if(hasLake()&&[1,2,4].includes(tab)){
   const food=webMass(5)+w.web.patches.reduce((n,a)=>n+(a.k===7&&a.age<2?a.b:0),0)
   const msg=wetOxygen()<55?'溶氧偏低，先减少有机物负荷，暂缓添加分解者。':food<Math.max(1.6,webMass(11)*3)?'先补充水藻与水蚤，待猎物群稳定再放仰泳蝽。':waterLitter()<1?'沉水碎屑较少，暂缓增加水虱和水生真菌。':'猎物与碎屑充足，可在水蚤附近少量引入仰泳蝽。'
+  const hunters=[22,23,24].filter(k=>webMass(k)>.01).map(webName),shoal=webMass(20)+webMass(25)
+  if(hunters.length||shoal>.01||w.pond.some(p=>p.k<2)){
+   const prey=[...new Set(allRows.filter(([,to,type])=>type==='取食'&&hunters.includes(to)).map(([from])=>from))]
+   const note=hunters.length?(prey.length?'近期猎物 · '+escapeText(prey.join('、')):'近期未见捕食记录，先检查小鱼数量和水域条件。'):!enabledLife(128)?'当前模式保护锦鲤和鸭。先养稳青鳉或斑马鱼，再引入食鱼动物。':'等小鱼稳定繁殖，再少量引入一种食鱼动物。'
+   content='<div class="box"><b>食鱼动物</b>　'+(hunters.join('、')||'尚未引入')+'<p>青鳉与斑马鱼生物量 '+shoal.toFixed(1)+' · '+note+'</p></div>'+content
+  }
   content='<div class="box"><b>浅水食物链</b>　猎物 '+food.toFixed(1)+' · 仰泳蝽 '+webMass(11).toFixed(1)+' · 底泥有机物 '+waterLitter().toFixed(1)+'<p>'+msg+'</p></div>'+content
  }
  if(tab!==4&&(tab===1||tab===2||webMass(2)||w.study.active?.targets.includes('t1')))content='<div class="box"><b>蚜虫与瓢虫</b><p>'+aphidGuide()+'</p></div>'+content
@@ -139,6 +147,36 @@ function pollinator207(a,s,phase){
  const bed=robotFloor(x,z)
  return {x,z,y:Math.max(bed+.12*s,p.h+.075*s*Math.sin(phase*2)),bed,s,phase,fly:true,grounded:false}
 }
+// River birds rest on an actual bank or canopy, never suspended over
+// open water. Cache the search while the water cell and shoreline stay put.
+const roosts211=new WeakMap()
+function riverPerch211(a,s){
+ let p=roosts211.get(a)
+ if(!p||ground!==p.ground||p.revision!==plantRevision||p.x!==a.x||p.z!==a.z||p.divider!==w.evo.divider){
+  p={x:a.x,z:a.z,ground,revision:plantRevision,divider:w.evo.divider,seat:null}
+  roosts211.set(a,p)
+  for(let r=0;r<=5&&!p.seat;r++)for(const [dx,dz] of ring207){
+   const u=a.x+dx*.127*r,v=a.z+dz*.127*r
+   if(u*u+v*v>19.05||!sameSide(a,{x:u}))continue
+   const bed=robotFloor(u,v),base=Math.max(bed,waterline)+.106*s
+   const h=flightHeight205(u,v,s,base,true)
+   if(bed>.134&&h===base&&!blocked(u,h,v,.107*s)){
+    p.seat={x:u,y:bed+.093*s,z:v,grounded:true};break
+   }
+   if(h>base+.046*s&&!blocked(u,h,v,.043*s)){
+    p.seat={x:u,y:h,z:v,grounded:false};break
+   }
+   if(!r)break
+  }
+ }
+ return p.seat
+}
+function bite211(a){
+ return a&&typeof lifeFX211!=='undefined'?lifeFX211.bite(a):0
+}
+function dive211(a){
+ return a&&!a.rest20&&typeof lifeFX211!=='undefined'?(lifeFX211.strike?.(a)??lifeFX211.bite(a)):0
+}
 function patchPose(a,t){
  const k=a.k,water=aquaticTaxon(k),fly=!a.winter204&&(k===0||k===10)&&w.env.sun>0&&lifeStage(a)==='成虫'
  const s=clamp(Math.sqrt(a.b),.55,1.35)/scaleWorld()
@@ -147,6 +185,23 @@ function patchPose(a,t){
   const prev=a.prev20,f=prev?clamp((w.day-prev[2]+blend*.025)*4,0,1):1
   const x=prev?prev[0]+(a.x-prev[0])*f:a.x,z=prev?prev[1]+(a.z-prev[1])*f:a.z
   const bed=robotFloor(x,z),bask=k===19&&w.env.sun>.3&&bed>-.3
+  if(k===24){
+   const seat=a.rest20&&riverPerch211(a,s)
+   if(seat)return {...seat,s,phase,fly:false,bed:robotFloor(seat.x,seat.z)}
+   const plunge=dive211(a)
+   const altitude=(.48+.070*Math.sin(phase*1.8))*(1-plunge)+.057*plunge
+   const y=flightHeight205(x,z,s,Math.max(waterline+altitude*s,bed+.16*s),false)
+   return {x,y,z,s,phase,fly:true,bed,grounded:false}
+  }
+  if(k===22){
+   const active=!a.rest20,dip=active?clamp((Math.sin(phase*.57)-.52)*2.1,0,1):0
+   const y=waterline-s*(.042+.011*Math.sin(phase*2.5)+.285*dip*dip*(3-2*dip))
+   return {x,y,z,s,phase,fly:false,bed,grounded:false}
+  }
+  if(k===23||k===25){
+   const y=k===25?waterline-(.098+.018*Math.cos(phase))*s:waterline-(a.stalk211?.25:.18+.024*Math.sin(phase))*s
+   return {x,y,z,s,phase,fly:false,bed,grounded:false}
+  }
   const up=k===18&&!a.rest20?.62+.16*Math.sin(phase):0
   const y=k===21?bed+.083*s*faunaScale202[7]:water?bask?.078:Math.max(bed+.04,-.12+.018*Math.sin(phase)):bed+s*(up||((k===15&&a.curl20?.1:.087)*faunaScale202[k-14]))
   const perch=k===18?flightHeight205(x,z,s,y,a.rest20):y
@@ -164,7 +219,7 @@ function inspectPatch(a){
  smallGenes(a)
  const [name,group,lo,hi,l,h,cost,tip]=taxa[a.k],m=micro(a),water=aquaticTaxon(a.k)
  const [reason,pressure]=webSite(a.k,a)
- const site=water?waterLabel()+' · 溶氧 '+Math.round(wetOxygen())+'%':'气温 '+m.temp.toFixed(1)+' °C · 湿度 '+Math.round(m.rh)+'% · 土水 '+Math.round(m.soil)
+ const site=airHunter211(a.k)?'气温 '+m.temp.toFixed(1)+' °C · 空气氧气 '+oxygen().toFixed(1)+'%':water?waterLabel()+' · 溶氧 '+Math.round(wetOxygen())+'%':'气温 '+m.temp.toFixed(1)+' °C · 湿度 '+Math.round(m.rh)+'% · 土水 '+Math.round(m.soil)
  const progress=a.k===7?'变态进度 '+Math.min(100,Math.floor(a.age*20))+'% · 还需足够生物量和湿润岸边':a.k===8?'繁殖进度 '+Math.min(100,Math.floor(a.age/6*100))+'% · 还需食物和合适的水域':'适宜温度 '+lo+'–'+hi+' °C'
  wide(name+' · 种群 #'+a.id,'<div class="career"><b>'+group+' · 生物量 '+a.b.toFixed(2)+'</b><b>'+a.reason+'</b></div><p>'+tip+'</p><div class="box">'+site+'<br>'+progress+'<br>'+lifeStage(a)+' · F'+a.generation+' · 亲代 '+(a.parent?'#'+a.parent:'初始种群')+'</div>'+traitBars(smallLabels,a.traits)+'<p>环境压力 '+Math.round(pressure*100)+'%'+(pressure>.01?' · '+reason:'')+'　近期连续缺食 '+(a.hungry||0).toFixed(1)+' 天</p><p>一个模型代表当地一个种群。生物量随摄食、繁殖、代谢和捕食变化。</p>',{...observationActions205(a),查看联系:()=>foodPanel(0,name),种群监测:()=>foodPanel(2)})
 }
@@ -192,8 +247,8 @@ function drawWebLife(t,d){
   const floor=robotFloor(x,z)
   if(grounded)y+=floor-bed
   y=Math.max(floor+.02,y+reaction.fly)
-  if(k===18&&reaction.fly>.036)y=flightHeight205(x,z,s,y,false)
-  if(fly&&blocked(x,y,z,.126*s)){
+  if((k===18||k===24)&&reaction.fly>.036)y=flightHeight205(x,z,s,y,false)
+  if(fly&&k<14&&blocked(x,y,z,.126*s)){
    const clear=pollinator207(a,s,t*1.6+a.id*17)
    x=clear.x;y=clear.y;z=clear.z
    reaction.x=x;reaction.z=z;reaction.fly=0
@@ -202,14 +257,37 @@ function drawWebLife(t,d){
   bed=floor;phase+=reaction.dodge*3.6+(reaction.signal||0)*1.79
   reaction.y=y
  }
- if(hasLake()&&(k===5||k===7||k===11||k===20)){
+ if(hasLake()&&(k===5||k===7||k===11||k===20||k===22||k===23||k===25)){
   const pos=contact206.swimmer(a,x,k===11?.025:y,z,s)
-  x=pos.x;y=pos.y;z=pos.z;s=pos.s
+  x=pos.x;z=pos.z;s=pos.s
+  // Otters are surface breathers. Let their muzzle clear the waterline.
+  if(k===22){
+   y=pos.y=Math.max(pos.y,y-.14*s*(reaction?.signal||0))
+   if(y>waterline-.11*s&&!a.rest20)nature205.wake(a,x,z,.42)
+  }else y=pos.y
   if(reaction){reaction.x=x;reaction.z=z;reaction.y=y}
  }
+ // The bill extends in front of the feet. Pull up early over a shoal
+ // even if there is enough water directly below the body.
+ const plunge=k===24&&fly?dive211(a):0
+ if(plunge>.10){
+  const yaw=reaction?.dir??dir,pitch=.26+.9*plunge,size=faunaScale202[10]*s
+  const reach=(.31*Math.cos(pitch)+.131*Math.sin(pitch))*size
+  const drop=(.31*Math.sin(pitch)-.081*Math.cos(pitch))*size
+  const sn=Math.sin(yaw),cs=Math.cos(yaw)
+  const u=x+sn*reach,v=z+cs*reach,pad=.05*s
+  y=Math.max(y,Math.max(robotFloor(u,v),robotFloor(u+cs*pad,v-sn*pad),robotFloor(u-cs*pad,v+sn*pad))+drop+.019*s)
+  const span=(.315-.16*plunge)*size
+  for(const j of [-1,1]){
+   const wx=x+cs*span*j-sn*.072*size,wz=z-sn*span*j-cs*.072*size
+   y=Math.max(y,robotFloor(wx,wz)+(.225-.114*plunge)*size)
+  }
+  if(reaction)reaction.y=y
+ }
+ if(k===24&&y<waterline+.12*s)nature205.wake(a,x,z,.36)
  if(window206.clipped&&following?.a!==a&&window206.outside(x,y,z,(k>=14?.46:.29)*s))continue
  const stage=lifeStage(a)
- if(grounded&&k>=14&&k<=18){
+ if(grounded&&(k>=14&&k<=18||k===24)){
   const pos=contact206.place(a,x,z,reaction?.dir??dir,s,true)
   x=pos.x;z=pos.z
   const floor=robotFloor(x,z)
@@ -219,13 +297,17 @@ function drawWebLife(t,d){
  }
  if(grounded)support202(x,bed,z,.085*s,a)
  life.target(a);patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction,dir);life.target(null);inclined202=false
+ if(typeof lifeFX211!=='undefined')lifeFX211.crumbs(d,a,x,y,z,reaction?.dir??dir,s)
  }
 }
 let gentle195=false
 try{gentle195=localStorage.getItem('habitat.gentle195')==='1'}catch{}
 const charms195=[0xe9ac35,0x89bd59,0xd35742,0xb98361,null,0x489cce,null,null,null,0x4ba56c,0xe49235,0x5878b5,0x8499ac]
 function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0){
- if(k>=14)return faunaShape20(d,k,x,y,z,s,phase,reaction?.dir??dir,a?.rest20,a?.curl20||k===15&&reaction?.tuck>.5,reaction)
+ const bite=bite211(a)
+ if(k>=22)return riverShape211(d,k,x,y,z,s,phase,reaction?.dir??dir,a,fly,reaction,bite)
+ if(k>=14)return faunaShape20(d,k,x,y,z,s,phase,reaction?.dir??dir,a?.rest20,a?.curl20||k===15&&reaction?.tuck>.5,reaction,bite)
+ if(bite&&k!==4&&k!==13)phase+=.72*bite
  if(gentle195&&charms195[k]){
   const c=charms195[k],tilt=.16*Math.sin(phase)
   d('gem',c,x,y,z,.103*s,.096*s,.099*s,0,phase*.3,tilt)
@@ -270,7 +352,7 @@ function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0)
  }else{
  const hue=[0xe6a528,0x8cbe39,0xe04635,0,0,0,0,0,0,0x80a13e,0xffbc33][k]
  d('rock',hue,x,y,z,.093*s,.063*s,.067*s)
- d('rock',0x253c34,x+.079*s,y,z,.046*s)
+  d('rock',0x253c34,x+(.079+.014*bite)*s,y-.021*s*bite,z,.046*s)
  for(let j of [-1,1]){
  if(fly)d('rock',0xe4f9ff,x,y+.063*s,z+j*.065*s,.044*s,.018*s,.098*s,.55*Math.sin(phase*13))
  if(k===2||fly)d('rock',0x342e2e,x+j*.037*s,y+.05*s,z,.017*s,.018*s,(fly?.047:.016)*s)
@@ -289,6 +371,11 @@ function patchShape(d,k,x,y,z,s,phase,fly,stage,a,reaction=null,dir=a?.dir20??0)
 function carryingTable(){
  const q=limits(true),hints=['草丛 → 兔 → 狐，先恢复地被','先让兔群稳定繁殖，给越冬和幼狐留足猎物','水藻、水蚤与蝌蚪，保留浅岸','浅水滤食藻类、水蚤与螺，留出湖岸','保留灌木与草地，和兔分摊嫩叶']
  const links=['野花与三叶草提供花蜜','三叶草、野花、莎草与灌木','先建蚜虫群，留足繁殖空间','保湿表土，留枯落物','与蚯蚓共享枯落物','给水藻留光，减少鱼群','保留藻类和适宜水质','留有藻类的浅水及湿岸','岸边搭配蚱蜢、蚜虫与蚯蚓','草地配野花，避免与兔争食','成虫需花源，幼虫需蚜虫','先建立水蚤群，水草可为猎物提供庇护','与水生真菌共享底泥有机物，避免鱼群过密','保留底泥有机物和溶氧，搭配水虱']
+ links[22]='鱼虾是主要食物，保留有植被遮蔽的岸线'
+ links[23]='先建立小鱼群。严格繁殖条件下，产卵需要春季浅水草带和 4–16 °C 水温'
+ links[24]='清澈浅水搭配青鳉和米虾，岸旁保留树木'
+ links[25]='水蚤与藻类供食，浅水草丛供附卵和躲藏'
+ if(enabledLife(128)&&(q.patches[22]||q.patches[23]))hints[3]+='。幼鸭有被捕食的风险'
  const plants=['留草地供兔和蚱蜢','间隔种植，避免遮蔽草地','','冷凉湿地，减少遮阴','与仙人掌共用干地','乔木下保湿','给蚜虫和鹿留嫩叶','浅水留光，保留开阔水面','干燥向阳，减少灌水','留出林窗给蕨类','配野蜂和食蚜蝇','供蚜虫取食，配传粉者','种在湿岸，给水生动物提供庇护']
  const ids=allIds(),present=new Set(ids.filter(id=>quantity(id)>.01))
  const rows=ids.sort((a,b)=>Number(present.has(b))-Number(present.has(a))).map(id=>{
@@ -317,8 +404,8 @@ function carryingTable(){
  return '<p>按当前水陆面积、食物、氧气和适生条件估算。每行假定其他种群保持现状，共享资源不能重复分配。自然繁殖受资源与环境限制。人工投放上限含已有数量，仅按空间计算。过量投放会加剧竞争。观赏模式保护名册动物，资源不足仍会限制繁殖。</p><table><tr><th>物种</th><th>当前</th><th>建议量</th><th>投放上限</th><th>搭配与限制</th></tr>'+rows.join('')+'</table>'
 }
 
-const faunaScale202=[1.06,.94,.76,.73,.86,1,.77,.65]
-function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
+const faunaScale202=[1.06,.94,.76,.73,.86,1,.77,.65,1,1,.87,.65]
+function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null,bite=0){
  const coat=[0xc46831,0xa87148,0xdfa565,0xad6549,0xf7c433,0x718143,0x669cab,0xe86447][k-14],ink=0x243532,cream=0xffedc2
  const sn=Math.sin(dir),cs=Math.cos(dir),beat=rest&&!(reaction?.dodge)?0:Math.sin(t*4.4)
  const calm=reaction?.calm||0,alert=reaction?.alert||0,tuck=reaction?.tuck||0
@@ -326,13 +413,14 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  const twitch=Math.max(0,Math.sin(t*1.36))*Math.sin(t*6)+.57*wiggle
  const wag=.032*(Math.sin(t*2.4)+.64*alert)+.046*wiggle+.044*calm
  const glance=(reaction?.look||0)*.52
- const headMove=.008*twitch+.026*alert-.015*calm+(k===18?.014*wiggle:0)
+ const headMove=.008*twitch+.026*alert-.015*calm+(k===18?.014*wiggle:0)-.046*bite
  const blink=k<19&&!roll&&((t%5.85)<.13||calm>.63)
  s*=faunaScale202[k-14]
  function part(c,u,v,h,l,m,n,rx=0,type='cube',paw=false){
   let face=dir
   if(!paw&&k<=19&&h>=.10&&!(k===15&&roll)){
    v+=headMove-(k===19?.025*tuck:k===15?.021*tuck:0)
+   h+=.021*bite
    if(k===16||k===17)h+=k===16?.014*wiggle:-.021*signal
    if(k===15)h-=.041*tuck
    if(k===18)u+=.023*signal
@@ -351,6 +439,7 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
   const fish=k===20
   part(coat,0,0,0,.062,.071,.19,0,'rock')
   part(coat,.045*beat,0,-.17,.075,.075,.086,0,'gem')
+  if(bite)part(ink,0,-.012,.177,.029,.024*bite,.023)
   for(const j of [-1,1]){
    part(ink,j*.037,.02,.117,.024,.026,.023)
    if(fish)for(let r=-1;r<=1;r++)part(0x244460,j*(.054-.01*Math.abs(r)),r*.024,0,.009,.012,.2)
@@ -384,4 +473,116 @@ function faunaShape20(d,k,x,y,z,s,t,dir=0,rest=false,roll=false,reaction=null){
  }else if(k===15){
   for(let r=-1;r<=1;r++)for(let j=-1;j<=1;j++)part(j?0x724332:0x925e40,j*.058,.08,r*.067,.052,.13,.05,-.5,'pine')
  }else if(!turtle)part(bird?ink:coat,0,.013,-.168,bird?.075:.024,.024,k===16?.23:.145,.2)
+}
+
+// The world, field guide and warehouse use the same primitive rig. Local
+// +Z is the snout; all strokes are visual and never advance the simulation.
+function riverShape211(d,k,x,y,z,s,t,dir,a,fly,reaction,bite){
+ const sn=Math.sin(dir),cs=Math.cos(dir),ink=0x172931,milk=0xfff3d6
+ const startle=(reaction?.signal||0)+(reaction?.dodge||0)
+ const rest=a?.rest20&&!startle
+ const blink=a&&(t%6.1<.115||rest)
+ s*=faunaScale202[k-14]
+ // Tuck the kingfisher's wings and turn the whole body into the dive.
+ const plunge=k===24?dive211(a):0
+ const pitch=k===24?(fly?.26:.06)+.90*plunge:0
+ const cp=Math.cos(pitch),sp=Math.sin(pitch)
+ function part(c,u,v,h,l,m,n,rx=0,type='cube',yaw=0,roll=0,foot=false){
+  if(pitch){const old=h;h=h*cp+v*sp;v=v*cp-old*sp}
+  d(type,c,x+s*(cs*u+sn*h),y+s*v,z+s*(cs*h-sn*u),s*l,s*m,s*n,rx+pitch,dir+yaw,roll,foot)
+ }
+ if(k===22){
+  // Otter: paired paddles, tapered tail, cheek pads, nose and ears.
+  const brown=0x9f6039,dark=0x6b3d28,chest=0xf4cb8b
+  const paddle=rest?.12:Math.sin(4.2*t+startle)
+  const sway=(rest?.009:.037+.014*startle)*Math.sin(t*2.4)
+  const lift=.085+.008*paddle-.042*bite+.013*(reaction?.alert||0)
+  const face=.16+.014*bite
+  part(brown,0,0,-.018,.108,.092,.189,0,'rock')
+  part(chest,0,-.011,.083,.081,.079,.116,-.14,'rock')
+  part(dark,sway*.48,.001,-.201,.095,.075,.15,-.06,'cube',-sway*3)
+  part(dark,sway,.007,-.302,.047,.043,.104,.12,'cube',-sway*5)
+  part(brown,0,lift,face,.208,.159,.159)
+  part(chest,0,lift-.026,face+.078,.153,.070,.038)
+  for(const j of [-1,1]){
+   part(dark,j*.086,lift+.073,face-.033,.050,.052,.041)
+   part(0xdf9766,j*.086,lift+.075,face-.011,.027,.028,.007)
+   part(ink,j*.061,lift+.020,face+.081,.025,blink?.006:.032,.015)
+   if(!blink)part(milk,j*.061-.005,lift+.028,face+.090,.008,.008,.004)
+   part(milk,j*.028,lift-.016,face+.095,.061,.040,.029)
+   part(0x603a28,j*.076,lift-.018,face+.098,.054,.004,.004,0,'cube',0,j*.11)
+   part(dark,j*.089,-.032+.015*paddle,.104-.029*paddle,.049,.042,.103,.38*paddle,'cube',j*.21)
+   part(dark,j*.075,-.033-.019*paddle,-.144,.056,.038,.121,-.28*paddle,'cube',-j*.28)
+  }
+  part(ink,0,lift+.002,face+.11,.039,.027,.022)
+  part(dark,0,lift-.039-.009*bite,face+.099,.026,.008+.018*bite,.008)
+  return
+ }
+ if(k===24){
+  // Kingfisher: blue mantle, copper breast, pale throat and a long bill.
+  const teal=0x10758b,blue=0x149ec7,azure=0x5cddeb,orange=0xf09238
+  const flying=fly||reaction?.fly>.02
+  const flap=flying?Math.sin(t*12)*.9:0
+  const open=flying?1-.76*plunge:0
+  part(teal,0,.018,-.019,.094,.115,.137,.15,'rock')
+  part(orange,0,.005,.044,.077,.100,.092,.24,'rock')
+  part(blue,0,.046,-.142,.083,.034,.133,.16)
+  part(blue,0,.135,.062,.17,.135,.159)
+  part(teal,0,.188,.048,.176,.044,.160)
+  part(milk,0,.078,.109,.116,.045,.079)
+  for(const j of [-1,1]){
+   part(azure,j*.052,.211,.077,.018,.009,.085)
+   part(milk,j*.085,.108,.034,.011,.048,.053)
+   part(orange,j*.086,.123,.087,.014,.046,.062)
+   part(ink,j*.061,.153,.142,.030,blink?.005:.032,.012)
+   if(!blink)part(milk,j*.061-.005,.160,.149,.009,.010,.005)
+   part(0xda5d2a,j*.044,-.086,.02,.024,.032,.038,open?.24*open:-pitch,'cube',0,0,true)
+   const spread=.092*open
+   part(teal,j*(.086+spread*Math.cos(flap)),.026+spread*Math.sin(flap),-.042,.047+.163*open,.112-.08*open,.165,.33*(1-open),'cube',0,j*flap)
+   part(0x175386,j*(.109+1.87*spread*Math.cos(flap)),.027+1.87*spread*Math.sin(flap),-.073,.018+.071*open,.076-.057*open,.121,.35*(1-open),'cube',0,j*flap)
+  }
+  part(ink,0,.139,.219,.046,.024,.174,.047)
+  part(0x974834,0,.12-bite*.013,.211,.038,.013,.152,.01+.132*bite)
+  return
+ }
+ // Fish tails swing about the caudal peduncle. A pike holds still
+ // between short strikes. Medaka have a much quicker, smaller tail beat.
+ const pike=k===23,bend=(pike?.22:.37)*Math.sin(t*(pike?3.5:7.1)+startle)*(rest?.14:a?.stalk211&&!bite?.16:1+.9*bite)
+ const tail=Math.sin(bend)
+ if(pike){
+  const olive=0x6c8945,green=0x416641,lemon=0xf4d688,fin=0xc98542
+  part(olive,0,0,-.025,.077,.078,.227,0,'rock')
+  part(green,0,.05,-.024,.090,.042,.306)
+  part(0xf7e4ae,0,-.044,.04,.092,.049,.276)
+  part(olive,0,.004,.149,.13,.092,.124)
+  part(olive,0,.004,.242,.099,.038,.107,.034)
+  part(lemon,0,-.026-.015*bite,.237,.101,.022,.134,.03+.26*bite)
+  part(green,0,.075,-.137,.021,.061,.081,.47)
+  part(fin,0,-.067,-.129,.018,.052,.078,-.38)
+  for(const j of [-1,1]){
+   part(lemon,j*.066,.024,.181,.012,.044,.044)
+   part(ink,j*.071,.024,.189,.014,.029,.024)
+   for(let i=0;i<4;i++)part(lemon,j*(.072-.004*Math.abs(i-2)),i%2?.019:-.006,.075-i*.056,.012,.026,.016,.47)
+   part(fin,j*.063,-.042,.056,.018,.034,.09,-.28,'cube',j*.44)
+  }
+ }else{
+  const coral=0xff994b,gold=0xffcc61
+  part(gold,0,0,0,.065,.079,.169,0,'rock')
+  part(coral,0,.046,-.021,.076,.045,.198)
+  part(milk,0,-.031,.041,.060,.052,.124,0,'rock')
+  part(coral,0,.01,.141,.076,.047,.052)
+  part(ink,0,.013,.17,.041,.009+.015*bite,.006)
+  for(const j of [-1,1]){
+   part(0xa9eee9,j*.050,.023,.089,.024,.061,.056)
+   part(ink,j*.058,.023,.095,.025,.042,.039)
+   part(milk,j*.069,.032,.103,.008,.013,.012)
+   part(0xffae51,j*.06,-.018,-.024,.018,.046,.078,-.34,'cube',j*.35)
+  }
+ }
+ const hinge=pike?-.19:-.135
+ part(pike?0x688046:0xffc163,-.034*tail,0,hinge-.029,.054,.058,.093,0,'cube',bend)
+ for(const j of [-1,1]){
+  part(pike?0xd78936:0xff9141,-.102*tail,j*(pike?.038:.030),hinge-.101*Math.cos(bend),
+    .026,pike?.058:.042,pike?.100:.079,j*.55,'cube',bend)
+ }
 }

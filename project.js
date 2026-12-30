@@ -41,7 +41,7 @@ function subjectName(id){
  const k=+id.slice(1)
  return id[0]==='p'?tolerances[7+k][0]:id[0]==='t'?taxa[k][0]:tolerances[k][0]
 }
-function needWater(id){return ['a2','a3','t5','t6','t7','t8','t11','t12','t13','t19','t20','t21','p7','algae'].includes(id)}
+function needWater(id){return ['a2','a3','t8','p7','algae'].includes(id)||id[0]==='t'&&aquaticTaxon(+id.slice(1))}
 function makeQuestion(i,tier,focus){
  const [field,name,choices,key,a,b,links]=designs[i]
  const available=choices.filter(v=>v!=='a3'&&v!=='a4'||has(v==='a3'?'duck':'deer'))

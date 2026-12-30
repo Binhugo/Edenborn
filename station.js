@@ -171,7 +171,7 @@ function alerts(){
    if((worst.get(a.k)?.score??-1)<score)worst.set(a.k,{a,score})
   }
   for(const {a} of worst.values()){
-   const site=micro(a),why=a.reason,water=aquaticTaxon(a.k)
+   const site=micro(a),why=a.reason,water=aquaticTaxon(a.k)&&!airHunter211(a.k)
    const value=why==='温度'?(water?e.waterTemp:site.temp).toFixed(1)+' °C':
     why==='空气湿度'?Math.round(site.rh)+'%':why==='溶氧'?Math.round(wetOxygen())+'%':
     why==='土壤水分'||why==='土壤过干'?Math.round(site.soil):why==='食物不足'?(a.hungry||0).toFixed(1)+' 天':'生物量 '+a.b.toFixed(2)

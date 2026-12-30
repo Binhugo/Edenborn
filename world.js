@@ -507,7 +507,7 @@ function render(t){
  const night=(.52*(1-light)**2).toFixed(2)
  if(night!==lastNight){sky.style.setProperty('--night',night);lastNight=night}
  nature205.tick(t,light)
- life.clear();let d=life.draw
+ lifeFX211.capture();life.clear();let d=life.draw
  if(!scenic&&!waterView&&performance.now()<rimUntil20){
   const radius=4.38*(w.lastArea20||.8)
   for(let i=0;i<84;i++){
@@ -583,6 +583,7 @@ function render(t){
  if(w.env.temp<0&&w.env.rainfall)for(let i=0;i<100;i++)d('gem',0xffffff,Math.cos(i*34)*2.8+.15*Math.sin(t+i),3-(i*.36+t*.45)%2.65,Math.sin(i*7)*2.44,.029)
  if(w.env.rainfall&&w.env.temp>=0)for(let i=0;i<130;i++)d('cube',0x91edff,Math.cos(i*21)*3,3-(i*.83+t*3)%3,Math.sin(i*7)*2.6,.014,.18,.014)
  drawWebLife(t,d)
+ lifeFX211.finish(d)
  if(waterView)wildlife205.glints(d)
  life.finish()
  if(!waterView&&watchAnimal)followAnimalCamera();paintHabitat();drawSurface();if(waterView)return renderDive(t);renderer.render(scene,cam)
@@ -661,7 +662,8 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const {k,id}=a,cr=Math.cos(r),sr=Math.sin(r)
  const stalk=a.action==='潜伏'
  const rest=a.action==='休息'||a.action==='孵卵'
- const feeding=a.action==='饮水'||a.action==='吃草'||a.action==='吃树叶'||a.action==='底栖觅食'||a.action==='浅水滤食'||a.action==='取食残余'||a.action==='亲代哺育'
+ const chew=!far&&d===life.draw?lifeFX211.bite(a):0
+ const feeding=chew>0||a.action==='饮水'||a.action==='吃草'||a.action==='吃树叶'||a.action==='底栖觅食'||a.action==='浅水滤食'||a.action==='取食残余'||a.action==='亲代哺育'
  const signal=reaction?.signal||0,beat=signal?signal*Math.sin(12*nature205.elapsed+id):0
  const calm=reaction?.calm||0,alert=reaction?.alert||0,startle=reaction?.dodge||0
  const blink=!far&&((t+.73*id)%3.76<.114||calm>.54&&!a.wild)
@@ -676,7 +678,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const stepAngle=.49*gait*Math.sin(cycle)
  const breathing=far?0:Math.sin(t*(resting?2.65:3.75)+id)
  const sniff=far?0:Math.sin(7*t+id)*Math.max(0,Math.sin(t*1.24+id))
- const pitch=eating*((deer?1.34:duck?1.11:.86)+.073*Math.sin(t*4+id))*(1-alert)
+ const pitch=chew*(deer?.088:duck?.156:.107)+eating*((deer?1.34:duck?1.11:.86)+.073*Math.sin(t*4+id))*(1-alert)
   +(1-eating)*(.18*low+(stalk?.23:0)+.043*sniff)-.24*alert+(deer?.17:k?.047:.075)*calm
  const yaw=(reaction?.look||0)+.12*beat+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
@@ -705,12 +707,24 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
   if(!paw&&!fish)v+=.003*breathing*(1-low)
   d(type,c,x+s*(u*cr+h*sr),y+s*(v+jump),z+s*(h*cr-u*sr),l*s,m*s,n*s,rx,face,rz,paw&&jump<=0)
  }
+ function muzzle(u,v,h){
+  if(!chew)return
+  const pivot=deer?.35:duck?.125:.18,neck=deer?.131:.09
+  const along=h-neck,up=v-pivot
+  const f=fish?h:neck+(up*sp+along*cp)*cy
+  const side=fish?u:u+(up*sp+along*cp)*sy
+  const top=(fish?v:pivot+up*cp-along*sp)+jump
+  life.target(null)
+  lifeFX211.crumbs(d,a,x+s*(side*cr+f*sr),y+s*top,z+s*(f*cr-side*sr),r,s,true)
+  life.target(a)
+ }
  let coat=pigment(a),length=a.dna[7],pattern=a.dna[8]
  if(a.shine)part(0x7ceeff,0,a.wild&&k===0?.26:.86,0,.05,.085,.05,0,0,'gem')
  if(a.wild){
  if(k===0){
  jump=.008*Math.sin(t*3+id)
  part(coat,0,.036,0,.077,.055,.155,0,0,'rock')
+ if(chew){part(0xffba70,0,.026-chew*.011,.143,.025,.009+.008*chew,.022,0,0,'rock');muzzle(0,.018,.162)}
  if(!far)part(0xfff6c2,0,.04,.036,.079,.059,.03*pattern,0,0,'rock')
  part(0xef6422,(d===life.draw?fishBodies205.get(a)?.tail:null)??tailOffset207(a,t,reaction,bank),.035,-.144,.094*length,.034,.076*length,0,0,'gem')
  if(!far)for(let j of [-1,1])part(0x394040,j*.039,.068,.066,.018,.018,.018)
@@ -718,7 +732,8 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  jump=.012*Math.sin(t*3+id)
  part(0xe7ddd1,0,.096,0,.174,.119,.248,0,0,'rock')
  part(coat,0,.245,.14,.118,.128,.112,0,0,'rock')
- part(0xffad23,0,.223,.265,.124,.041,.121*length)
+ part(0xffad23,0,.223,.265,.124,.041-.014*chew,.121*length)
+ if(chew){part(0xdd8616,0,.208-chew*.015,.264,.112,.015,.114*length,.26*chew);muzzle(0,.202,.315)}
  for(let j of [-1,1]){
  part(0x282724,j*.085,.267,.201,.028,blink?.006:.03,.03)
  part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank-.11*signal,j*(.4*startle+.08*Math.sin(cycle)*gait),'rock')
@@ -729,6 +744,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(coat,0,.509,.221,.19,.35,.17,-.33)
  part(coat,0,.678,.316,.224,.197,.28)
  part(0x44332a,0,.64,.459,.118,.067,.039)
+ if(chew){part(0xd69352,.012*chew,.588-chew*.023,.391,.137,.044,.14,.1*chew);muzzle(0,.59,.461)}
  for(let j of [-1,1]){
  part(0x35251e,j*.106,.71,.376,.032,blink?.008:.04,.034)
  if(a.age==null||stageOf(a)!=='幼年'){part(0x75432a,j*.111,.85,.236,.035,.255,.039,0,-j*.38)
@@ -746,7 +762,8 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(c,0,.16,0,.245,.225,k?.45:.3)
  if(pattern>1.04)for(let q of [-1,1])part(pattern>1.19?0x553a2e:0xfff0d4,q*.083,.274,-.056,.068,.016,.082)
  part(c,0,.262,.15,.235,.194,.205)
- part(0xfff9ed,0,.22,.268,.14,.09,.07)
+ part(0xfff9ed,0,.22+.006*chew,.268,.14,.09,.07)
+ if(chew){part(0xffeed9,.008*chew,.193-chew*.011,.27,.109,.046,.062,.12*chew);muzzle(0,.191,.314)}
  part(0x35292c,0,.25,.31,.044,.038,.027)
  for(let j of [-1,1]){
  part(0x252631,j*.074,.29,.257,.036,blink?.009:.05,.022)

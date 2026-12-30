@@ -145,14 +145,14 @@ function detailedAdvice(r){
  if(k>=0){
  const p=w.web.patches.find(a=>a.k===k&&a.id===r.patchId)||w.web.patches.filter(a=>a.k===k).sort((a,b)=>b.risk-a.risk)[0]
  if(p){
- const m=micro(p),water=aquaticTaxon(k),[,,lo,hi,l,h]=taxa[k],cold=((p.traits?.[0]??1)-1)*16,dry=((p.traits?.[1]??1)-1)*30
+ const m=micro(p),water=aquaticTaxon(k)&&!airHunter211(k),[,,lo,hi,l,h]=taxa[k],cold=((p.traits?.[0]??1)-1)*16,dry=((p.traits?.[1]??1)-1)*30
  temp(water?e.waterTemp:m.temp,lo-cold,hi-cold,water)
  if(water){air(true,l-dry);waterIssues(k===6?7:6.4)}
- else{air(false,16);if(k===3||k===4)soil(m.soil,Math.max(k===4?33:0,l-dry),h-dry*.4);else rh(m.rh,l-dry,h-dry*.4)}
+ else{air(false,16);if(k===3||k===4)soil(m.soil,Math.max(k===4?33:0,l-dry),h-dry*.4);else if(!airHunter211(k))rh(m.rh,l-dry,h-dry*.4)}
  if(k===8&&(!m.bank||!hasLake()))issues.push(['岸边干燥','增加湿润的浅水岸带。'])
  }
- const foods=['补种野花和三叶草','补种三叶草或灌木','先让蚜虫恢复','等枯落物积累','检查枯落物和土壤湿度','先引入水藻','先恢复藻量并检查酸碱度','引入水藻并保留湿润岸边','在岸边建立昆虫种群','补种草丛和三叶草','幼虫需要蚜虫，成虫需要鲜花','在同侧水域补水蚤，留出水草庇护区','检查底泥有机物，避免鱼群过密','检查底泥有机物及夜间溶氧']
- text=(k===1||k===2?aphidGuide():description('t'+k)[1]+'。'+foods[k])+'。把食物布置在该种群附近，连续观察两天的生物量曲线，再决定是否补充。';action='web'
+ const foods=['补种野花和三叶草','补种三叶草或灌木','先让蚜虫恢复','等枯落物积累','检查枯落物和土壤湿度','先引入水藻','先恢复藻量并检查酸碱度','引入水藻并保留湿润岸边','在岸边建立昆虫种群','补种草丛和三叶草','幼虫需要蚜虫，成虫需要鲜花','在同侧水域补水蚤，留出水草庇护区','检查底泥有机物，避免鱼群过密','检查底泥有机物及夜间溶氧','保留成片树冠和结实的乔木','保留枯落层，等蚯蚓和昆虫恢复','保留开阔草地和结籽的草丛','在灌丛下保留草本植物','在林冠旁保留昆虫栖息地','保留浅水和水螺','让水蚤先恢复，水藻过密时先检查夜间溶氧','保留水草上的藻膜和少量底泥碎屑','先养足鱼虾，给岸边留出遮蔽，避免集中放养捕食者','恢复浅水草带和小鱼群，暂缓投放其他食鱼动物。严格繁殖条件下，春季水温需为 4–16 °C','检查水体清澈度，保留小鱼和米虾','保留浅水植被和水蚤，检查食鱼动物是否过多']
+ text=(k===1||k===2?aphidGuide():description('t'+k)[1]+'。'+(foods[k]||taxa[k][7]))+'。把食物布置在该种群附近，连续观察两天的生物量曲线，再决定是否补充。';action='web'
  }
  }else{
  const id=x==='草量'?'p0':x==='兔群'?'a0':x==='狐群'?'a1':x==='锦鲤'?'a2':'algae'

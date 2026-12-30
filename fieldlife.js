@@ -47,6 +47,7 @@ const wildlife205=(()=>{
   if(w.plants.includes(a))return reachable(a)?(isAquatic(a)?'轻触水草':'轻触枝叶'):'靠近后轻触'
   if(a.dna)return kind(a)===2?'轻拨水流':care208.label(a)
   if(a.winter204||['卵','蛹'].includes(lifeStage(a))||a.k===4||a.k===6||a.k===12||a.k===13)return ''
+  if(a.k===24)return '轻扇气流'
   if(aquaticTaxon(a.k))return '轻拨水流'
   if(a.k>=14)return care208.label(a)
   return patchPose(a,clock).fly?'轻扇气流':''
@@ -98,7 +99,7 @@ const wildlife205=(()=>{
  }
  function response(a,k,patch){
   if(!patch)return moods[k]
-  return k===19?'缩头避让':k===15?'收身警戒':k===14?'抬头摆尾':k===18?'歪头张望':
+  return k===22?'潜水回避':k===23?'甩尾潜游':k===24?'振翅避让':k===25?'摆尾游离':k===19?'缩头避让':k===15?'收身警戒':k===14?'抬头摆尾':k===18?'歪头张望':
    k===16?'竖耳轻嗅':k===17?'收耳探看':k===20?'转身摆尾':k===21?'摆动触须':k>=14?'探头嗅闻':k===7?'摆尾躲避':k===11?'划动后足':k===5?'随水流摆动':'振翅上升'
  }
  function observe(a,x,y,z,dir,size,patch=false){
@@ -107,8 +108,8 @@ const wildlife205=(()=>{
   const id=patch?a.k:kind(a),time=nature205.elapsed
   const signal=impulse(a)
   if(patch&&(a.winter204||id<14&&!(id===0||id===10||signal)))return null
-  const water=patch?aquaticTaxon(id):id===2||id===3
-  const bird=patch&&id===18,flutter=patch&&id<14
+  const water=patch?aquaticTaxon(id)&&id!==24:id===2||id===3
+  const bird=patch&&(id===18||id===24),flutter=patch&&id<14
   const high=bird||flutter,hide=patch&&(id===15||id===19)
   const reach=(patch?high?1.52:1.02:id===4?2.5:water?1.24:1.76)*clamp(Math.sqrt(size),.67,1.1)
   const dy=(y+(patch||water?.03:id===4?.56*size:.23*size))-swim.y
@@ -162,7 +163,7 @@ const wildlife205=(()=>{
    m.dx=m.dz=m.extent=0;u=x;v=z
   }
   const turn=clampAngle(Math.atan2(dx,dz)-dir)
-  const avoid=water&&m.signal&&!hide&&(!patch||id===20)
+  const avoid=water&&m.signal&&!hide&&(!patch||id===20||id===22||id===23||id===25)
   const heading=unrest&&m.extent?clampAngle(m.angle-dir):avoid?clamp(clampAngle(cue.dir+Math.PI-dir),-1.21,1.21)*m.signal:
    patch?clamp(turn,-1.18,1.18)*m.alert:water&&id===2?.55*turn*m.alert:0
   // Heading wraps at ±π. Crossing that seam must not spin the animal.

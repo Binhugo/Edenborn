@@ -13,7 +13,9 @@ function suggest20(id,L){
  const count=algae?Math.round(w.algae):a?L.pop[k]:t?L.patches[k]:L.plants[k]
  const cap=algae?Math.round(lakeSize()):a?Math.max(0,L.animal[root]-(root<2?L.pop[k>=5?root:root+5]:0)):t?L.tiny[k]:L.seedlings[k]
  const water=needWater(id)
- const temp=water&&id!=='a3'&&id!=='t8'?w.env.waterTemp:w.env.temp
+ const shoreBreather=t&&airHunter211(k)
+ const submerged=water&&id!=='a3'&&id!=='t8'&&!shoreBreather
+ const temp=submerged?w.env.waterTemp:w.env.temp
  const [,lo,hi]=t?taxa[k].slice(1):tolerances[a?k:algae?9:k+7]
  const lots=stockpile().filter(l=>l.base===id)
  const food=a?['先恢复草地','先建立稳定兔群','先恢复藻类和水蚤','补足浅水食物','先恢复乔木和草地'][root]:t?taxa[k][7]:'检查土壤和光照'
@@ -22,17 +24,20 @@ function suggest20(id,L){
 
  const locked=a&&(k>=5?rank()<introductions[k-5].level:!has('duck')&&k===3||!has('deer')&&k===4)
  const blocked=water&&!hasLake()?'需要先建立水域':locked?'尚未解锁':!canEditBall(w)?'实验或结算期间不可投放':intakeReason(id,L)
- const lowO=water&&id!=='a3'&&id!=='t8'&&wetOxygen()<55
+ const lowO=submerged&&wetOxygen()<(t?taxa[k][4]:55)
+ const lowAir=shoreBreather&&oxygen()<16
+ const predator=t&&k>=22&&k<=24
  const target=cap>0?Math.max(1,Math.floor(.72*cap)):0
  if(blocked){score=-100;label='无法投放';why=blocked}
- else if(temp<lo||temp>hi||lowO||a&&!canStock(k)||!t&&!a&&plantStress(algae?2:k)>.33||t&&!water&&(humidity()<taxa[k][4]||humidity()>taxa[k][5])){
-  score=-60;label='暂缓投放';why=lowO?'溶氧不足':temp<lo?'温度偏低':temp>hi?'温度偏高':'环境压力较高，核对湿度、光照与水分'
+ else if(temp<lo||temp>hi||lowO||lowAir||a&&!canStock(k)||!t&&!a&&plantStress(algae?2:k)>.33||t&&!water&&(humidity()<taxa[k][4]||humidity()>taxa[k][5])){
+  score=-60;label='暂缓投放';why=lowAir?'空气氧气偏低':lowO?'溶氧不足':temp<lo?'温度偏低':temp>hi?'温度偏高':'环境压力较高，核对湿度、光照与水分'
  }else if(!cap||count>=cap){score=-45;label='暂缓投放';why=cap?'已达建议容量，先观察或适量收集':food}
  else if(count>=target&&count>0||a&&root===1&&L.foodStress194[1]<Math.max(2,1+L.pop[1]+L.pop[6])||w.ctrl.seasons&&season()===2&&lo>8){
   score=1;label='谨慎投放';why=count>=target?'接近建议容量，先观察变化':root===1&&a?'兔群可能不足以支撑新增捕食者':'临近冬季，留意低温'
  }else{
   const support=q?.targets?.some(x=>({'a0':['p0','p11'],'a1':['a0','p0'],'a2':['algae','t5'],'t1':['p11','p10'],'t2':['t1','p11']})[x]?.includes(id))
-  const gap=!count&&((!w.plants.length&&id==='p0')||(w.waste>12&&[3,4].includes(k)&&t&&!activeTaxa().has(3)&&!activeTaxa().has(4))||id==='algae'&&hasLake()&&w.pond.length)
+  const waterGap=!count&&hasLake()&&(id==='p7'&&(L.patches[25]||L.patches[23])||id==='t5'&&L.patches[25]||id==='algae'&&(w.pond.length||L.patches[5]||L.patches[25]))
+  const gap=waterGap||!count&&((!w.plants.length&&id==='p0')||(w.waste>12&&[3,4].includes(k)&&t&&!activeTaxa().has(3)&&!activeTaxa().has(4)))
   score=(missing?85:support&&!count?68:gap?57:goal?40:15)+(lots.length?6:0)+(q?.focus===id?4:0)
   if(score>=35){label='优先推荐';why=missing?'追踪课题尚缺此种群':support?'先建立课题所需的食物基础':gap?'补足食物网缺口':'课题相关，可少量补充'}
  }
@@ -41,7 +46,8 @@ function suggest20(id,L){
   if(score>=0){score=1;label='先观察'}
   why=score===-60?why+'。'+hint:hint
  }
- return {score,label,why:(goal&&score<10?'课题相关，但':'')+why,count,unit,cap,add:score>5?Math.max(0,Math.min(target-count,Math.ceil(cap*.18))):0,temp,water,stock:lots.map(lotSize).join('、')}
+ if(predator&&score>5)why='先放 1 群，观察小鱼能否持续补充。'
+ return {score,label,why:(goal&&score<10?'课题相关，但':'')+why,count,unit,cap,add:score>5?Math.max(0,Math.min(target-count,predator?1:Math.ceil(cap*.18))):0,temp,water,submerged,stock:lots.map(lotSize).join('、')}
 }
 function hover20(b,id,h){
  if(!h.unit)return
@@ -53,7 +59,8 @@ function hover20(b,id,h){
   if(!b.isConnected||!b.getClientRects().length)return
   h=suggest20(id,limits());const [type,range,help]=description(id),guide=fieldGuide[id]
   learned20('tip');tip=document.createElement('aside');tip.className='tip20';tip.setAttribute('role','tooltip')
-  tip.innerHTML=plate(id)+'<b>'+subjectName(id)+'</b><br><i>'+guide[1]+'</i><p>'+type+' · '+range+'<br>'+help+'</p><p>实测 '+h.temp.toFixed(1)+' °C · '+(h.water?'溶氧 '+wetOxygen().toFixed(0)+'%':'湿度 '+humidity().toFixed(0)+'% · 土水 '+Math.round(w.env.ground))+'<br>当前 '+h.count+h.unit+' · 建议容量 '+h.cap+h.unit+'<br>本次建议补充 '+h.add+h.unit+(h.stock?'<br>仓库已有 '+h.stock+'，优先调入':'')+'</p><strong>'+h.label+' · '+h.why+'</strong>'
+  const reading=h.submerged?'溶氧 '+wetOxygen().toFixed(0)+'%':h.water?'空气氧气 '+oxygen().toFixed(1)+'%':'湿度 '+humidity().toFixed(0)+'% · 土水 '+Math.round(w.env.ground)
+  tip.innerHTML=plate(id)+'<b>'+subjectName(id)+'</b><br><i>'+guide[1]+'</i><p>'+type+' · '+range+'<br>'+help+'</p><p>'+(h.submerged?'水温':'气温')+' '+h.temp.toFixed(1)+' °C · '+reading+'<br>当前 '+h.count+h.unit+' · 建议容量 '+h.cap+h.unit+'<br>本次建议补充 '+h.add+h.unit+(h.stock?'<br>仓库已有 '+h.stock+'，优先调入':'')+'</p><strong>'+h.label+' · '+h.why+'</strong>'
   document.body.appendChild(tip)
   const r=b.getBoundingClientRect(),y=r.top-tip.offsetHeight-9
   const side=y<78&&innerWidth>tip.offsetWidth*2+r.width+24
@@ -109,6 +116,25 @@ function tour20(){
 // Suggestions read live state. Never place animals or change settings from a hint.
 function stockAdvice201(id,q){
  const rabbits=q.pop[0]+q.pop[5],foxes=q.pop[1]+q.pop[6]
+ if((id==='t22'||id==='t23'||id==='t24'||id==='t25')&&hasLake()){
+  const k=+id.slice(1),mass=q.biomass203
+  if(k===25){
+   if(mass[5]<.4&&w.algae<5)return '先让藻类和水蚤恢复，给青鳉留出食物。'
+   if(!q.plants[7])return '先在浅水种水草，为青鳉附卵和躲避捕食留出空间。'
+  }else{
+   const crowd=q.patches[22]+q.patches[23]+q.patches[24]
+   if(k===24&&w.garden.haze>48)return '水体太浑，翠鸟很难看清鱼。先恢复水草，减少翻泥。'
+   if(!q.tiny[k]&&q.supply[k]>=1)return '先检查水域面积、空气与水中氧气。可用空间或适生条件不足。'
+   if(q.supply[k]<q.patches[k]+1){
+    if(k===24)return '先在清澈水域养稳青鳉或斑马鱼，米虾也能补充食物。'
+    if(!enabledLife(128)&&q.pop[2])return '当前模式保护锦鲤和鸭。先养稳青鳉或斑马鱼，再引入捕食者。'
+    return k===23?'先在水草旁养稳小鱼，狗鱼更容易吞下小鱼，不捕成鸭。':'先让鱼群稳定繁殖。幼鸭偶尔才会被捕，不能支撑水獭。'
+   }
+   const past=w.web.days.at(-3)?.mass
+   if(past&&past[25]!=null&&past[20]+past[25]>.6&&mass[20]+mass[25]<(past[20]+past[25])*.75)return '小鱼生物量较前几天减少超过四分之一，先留出庇护和恢复时间。'
+   if(crowd&&q.supply[k]<q.patches[k]+1.5)return '已有 '+crowd+' 群食鱼动物共享猎物，先确认小鱼能持续补充。'
+  }
+ }
  if(id==='a2'&&hasLake()&&enabledLife(8)&&w.env.waterTemp<18)
   return '锦鲤产卵需要水温达到 18°C，当前 '+w.env.waterTemp.toFixed(1)+'°C。'+(w.ctrl.seasons?'等春夏回暖再判断，暂不补鱼。':'若长期偏冷，可在造景台检查水温设置。')
  if(id==='a2'&&q.pop[2]&&q.pop[2]>=q.animal[2])return '现有 '+q.pop[2]+' 条，当前参考容量 '+q.animal[2]+' 条。先等水藻恢复，保持浅岸，暂不补鱼。'

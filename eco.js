@@ -254,10 +254,10 @@ function changeLifeMode(mode){
  if(!canEditBall(w)||![0,1,2,3,4,5].includes(mode))return
  w.lifeMode=mode
  for(const a of creatures()){
-  intentions.delete(a)
+  intentions.delete(a);alarm212.delete(a);pursuit212.delete(a)
   if(!detailedNeeds())a.stamina=1
   if(!enabledLife(2))a.thirst=0
-  if(['前往水边','饮水','追逐猎物','休息'].includes(a.action)){a.action='观察周围';a.pace=0}
+  if(['前往水边','饮水','追逐猎物','警戒逃跑','竖耳警戒','紧急避险','休息'].includes(a.action)){a.action='观察周围';a.pace=0}
  }
  limits(true)
 }
@@ -594,26 +594,100 @@ function foragingChoice205(a,group,hunger){
  if(range<.26)return rabbit
  return nearest(a,w.web.patches,b=>smallPrey205(b)&&b.b>.39&&connected(a,b),range/Math.sqrt(scaleWorld()))||rabbit
 }
-function chooseActivity(a,k,group,cells,counts,quota){
+// A rabbit can see a fed or resting fox. Use visible behaviour, not the
+// predator's energy or the setting that determines whether a catch is fatal.
+// Perception is sampled before feeding. Only threatened animals plan routes.
+const alarm212=new WeakMap(),pursuit212=new WeakMap()
+function threat212(a,k,hunters,unit){
+ const water=k!==0
+ let best,urgency=0,shadow
+ for(const b of hunters){
+  const dx=a.x-b.x,dz=a.z-b.z,r2=dx*dx+dz*dz
+  if(r2>(water?.76:1.84)**2*unit*unit||!sameSide(a,b))continue
+  const d=Math.sqrt(r2)
+  let reach
+  if(water){
+   if(!preyOdds211(b,a)||a.e<=0||!waterReach212(b,a))continue
+   // A stationary ambush fish is much harder to spot than a swimming otter.
+   reach=(b.k===22?.6:b.stalk211?.32:.51)*clamp(detection(a),.84,1.17)
+  }else{
+   if(b.e<=0)continue
+   const locked=intentions.get(b)===a
+   const closing=b.pace>0&&dx*Math.sin(b.dir)+dz*Math.cos(b.dir)>.43*d
+   const attack=b.action==='追逐猎物'&&locked
+   const stalking=b.action==='潜伏'&&locked
+   if(!attack&&!stalking&&d>.84*unit)continue
+   const sight=clamp(detection(a),.8,1.24)
+   shadow??=micro(a).shadow
+   // Bystanders sidestep close encounters without repeatedly abandoning
+   // a feeding site each time a distant fox changes direction.
+   const reserve=clamp(a.e/(lifeRules[0].food*a.dna[4]),0,1)
+   reach=Math.max(.535,(attack?1.29:stalking?.93:closing?.64+.14*reserve:.55+.06*reserve)*sight*(1-.22*shadow))
+   if(d>=reach*unit||!connected(a,b))continue
+  }
+  const risk=reach*unit-d
+  if(risk>urgency){best=b;urgency=risk}
+ }
+ return best
+}
+function escapeHeading212(a,b,water,unit,hunters){
+ const away=dist(a,b)<.001?(b.dir??b.dir20??0)+Math.PI:Math.atan2(a.x-b.x,a.z-b.z)
+ const len=(water?.36:.49)*unit,region=zone(a,water),map=habitats[+water]
+ // Anticipate the pursuer's next stride. Keep an unobstructed exit past
+ // the next step, including along a shore, instead of running into a wall.
+ const advance=(b.pace>0?.13:0)*unit
+ const bx=b.x+Math.sin(b.dir||0)*advance,bz=b.z+Math.cos(b.dir||0)*advance
+ const side=a.id%2?1:-1
+ let best=-Infinity,heading=away
+ for(const turn of [0,.61,-.61,1.14,-1.14,1.62,-1.62,2.15,-2.15]){
+  const h=away+turn*side,dx=len*Math.sin(h),dz=len*Math.cos(h)
+  const p={x:a.x+dx,z:a.z+dz}
+  if(!sameSide(a,p)||!(water?wet:land)(p.x,p.z)||!pass204(a,p,map,region))continue
+  const open=sameSide(a,{x:p.x+dx*.6})&&(water?wet:land)(p.x+dx*.6,p.z+dz*.6)
+  let safe=Math.hypot(p.x-bx,p.z-bz)
+  if(!water)for(const other of hunters){
+   if(other===b||!sameSide(p,other))continue
+   const r2=(p.x-other.x)**2+(p.z-other.z)**2
+   if(r2<safe*safe&&zone(other)===region)safe=Math.sqrt(r2)
+  }
+  const score=safe/unit+(open?.16:0)+.067*Math.cos(h-a.dir)+(water?0:.23*micro(p).shadow)
+  if(score>best){best=score;heading=h}
+ }
+ return heading
+}
+function evade212(a,k,b,hunters,unit){
+ const water=k!==0
+ let state=alarm212.get(a)
+ if(state&&(state.map!==habitats[+water]||w.day>state.watch)){alarm212.delete(a);state=null}
+ if(b){
+  if(!state||w.day>state.until)state={burst:w.day+.15,map:habitats[+water]}
+  if(state.foe!==b||w.day>=state.plan){
+   state.dir=escapeHeading212(a,b,water,unit,hunters)
+   state.foe=b;state.plan=w.day+.075
+  }
+  // The normal decision interval is four 0.025 day ticks. Keep the
+  // sprint continuous across that boundary instead of restarting every tick.
+  state.until=w.day+.11
+  state.watch=state.until+(water||a.e<lifeRules[0].food*a.dna[4]*.58?0:.11)
+  alarm212.set(a,state)
+ }
+ if(!state)return false
+ if(w.day<=state.until){
+  a.dir=state.dir
+  a.pace=water?(k===2?1.84:1.53):w.day<state.burst?2.38:1.9
+  setAction(a,water?'紧急避险':'警戒逃跑')
+ }else{
+  a.pace=0;setAction(a,'竖耳警戒')
+ }
+ return true
+}
+function chooseActivity(a,k,group,cells,counts,quota,danger,hunters,unit){
+ if((k===0||k===2||k===3)&&(danger||alarm212.has(a))&&evade212(a,k,danger,hunters,unit))return
  const r=lifeRules[k],juvenile=stageOf(a)==='幼年',hunger=a.e/(r.food*a.dna[4])
  const clock=Math.abs(w.day%1-.5),twilight=Math.abs(clock-lightHours()/48)<.09
  const active=k===0?twilight||!w.env.sun:k===1||k===4?!w.env.sun||twilight:!!w.env.sun
- // An idle animal or one following a scent is a different cue from a
- // stalking fox. Constant flight used to prevent grazing even after a meal.
- const danger=k===0&&enabledLife(128)&&nearest(a,group,b=>b.k&&b.e>0&&stageOf(b)!=='幼年'&&b.e<lifeRules[1].food*b.dna[4]*.74&&connected(a,b)&&w.day>=(b.restHunt||0),(1.02-.28*micro(a).shadow)*detection(a))
  let target,forage,action='漫步',speed=.53
- if(danger&&!(danger.action==='巡视领地'||danger.action==='循迹觅食'||danger.action==='休息'||danger.action==='前往水边'||danger.action==='接近配偶')){
- const away=Math.atan2(a.x-danger.x,a.z-danger.z)
- let best=-Infinity
- for(const turn of [0,-.84,.84,-1.65,1.65]){
-  const h=away+turn,p={x:a.x+.42*Math.sin(h),z:a.z+.42*Math.cos(h)}
-  if(!land(p.x,p.z)||!connected(a,p))continue
-  const score=dist(p,danger)+.38*micro(p).shadow
-  if(score>best){best=score;a.dir=h}
- }
- if(best===-Infinity)a.dir=away
- action='警戒逃跑';speed=1.96
- }else if(juvenile&&k===1){
+ if(juvenile&&k===1){
  // Dependent kits follow the provisioning adult and draw on the adult's actual reserves.
  target=nearest(a,group,b=>b.k===1&&b.e>0&&(b.id===a.mother||a.parents?.includes(b.id))&&connected(a,b),2.4)
  if(!target){action='寻找亲代';speed=.49;if(a.t<=0){a.t=.5;a.dir+=R()*1.9-.95}}
@@ -638,6 +712,9 @@ function chooseActivity(a,k,group,cells,counts,quota){
  action=dist(a,target)<.17?'取食残余':target.hunter===a.id?'返回藏食处':'循迹觅食';speed=action==='取食残余'?0:.93
  }else if(k===1&&(a.restHunt>w.day&&hunger>.64||hunger>.82&&!active)){
  action='休息';speed=0
+ }else if(k===1&&detailedNeeds()&&a.action!=='追逐猎物'&&a.stamina<(a.action==='休息'?.74:.32)&&hunger<.84){
+ // Recover before another sprint instead of repeatedly chasing to exhaustion.
+ action='休息';speed=0
  }else if(k===1&&detailedNeeds()&&a.stamina<.88&&(w.day<(a.restHunt||0)||(!active&&hunger>.69&&a.stamina<.66))){
  action='休息';speed=0
  }else if(detailedNeeds()&&a.stamina<.13&&hunger>.24&&!(k===1&&a.action==='追逐猎物'&&a.stamina>.04)){
@@ -655,7 +732,16 @@ function chooseActivity(a,k,group,cells,counts,quota){
  action=dist(a,target)<.28?(target.k?'吃树叶':'吃草'):'寻找嫩叶';speed=k===0?1.36:1.18
  }else if(k===1&&hunger<(w.ctrl.seasons?.61:.83)&&w.day>=(a.restHunt||0)&&(target=foragingChoice205(a,group,hunger))){
  if(!target.dna){action='搜寻小型猎物';speed=dist(a,target)<.16?0:.94}
- else{action=dist(a,target)>1.35?'潜伏':'追逐猎物';speed=action==='潜伏'?(hunger<.5?1.38:1.05):2.55}
+ else{
+   const previous=pursuit212.get(a),continuing=previous&&previous.target===target&&a.action==='追逐猎物'
+   const rush=dist(a,target)<(continuing?1.53:1.17)*unit
+   if(rush&&continuing&&w.day-previous.since>1.38){
+    action='结束追逐';speed=0;target=null;a.restHunt=w.day+.31
+   }else if(rush){
+    if(!continuing)pursuit212.set(a,{target,since:w.day})
+    action='追逐猎物';speed=dist(a,target)<.58*unit?3.03:2.72
+   }else{action='潜伏';speed=hunger<.5?1.38:1.05}
+  }
  }else if((k===2||k===3)&&hunger<1.12){
  action=k===2?'底栖觅食':'浅水滤食';speed=.34
  if(k===3||a.brood||breedingWindow(a)){
@@ -774,11 +860,15 @@ function moveAnimals(dt){
  decay205(dt)
  const scale=scaleWorld(),tick=Math.round(w.day*40),cells=forageGrid(tick),quota=limits(),style=pairingStyle()
  const walkScale204=Math.pow(scale,.31),swimScale204=Math.pow(scale,.7),biteReach204=.28/Math.pow(scale,.24)
+ const unit=1/Math.sqrt(scale)
  const groups=[w.animals,w.pond],counts=[0,0,0,0,0]
  for(const group of groups)for(const a of group){setupAnimal(a);counts[kind(a)]++}
  for(const group of groups){
  if(!group.length)continue
  const initial=group.length,index=neighbours196(group)
+ const hunters=group===w.animals?
+  group.filter(a=>a.k===1&&a.e>0&&stageOf(a)!=='幼年'):
+  w.web.patches.filter(a=>(a.k===22||a.k===23)&&a.b>=.22&&!a.rest20&&!(a.digest211>w.day))
  for(let i=0;i<initial;i++){
  const a=group[i]
  if(a.e<=0)continue
@@ -814,9 +904,15 @@ function moveAnimals(dt){
  if((k===0||k===4)&&a.e>0)trail205(a,a.e*.65)
  if(typeof lifeFX211!=='undefined')lifeFX211.die(a)
  depositDetritus(a.e,k===2);a.e=0;counts[k]--;continue}
- const decide=(tick+a.id)%4===0||!intentions.has(a)
+ const routine=(tick+a.id)%4===0||!intentions.has(a)
+ const danger=(k===0||water)&&hunters.length&&threat212(a,k,hunters,unit)
+ const decide=routine||(danger&&alarm212.get(a)?.foe!==danger)||
+  (k===1&&a.action==='追逐猎物'&&intentions.get(a)?.e<=0)
  const heading=a.dir
- if(decide)intentions.set(a,chooseActivity(a,k,group,cells,counts,quota))
+ if(decide){
+  intentions.set(a,chooseActivity(a,k,group,cells,counts,quota,danger,hunters,unit))
+  if(k===1&&a.action!=='追逐猎物')pursuit212.delete(a)
+ }
  const target=intentions.get(a)
  if(target&&dist(a,target)<(k===1?.28:biteReach204)){
  if((k===0||k===4)&&target.b>.12&&a.action!=='前往水边'){
@@ -828,7 +924,12 @@ function moveAnimals(dt){
  flow(plantName(target),speciesOf(a).name,bite)
  setAction(a,target.k?'吃树叶':'吃草');a.pace=0
  }
- if(k===1&&target.k===0&&target.e>0&&a.action==='追逐猎物'&&w.day>=(a.restHunt||0)){
+ // A lunge needs an actual approach. Give the prey a turn even if the fox
+ // precedes it in the array, and never bite through a divider or inlet.
+ if(k===1&&target.k===0&&target.e>0&&a.action==='追逐猎物'&&w.day>=(a.restHunt||0)&&
+    w.day-(pursuit212.get(a)?.since??w.day)>=.049&&dist(a,target)<.259/scale&&
+    connected(a,target)&&land((a.x+target.x)/2,(a.z+target.z)/2)&&pass204(a,target,habitats[0],zone(a))&&
+    (target.x-a.x)*Math.sin(a.dir)+(target.z-a.z)*Math.cos(a.dir)>=-.02/scale){
  const cover=micro(target).shadow
  // A hunt in a rich pocket should not be penalised twice for distant empty land.
  let local=counts[0]
@@ -837,7 +938,10 @@ function moveAnimals(dt){
   for(const q of patches204().values())if(q.reg===reg&&q.rabbit&&dist(q,a)<1.75)local+=q.rabbit
  }
  const scarcity=clamp((.65*counts[0]+.35*local)/(Math.max(8.5,5.25*counts[1])),0,1)
- const chance=clamp(scarcity*(1-.63*cover)*(.31+.69*scarcity),0,1)
+ const evading=target.action==='警戒逃跑'&&target.speed196>1.25
+ const chase=evading?clamp(1+.13*(a.v-target.v)+.08*(a.stamina-target.stamina),.79,1.1):1.08
+ const chance=clamp(scarcity*(1-.63*cover)*(.31+.69*scarcity)*chase,0,.95)
+ a.pace=0;intentions.delete(a);pursuit212.delete(a)
  if(!enabledLife(128)){a.restHunt=w.day+.7;setAction(a,'结束追逐')}
  else if(R()<chance){
   flow(speciesOf(target).name,speciesOf(a).name,target.e)
@@ -851,7 +955,7 @@ function moveAnimals(dt){
    if(gain>0)lifeFX211.eat(a)
   }
   target.e=0;counts[0]--;lifeEvent(a,'捕获兔子 #'+target.id)
-  a.restHunt=w.day+1+gain*.4+1.22*(1-scarcity)
+  a.restHunt=w.day+1+gain*.4+1.22*(1-scarcity);setAction(a,'进食猎物')
  }
  else{a.restHunt=w.day+.43+(1-scarcity)*.55;setAction(a,'追捕落空')}
  }
@@ -865,15 +969,15 @@ function moveAnimals(dt){
  }
  if(bite>0){if(typeof lifeFX211!=='undefined')lifeFX211.eat(a);flow('水藻',speciesOf(a).name,bite);a.e+=bite;w.algae-=bite}
  }
- if(k===1&&stage!=='幼年'&&a.e<r.food*.74&&decide&&enabledLife(128)){
-  const prey=nearest(a,w.web.patches,b=>smallPrey205(b)&&b.b>.15&&connected(a,b),.49/walkScale204)
+ if(k===1&&stage!=='幼年'&&a.action!=='追逐猎物'&&a.e<r.food*.74&&decide&&enabledLife(128)){
+  const prey=nearest(a,w.web.patches,b=>smallPrey205(b)&&b.b>.15&&connected(a,b)&&pass204(a,b,habitats[0],zone(a)),.49/walkScale204)
   if(prey){
    const meal=Math.min(availablePatch(prey.b),.091*prey.b/(prey.b+.46))
    if(meal>0&&typeof lifeFX211!=='undefined')lifeFX211.eat(a)
   prey.b-=meal;a.e+=meal*.75;if(enabledLife(2))a.thirst=Math.max(0,a.thirst-.16*meal);w.waste+=meal*.25;flow(prey.k,speciesOf(a).name,meal)
   }
  }
- if(k===1&&stage!=='幼年'&&a.e<r.food*a.dna[4]*1.03&&w.remains205?.length){
+ if(k===1&&stage!=='幼年'&&a.action!=='追逐猎物'&&a.e<r.food*a.dna[4]*1.03&&w.remains205?.length){
   const rem=morsel205(a,.35/walkScale204)
   if(rem){
    const bite=Math.min(w.waste,rem.b,dt*1.7)
@@ -883,13 +987,22 @@ function moveAnimals(dt){
  }
  if(decide&&a.e>r.food*.48&&a.risk>.24&&a.action!=='接近配偶'&&a.action!=='寻找嫩叶'&&a.action!=='潜伏'&&a.pace>0&&a.pace<1.4&&a.action!=='前往水边'&&!a.action.startsWith('迁往')&&a.action!=='搜寻小型猎物'&&a.action!=='循迹觅食'&&a.action!=='返回藏食处')findShelter(a)
  if(decide)a.heading196=steer196(a,k,index,scale,cells)
+ // Lead a moving rabbit by a fraction of a stride. Never project through
+ // terrain, and keep the existing shore detour for indirect approaches.
+ if(a.action==='追逐猎物'&&target?.e>0&&target.speed196>0&&sameSide(a,target)){
+  const lead=Math.min(.18*unit,.078*target.speed196*target.v/walkScale204,dist(a,target)*.37)
+  const aim={x:target.x+lead*Math.sin(target.dir),z:target.z+lead*Math.cos(target.dir)}
+  if(sameSide(a,aim)&&land(aim.x,aim.z)&&pass204(a,aim,habitats[0],zone(a)))
+   a.heading196=Math.atan2(aim.x-a.x,aim.z-a.z)
+ }
  const delta=a.heading196-heading,turn=Math.atan2(Math.sin(delta),Math.cos(delta))
- const maxTurn=dt*(a.pace>1.4?34:k===4?11:17)
+ const escaping=a.action==='警戒逃跑'||a.action==='紧急避险'
+ const maxTurn=dt*(escaping?55:a.pace>1.4?34:k===4?11:17)
  a.dir=heading+clamp(turn,-maxTurn,maxTurn)
  const pace=a.pace*(a.stamina<.1?.72:1)*(stage==='老年'?.78:1)*clamp(Math.cos(turn),.17,1)
  a.speed196=pace?(a.speed196||0)+(pace-(a.speed196||0))*Math.min(1,dt*(pace>1.4?23:12)):0
  const range=k===1&&enabledLife(32)&&a.action!=='追逐猎物'?1-.28*territoryShare205(a):1
- const stride=dt*a.v*range*a.speed196/(water?swimScale204:walkScale204)
+ const stride=escaping&&Math.abs(turn)>2.88?0:dt*a.v*range*a.speed196/(water?swimScale204:walkScale204)
  for(let j=0;stride&&j<7;j++){
   const angle=a.dir+(j%2?1:-1)*Math.ceil(j/2)*.63
   const x=a.x+stride*Math.sin(angle),z=a.z+stride*Math.cos(angle)
@@ -899,7 +1012,7 @@ function moveAnimals(dt){
    break
   }
  }
- if(decide)reproduction(a,k,group,quota.breeding[k],counts)
+ if(routine&&(a.brood||(!escaping&&a.action!=='追逐猎物'&&a.action!=='竖耳警戒')))reproduction(a,k,group,quota.breeding[k],counts)
  }
  }
  w.animals=w.animals.filter(a=>a.e>0);w.pond=w.pond.filter(a=>a.e>0)

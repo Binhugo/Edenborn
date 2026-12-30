@@ -43,7 +43,7 @@ const wildlife205=(()=>{
  let cue=null
  const moods=['转耳辨声','侧头注视','摆尾转向','侧目张望','转耳警戒']
  function verb(a){
-  if(!a)return ''
+  if(!a||huntFocus212(a))return ''
   if(w.plants.includes(a))return reachable(a)?(isAquatic(a)?'轻触水草':'轻触枝叶'):'靠近后轻触'
   if(a.dna)return kind(a)===2?'轻拨水流':care208.label(a)
   if(a.winter204||['卵','蛹'].includes(lifeStage(a))||a.k===4||a.k===6||a.k===12||a.k===13)return ''
@@ -105,6 +105,16 @@ const wildlife205=(()=>{
  function observe(a,x,y,z,dir,size,patch=false){
   if(!waterView)return null
   if(world!==w)reset()
+  // Abort the gesture before computing any turn or step toward the observer.
+  // Ease out only the old lateral offset. The chase owns the animal's heading.
+  const focused=!patch&&huntFocus212(a)
+  if(focused){
+   if(cue?.a===a){cue=null;care208.reset()}
+   const m=memory.get(a)
+   if(!m)return null
+   if(Math.abs(m.dx)+Math.abs(m.dz)<.001){memory.delete(a);return null}
+   m.start=-10;m.near=false;m.extent=m.turn=m.look=m.signal=m.dodge=m.calm=m.alert=0
+  }
   const id=patch?a.k:kind(a),time=nature205.elapsed
   const signal=impulse(a)
   if(patch&&(a.winter204||id<14&&!(id===0||id===10||signal)))return null
@@ -121,7 +131,7 @@ const wildlife205=(()=>{
    memory.set(a,m)
   }
   m.last=time
-  const distance=Math.sqrt(gap2),near=distance<reach&&!following&&!dlg.open
+  const distance=Math.sqrt(gap2),near=distance<reach&&!following&&!dlg.open&&!focused
   if(near&&time>m.scan){
    m.seen=visible(x,y+(!patch&&!water?(id===4?.58:.24)*size:.055),z)
    m.scan=time+.21+(a.id%7)*.009
@@ -155,8 +165,9 @@ const wildlife205=(()=>{
   const unrest=active&&age<.74&&!hide
   const retreatK=retreat*retreat*(3-2*retreat)
   const offset=m.extent*retreatK*(active?1:Math.exp(-2.8*Math.max(0,age-1.85)))*(following?0:1)
-  m.dx=ease(m.dx,Math.sin(m.angle||0)*offset,active?22:5)
-  m.dz=ease(m.dz,Math.cos(m.angle||0)*offset,active?22:5)
+  const rate=active?22:focused?15:5
+  m.dx=ease(m.dx,Math.sin(m.angle||0)*offset,rate)
+  m.dz=ease(m.dz,Math.cos(m.angle||0)*offset,rate)
   let u=x+m.dx,v=z+m.dz
   const floor=robotFloor(u,v)
   if(!sameSide({x},{x:u})||u*u+v*v>19.17||(water?floor>.023:!high&&((hasLake()&&floor<.126)||blocked(u,floor+.09,v,.018)))){
@@ -237,6 +248,7 @@ const wildlife205=(()=>{
   }
  }
  function state(a){
+  if(huntFocus212(a))return ''
   if(litPlant===a&&nature205.elapsed-touched<1.55)return isAquatic(a)?'水草摇曳':flower(a)?'花序轻颤':isCanopy(a)?'枝叶沙沙':'草叶回弹'
   const feedback=care208.message(a)
   if(feedback)return feedback

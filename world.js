@@ -433,8 +433,9 @@ const tailVertices207=(()=>{
  return out
 })()
 function tailOffset207(a,t,reaction,bank){
- const startle=reaction?.dodge||0,beat=(reaction?.signal||0)*Math.sin(12*nature205.elapsed+a.id)
- return .042*clamp(Math.sin(t*(a.action==='悬停'?3:9)+a.id+startle*7)*(.75+.25*startle)+.31*bank+.53*beat,-1,1)
+ const fleeing=a.action==='紧急避险'&&!nature205.reduced
+ const startle=fleeing?1:reaction?.dodge||0,beat=(reaction?.signal||0)*Math.sin(12*nature205.elapsed+a.id)
+ return .042*clamp(Math.sin(t*(a.action==='悬停'?3:fleeing?14:9)+a.id+startle*7)*(.75+.25*startle)+.31*bank+.53*beat,-1,1)
 }
 function positionKoi205(a,x,z,r,s,t,low,reaction){
  let p=fishBodies205.get(a)
@@ -635,15 +636,23 @@ function plantShape(d,p,x,y,z,s,id,genome,forest=w.ctrl.scene===4,quarter=season
 }
 // Keep render-only motion state out of saves, experiments and random draws.
 const posture205=new WeakMap()
+// While hunting or evading a predator the ecological heading takes precedence
+// over looking at the robot. Nothing here writes back to the simulation.
+function huntFocus212(a){
+ return a.action==='警戒逃跑'||a.action==='竖耳警戒'||a.action==='潜伏'||a.action==='追逐猎物'||a.action==='紧急避险'
+}
 function bodyPose205(a,lie,feed,stride,alert,x,z,dir,size){
  const now=nature205.elapsed
+ const focused=huntFocus212(a)
+ const running=focused&&a.pace>1.4
  let p=posture205.get(a)
  if(!p||now-p.seen>.65||p.terrain!==ground){
-  p={lie,feed,stride,alert,seen:now,terrain:ground,x,z,dir,step:a.id,bank:0,turn:0};posture205.set(a,p)
+  p={lie,feed,stride,alert,seen:now,terrain:ground,x,z,dir,step:a.id,bank:0,turn:0,rush:+running};posture205.set(a,p)
  }else{
   const dt=Math.max(0,now-p.seen)
-  const ease=1-Math.exp(-dt*(alert>.3?15:8.4))
+  const ease=1-Math.exp(-dt*(focused?23:alert>.3?15:8.4))
   p.lie+=(lie-p.lie)*ease;p.feed+=(feed-p.feed)*ease
+  p.rush+=(+running-p.rush)*ease
   // Footfalls follow distance travelled. A paused camera turn never starts
   // a walk cycle. Limit the visual turn impulse after an avoided obstacle.
   const run=Math.hypot(x-p.x,z-p.z)/Math.max(.16,size)
@@ -652,7 +661,7 @@ function bodyPose205(a,lie,feed,stride,alert,x,z,dir,size){
   const turning=clamp(turn/Math.max(.04,dt),-3,3)/3
   p.bank+=(turning-p.bank)*ease
   p.turn+=(Math.abs(turning)-p.turn)*ease
-  p.step+=(a.wild?a.k===2?7.2:13:a.k===1?9.6:13.2)*travel
+  p.step+=(a.wild?a.k===2?7.2:13:a.k===1?9.6+2.6*p.rush:13.2+3.2*p.rush)*travel
   p.x=x;p.z=z;p.dir=dir
   p.stride+=(stride-p.stride)*Math.min(1,1.65*ease);p.alert=alert;p.seen=now
  }
@@ -660,12 +669,14 @@ function bodyPose205(a,lie,feed,stride,alert,x,z,dir,size){
 }
 function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const {k,id}=a,cr=Math.cos(r),sr=Math.sin(r)
+ const focused=huntFocus212(a),watch=a.action==='竖耳警戒'
  const stalk=a.action==='潜伏'
  const rest=a.action==='休息'||a.action==='孵卵'
- const chew=!far&&d===life.draw?lifeFX211.bite(a):0
- const feeding=chew>0||a.action==='饮水'||a.action==='吃草'||a.action==='吃树叶'||a.action==='底栖觅食'||a.action==='浅水滤食'||a.action==='取食残余'||a.action==='亲代哺育'
+ // A bite that began just before the alarm must not freeze the sprint.
+ const chew=!focused&&!far&&d===life.draw?lifeFX211.bite(a):0
+ const feeding=chew>0||a.action==='饮水'||a.action==='吃草'||a.action==='吃树叶'||a.action==='底栖觅食'||a.action==='浅水滤食'||a.action==='取食残余'||a.action==='进食猎物'||a.action==='亲代哺育'
  const signal=reaction?.signal||0,beat=signal?signal*Math.sin(12*nature205.elapsed+id):0
- const calm=reaction?.calm||0,alert=reaction?.alert||0,startle=reaction?.dodge||0
+ const calm=reaction?.calm||0,alert=watch?.72:reaction?.alert||0,startle=reaction?.dodge||0
  const blink=!far&&((t+.73*id)%3.76<.114||calm>.54&&!a.wild)
  const duck=a.wild&&k===1,fish=a.wild&&k===0,deer=a.wild&&k===2
  const resting=rest&&alert<.42&&startle<.1&&!fish
@@ -673,6 +684,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const moving=!far&&d===life.draw?bodyPose205(a,+resting,+feeding,stride,alert,x,z,r,s):null
  const low=moving?.lie??+resting,eating=moving?.feed??+feeding
  const gait=Math.max(startle,moving?.stride??stride)
+ const rush=a.wild||nature205.reduced?0:gait*(moving?.rush??+(focused&&a.pace>1.4))
  const cycle=moving?moving.step:t*(k===0?8:6)+id
  const bank=moving?.bank||0
  const stepAngle=.49*gait*Math.sin(cycle)
@@ -680,10 +692,11 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const sniff=far?0:Math.sin(7*t+id)*Math.max(0,Math.sin(t*1.24+id))
  const pitch=chew*(deer?.088:duck?.156:.107)+eating*((deer?1.34:duck?1.11:.86)+.073*Math.sin(t*4+id))*(1-alert)
   +(1-eating)*(.18*low+(stalk?.23:0)+.043*sniff)-.24*alert+(deer?.17:k?.047:.075)*calm
- const yaw=(reaction?.look||0)+.12*beat+.13*bank*(1-eating)+(far?0:(1-eating)*(.14-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
+  +rush*(k?.14:-.055)
+ const yaw=(reaction?.look||0)+.12*beat+.13*bank*(1-eating)+(far?0:(1-eating)*(1-rush)*((watch?.32:.14)-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
  const ear=far?0:.18*beat+.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
- let jump=a.wild?0:k===1?.014*(1+Math.sin(cycle*2))*gait:Math.max(0,Math.sin(cycle))*.075*gait+.048*startle
+ let jump=a.wild?0:k===1?(.014*gait+.011*rush)*(1+Math.sin(cycle*2)):Math.max(0,Math.sin(cycle))*(.075*gait+.047*rush)+.048*startle
  function part(c,u,v,h,l,m,n,rx=0,rz=0,type='cube',paw=false){
   let face=r
   const head=!fish&&(deer?v>.44&&h>.1:duck?v>.18&&h>.08:v>.18&&h>.09)
@@ -730,13 +743,14 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  if(!far)for(let j of [-1,1])part(0x394040,j*.039,.068,.066,.018,.018,.018)
  }else if(k===1){
  jump=.012*Math.sin(t*3+id)
+ const paddle=focused&&!nature205.reduced?.28*gait*Math.sin(cycle):0
  part(0xe7ddd1,0,.096,0,.174,.119,.248,0,0,'rock')
  part(coat,0,.245,.14,.118,.128,.112,0,0,'rock')
  part(0xffad23,0,.223,.265,.124,.041-.014*chew,.121*length)
  if(chew){part(0xdd8616,0,.208-chew*.015,.264,.112,.015,.114*length,.26*chew);muzzle(0,.202,.315)}
  for(let j of [-1,1]){
  part(0x282724,j*.085,.267,.201,.028,blink?.006:.03,.03)
- part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank-.11*signal,j*(.4*startle+.08*Math.sin(cycle)*gait),'rock')
+ part(pattern>1?0x785140:0xf8e2aa,j*.125,.127,-.038,.057,.089,.171,-.24*startle+.09*bank-.11*signal,j*(.4*startle+.08*Math.sin(cycle)*gait+paddle),'rock')
  }
  }else{
  jump=.023*startle
@@ -765,11 +779,18 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  part(0xfff9ed,0,.22+.006*chew,.268,.14,.09,.07)
  if(chew){part(0xffeed9,.008*chew,.193-chew*.011,.27,.109,.046,.062,.12*chew);muzzle(0,.191,.314)}
  part(0x35292c,0,.25,.31,.044,.038,.027)
+ const fold=k?0:-.96*rush,reach=rush*(k?.024:.027)*Math.sin(cycle)
+ const cs=fold?Math.cos(fold):1,sn=fold?Math.sin(fold):0
  for(let j of [-1,1]){
  part(0x252631,j*.074,.29,.257,.036,blink?.009:.05,.022)
- part(c,j*.074,(.325+(k?.065:.135)*length),.12,.072,(k?.13:.23)*length,.067,-.2+.24*alert+ear+.22*j*signal-(k?.08:.42)*calm,-j*(.14+ear))
- if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length,.15,.043,(k?.05:.15)*length,.018,-.2+.24*alert+ear+.22*j*signal-(k?.08:.42)*calm,-j*(.14+ear))
- for(let h of [-1,1])part(k?0x552d28:c,j*.075,.06,h*.11,.07,.1-.045*low,.092,(k?stepAngle*j*h:stepAngle*h),0,'cube',true)
+ // Fold both layers of the rabbit ear around its root when bounding.
+ const roll=-j*(.14+ear),angle=-.2+.24*alert+ear+.22*j*signal-(k?.08:.42)*calm+fold
+ part(c,j*.074,.325+(k?.065:.135)*length*cs,.12+.135*length*sn,.072,(k?.13:.23)*length,.067,angle,roll)
+ if(!far)part(k?0x513029:0xf7a9a0,j*.074,.325+(k?.105:.142)*length*cs-.03*sn,.12+.142*length*sn+.03*cs,.043,(k?.05:.15)*length,.018,angle,roll)
+ for(let h of [-1,1]){
+  const swing=h*(k?j:1)
+  part(k?0x552d28:c,j*.075,.06,h*.11+swing*reach,.07,.1-.045*low,.092,swing*(stepAngle-3*reach),0,'cube',true)
+ }
  }
  if(k){
   const sweep=far?0:(.08+.23*gait)*Math.sin(cycle*.64+.12*t)+.29*bank+.43*low+.17*beat+.19*calm

@@ -46,7 +46,7 @@ const care208=(()=>{
  heart.visible=false;scene.add(heart)
  function reset(){cur=null;blend=0;link.visible=heart.visible=false}
  function cautious(a){
-  return a.rest20||a.curl20||['休息','孵卵','亲代哺育','吃草','吃树叶','饮水','取食残余','潜伏','追猎','逃跑','逃离','睡眠'].includes(a.action)
+  return a.rest20||a.curl20||huntFocus212(a)||['休息','孵卵','亲代哺育','吃草','吃树叶','饮水','取食残余','进食猎物','追猎','逃跑','逃离','睡眠'].includes(a.action)
  }
  function canPet(a){
   const motion=wildlife205.pose(a)

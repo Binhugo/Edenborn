@@ -1,0 +1,126 @@
+@media (orientation:landscape){
+body.tapPhone #content[data-hp]{font-size:13px;line-height:1.38;overflow-anchor:none}
+body.tapPhone #content[data-hp] :is(p,.muted){font-size:12px;margin:5px 0;line-height:1.42}
+body.tapPhone #content[data-hp] h3{font-size:14px;line-height:1.3;margin:6px 0}
+body.tapPhone #content[data-hp] :is(.box,.studyDraft){margin:5px 0;padding:7px 10px;border-radius:10px;font-size:13px}
+body.tapPhone #content[data-hp] :is(button,select,.seasonSwitch,summary){min-height:36px;padding:4px 10px;margin:0;font-size:13px;line-height:1.3;touch-action:manipulation}
+body.tapPhone #content[data-hp] :is(input[type=checkbox]:not(#seasons)){width:18px;height:18px;margin:0}
+body.tapPhone #content[data-hp] input[type=range]{min-width:0;height:34px;touch-action:pan-y}
+body.tapPhone #content[data-hp] :is(.gardenHead,#currentClimate){display:flex;align-items:center;justify-content:space-between;padding:6px 11px;font-size:12px;margin:0 0 5px;border-radius:11px;gap:4px;flex-wrap:wrap;line-height:1.35}
+body.tapPhone #content[data-hp] .gardenHead b{display:inline-block;margin-left:4px;font-size:13px}
+body.tapPhone #content[data-hp] #currentClimate b{font-size:13px}
+body.tapPhone #content[data-hp] :is(.gTabs,.hpParts){display:flex;gap:5px;margin:0 0 5px;background:#e8f1e8;border-radius:11px;padding:3px}
+body.tapPhone #content[data-hp] :is(.gTabs,.hpParts) button{flex:1;min-width:0;min-height:35px;padding:4px;border-radius:9px;background:transparent;color:#246456;box-shadow:none;border:0}
+body.tapPhone #content[data-hp] :is(.gTabs,.hpParts) :is(.chosen,[aria-pressed=true]){background:#156453;color:white}
+body.tapPhone #content[data-hp] :is(.gTabs,.hpParts) button:active{background:#307565;color:white}
+body.tapPhone #content[data-hp] :is(.hpHelp summary,.hpPaging){display:flex;align-items:center;justify-content:center;border-radius:9px;gap:10px;color:#14614f;background:#edf3eb}
+body.tapPhone #content[data-hp] .hpHelp summary{background:#fff1ce;color:#754919}
+body.tapPhone #content[data-hp] .hpHelp summary:after{content:'＋'}
+body.tapPhone #content[data-hp] .hpHelp[open] summary:after{content:'−'}
+body.tapPhone #content[data-hp] .hpPaging{margin:4px 0;justify-content:space-between}
+body.tapPhone #content[data-hp] .hpPaging button{min-width:24%;border-radius:9px;box-shadow:none;color:#135849;background:#d9ebe3}
+body.tapPhone #content[data-hp] .hpPaging button:disabled{opacity:.55}
+body.tapPhone #content[data-hp] table{margin:4px 0;font-size:12px;width:100%}
+body.tapPhone #content[data-hp] :is(td,th){padding:5px 6px;font-size:12px;line-height:1.35}
+body.tapPhone #content[data-hp] .hpAway{display:none!important}
+
+/* Environment and equipment */
+body.tapPhone #content[data-hp] #climateBoard{margin:0}
+body.tapPhone #content[data-hp] #climateBoard :is(.gearGroup,.kitTitle){font-size:12px;padding:3px 8px;margin:3px 0;line-height:1.32}
+body.tapPhone #content[data-hp] #climateBoard .clRow{gap:7px;margin:5px 0;flex-wrap:wrap}
+body.tapPhone #content[data-hp] #climateBoard .clRow:last-child{padding:5px 9px;background:#e0f2f2;border-radius:12px}
+body.tapPhone #content[data-hp] #fillLake{background:#166a73;color:#fff}
+body.tapPhone #content[data-hp] #bands{margin:5px 0;padding:6px 9px;border-radius:10px;background:#edf4e8}
+body.tapPhone #content[data-hp] .dials{clear:both;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0}
+body.tapPhone #content[data-hp] .dials label{grid-template-columns:20px 62px minmax(40px,1fr) 40px;gap:5px;padding:4px 8px;font-size:12px}
+body.tapPhone #content[data-hp] .dials .kitHelp{font-size:12px;line-height:1.38;align-self:center;padding:3px 6px}
+body.tapPhone #content[data-hp][data-hp="climate"]>details summary,
+body.tapPhone #content[data-hp][data-hp="climate"]:not([data-hp-part="3"])>details,
+body.tapPhone #content[data-hp][data-hp-part="3"] #climateBoard,
+body.tapPhone #content[data-hp][data-hp-part="0"] :is(.kitTitle,.gearGroup,.dials),
+body.tapPhone #content[data-hp][data-hp="climate"]:not([data-hp-part="0"]) :is(.clRow,#bands,.studyDraft),
+body.tapPhone #content[data-hp][data-hp="climate"]:not([data-hp-part="0"])>p,
+body.tapPhone #content[data-hp][data-hp-part="1"] :is(.gearGroup.assisted,.assisted+.dials),
+body.tapPhone #content[data-hp][data-hp-part="2"] :is(.kitTitle,.gearGroup:not(.assisted),.gearGroup:not(.assisted)+.dials){display:none}
+
+/* Garden sections */
+body.tapPhone #content[data-hp][data-hp="g0"][data-hp-part="0"] :is(.ggrid,#lay+p),
+body.tapPhone #content[data-hp][data-hp="g0"][data-hp-part="1"] :is(h3,.strata,#lay){display:none}
+body.tapPhone #content[data-hp][data-hp="g0"] .hpParts{background:#e5f1f1}
+body.tapPhone #content[data-hp][data-hp="g0"] .hpParts [aria-pressed=true]{background:#357b7c}
+body.tapPhone #content[data-hp] :is(.strata,.ggrid){grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:2px 0 4px}
+body.tapPhone #content[data-hp] :is(.strata label,.ggrid .gcard){font-size:13px;padding:6px 7px;gap:2px;border-radius:9px;border-left-width:4px;line-height:1.3}
+body.tapPhone #content[data-hp] .strata select{margin:2px 0;padding-inline:5px}
+body.tapPhone #content[data-hp] .ggrid .gcard em{float:right;display:inline}
+body.tapPhone #content[data-hp][data-hp="g1"] .ggrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.tapPhone #content[data-hp] #lay{width:100%;margin:3px 0;border-radius:10px}
+body.tapPhone #content[data-hp] .hydro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0;min-width:0}
+body.tapPhone #content[data-hp] .hydro label{grid-column:span 2;margin:0;gap:6px;font-size:12px;padding:2px 6px;background:#edf3eb;border-radius:9px;min-height:36px}
+body.tapPhone #content[data-hp] .hydro #pumpSet{grid-column:3/5;grid-row:1}
+body.tapPhone #content[data-hp] .hydro h3{grid-column:1/-1;margin:4px 0}
+body.tapPhone #content[data-hp] .hydro button{border-radius:9px}
+
+body.tapPhone #content[data-hp] .hpFind{width:100%;border-radius:10px;background:#e8f1e8;border:1px solid #d5e7df;color:#135648;margin:4px 0}
+body.tapPhone #content[data-hp][data-hp="climate"] .dials .kitHelp{grid-column:auto}
+body.tapPhone #content[data-hp][data-hp="climate"] .kitTitle{float:right;margin:0}
+body.tapPhone #content[data-hp][data-hp="climate"] .kitTitle b,
+body.tapPhone #content[data-hp][data-hp="climate"] .gearGroup:not(.assisted) span{display:none}
+body.tapPhone #content[data-hp][data-hp="g0"] h3{margin:3px 0}
+body.tapPhone #content[data-hp][data-hp="g0"] .hpParts{float:right;width:48%}
+body.tapPhone #content[data-hp][data-hp="g0"] :is(h3,#lay+p){min-height:41px;margin:0;display:flex;align-items:center}
+body.tapPhone #content[data-hp][data-hp="g0"][data-hp-part="1"] h3,
+body.tapPhone #content[data-hp][data-hp="g0"][data-hp-part="0"] #lay+p{display:none}
+body.tapPhone #content[data-hp][data-hp="g0"] :is(.ggrid,.strata){clear:both}
+body.tapPhone #content[data-hp][data-hp="g3"] .hydro label{min-height:34px;padding:0 5px}
+body.tapPhone #content[data-hp][data-hp="g3"] .hydro h3{margin:0}
+body.tapPhone #content[data-hp][data-hp="g3"] .box{padding-block:4px}
+body.tapPhone #content[data-hp][data-hp="w1"] .hpHelp:not([open]){float:right;margin:0 0 4px 5px}
+body.tapPhone #content[data-hp][data-hp="w1"] .hpHelp+p{min-height:36px;display:flex;align-items:center}
+body.tapPhone #content[data-hp][data-hp="w1"] .hpPaging{clear:both}
+body.tapPhone #content[data-hp][data-hp="w4"] .hpHelp{margin-bottom:4px}
+body.tapPhone #content[data-hp][data-hp="w4"] tr :is(td,th):not(:last-child){white-space:nowrap}
+body.tapPhone #content[data-hp][data-hp="g2"] .gcard{padding-block:3px}
+body.tapPhone #content[data-hp][data-hp="g2"] .gcard span{line-height:1.25}
+body.tapPhone #content[data-hp] .hpPaging{clear:both}
+body.tapPhone #content[data-hp] :is(.gTabs,.hpParts) button{height:35px}
+body.tapPhone #content[data-hp] .hpPaging button{height:36px}
+body.tapPhone #content[data-hp][data-hp="g0"] .strata label{padding-block:4px}
+body.tapPhone #content[data-hp][data-hp="g3"] .hydro h3{margin:0;font-size:13px}
+body.tapPhone #content[data-hp][data-hp="g3"] .hydro{gap:4px}
+body.tapPhone #content[data-hp][data-hp="g3"] .hydro button{height:36px}
+@media(max-height:350px){
+ body.tapPhone #content[data-hp][data-hp="g0"] .strata label{padding-block:2px;gap:0}
+ body.tapPhone #content[data-hp][data-hp="g0"] .strata select{margin:2px 0}
+ body.tapPhone #content[data-hp][data-hp="g0"] #lay{height:36px;margin:1px 0}
+ body.tapPhone #content[data-hp][data-hp="w1"] .gcard{gap:1px;padding-block:3px}
+ body.tapPhone #content[data-hp][data-hp="w1"] .hpHelp+p{margin:2px 0}
+ body.tapPhone #content[data-hp][data-hp="w1"] .hpPaging{margin:2px 0}
+ body.tapPhone #content[data-hp][data-hp="w1"] .gcard span{line-height:1.25}
+ body.tapPhone #content[data-hp][data-hp="g3"] .hydro{margin:3px 0}
+ body.tapPhone #content[data-hp][data-hp="g3"] .box{margin:3px 0}
+ body.tapPhone #content[data-hp][data-hp="g3"] .hydro h3{margin:0}
+ body.tapPhone #content[data-hp] :is(.gardenHead,#currentClimate){padding-block:4px;margin-bottom:3px}
+ body.tapPhone #content[data-hp] :is(.hpParts,.gTabs){margin-bottom:3px;padding:1px}
+ body.tapPhone #content[data-hp] .dials label{padding-block:1px}
+ body.tapPhone #content[data-hp] :is(.hydro,.strata){gap:4px}
+ body.tapPhone #content[data-hp][data-hp="g3"] .hydro label{min-height:32px}
+}
+@media(max-width:675px){
+ body.tapPhone #content[data-hp] .ggrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.tapPhone #content[data-hp] :is(.gardenHead,#currentClimate){padding:5px 6px;font-size:11px}
+ body.tapPhone #content[data-hp] .gardenHead :is(b,small){font-size:11px}
+ body.tapPhone #content[data-hp] .dials label{grid-template-columns:18px 60px minmax(40px,1fr) 38px;padding:3px 4px;gap:3px}
+ body.tapPhone #content[data-hp] :is(button,select,.seasonSwitch){padding:4px 6px;font-size:12px}
+}
+}
+
+@media(orientation:landscape){
+ body.tapPhone #content[data-hp] .hpRows{position:sticky;top:0;z-index:3;gap:6px;padding:0 3px;background:#fffef5}
+ body.tapPhone #content[data-hp] .hpRows select{margin:0;min-width:0;flex:1}
+ body.tapPhone #content[data-hp] .hpRows button{width:42px;min-width:42px;font-size:20px;height:34px;padding:0}
+ body.tapPhone #content[data-hp] .hpRows small{min-width:70px;text-align:center;font-weight:700;font-size:12px;letter-spacing:0}
+ body.tapPhone #content[data-hp]:is([data-hp=w2],[data-hp=w4]) .hpHelp:not([open]){float:left;width:49.5%;margin:0 0 4px;font-size:12px}
+ body.tapPhone #content[data-hp]:is([data-hp=w2],[data-hp=w4]) .hpHelp+.hpHelp:not([open]){margin-left:1%}
+ body.tapPhone #content[data-hp]:is([data-hp=w2],[data-hp=w4]) .hpHelp[open]{clear:both}
+ body.tapPhone #content[data-hp] table:is(.needs,:has(.hpAway)) :is(td,th){padding-block:3px}
+}

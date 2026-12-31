@@ -115,7 +115,7 @@ function popCards194(current,initial,roster){
 }
 function balance194(g){
  const rows=g.rows,first=rows[0],last=rows.at(-1)
- if(last[0]-first[0]<40)return '<p class="muted">稳定性 · 观测满一天后评估</p>'
+ if(last[0]-first[0]<40)return '<p class="muted">全程回看 · 观测满一天后汇总</p>'
  const risks=[],caution=[]
  if(g.minAir<17)risks.push('最低气氧 '+g.minAir.toFixed(1)+'%')
  if(g.minWet!=null&&g.minWet<55)risks.push('最低溶氧 '+g.minWet.toFixed(1)+'%')
@@ -125,8 +125,11 @@ function balance194(g){
   const low=Math.min(...rows.map(r=>r[k]))
   if(low<first[k]*.5)(last[k]<first[k]*.5?risks:caution).push(metrics193[k]+' '+first[k]+' → 最低 '+low+' → '+last[k])
  }
- const free=rows.filter(r=>r[19]===0)
- const span=last[19]===0&&free.length?day193(last[0]-free[0][0]):0
+ // Count only the last uninterrupted window. Early assistance may
+ // have resumed, particularly in older traces.
+ let clean=rows.length
+ while(clean>0&&rows[clean-1][19]===0)clean--
+ const span=clean<rows.length?day193(last[0]-rows[clean][0]):0
  const animals=g.current194||[],stress=[],seen=new Set()
  for(const a of animals){
   if(!seen.has(a.k)&&a.stressCap<a.cap&&a.stressCap<=a.total){
@@ -138,7 +141,7 @@ function balance194(g){
  }
  const report=animals.length?'<details><summary>抗扰估算 · '+(stress.length?stress.length+' 项敏感条件':'暂无额外提示')+'</summary>'+stress.map(v=>'<p>'+escapeText(v)+'</p>').join('')+'<small>按最近一次动物采样逐项估算。仅改变食源、局部温度或移除单个配偶，不推算连锁反应。</small></details>':''
  const title=risks.length?'存在风险':caution.length?'回升中':animals.some(a=>!a.brood&&(a.ages[2]<2))?'关注代际更新':'未见明显失稳'
- return '<div class="balance194"><b>稳定性 · '+title+'</b>　零辅助功率记录 '+span+' 天'+(risks.length?'<p>'+escapeText(risks.join('，'))+'</p>':'')+(caution.length?'<p>较低谷回升 · '+escapeText(caution.join('，'))+'</p>':'')+'<small>检查氧气低谷和主要种群是否跌破初值一半。'+(span<3?'零辅助不足 3 天，暂不能判断长期自维持能力。':'继续核对食源与代际更新。')+'</small>'+report+'</div>'
+ return '<div class="balance194"><b>全程回看 · '+title+'</b>　末段辅助功率为零 '+span+' 天'+(risks.length?'<p>'+escapeText(risks.join('，'))+'</p>':'')+(caution.length?'<p>较低谷回升 · '+escapeText(caution.join('，'))+'</p>':'')+'<small>回看历次氧气低谷和主要种群减半的记录。'+(span<3?'零辅助不足 3 天，暂不能判断长期自维持能力。':'继续核对食源与代际更新。')+'</small>'+report+'</div>'
 }
 
 // Photographs live outside the simulation and the JSON save.

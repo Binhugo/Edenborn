@@ -27,6 +27,7 @@ function description(id){
  return [plant?'植物与水藻':'动物',range,plant?(itemInfo(id)[2]||'水中生产者')+' · 日照 '+lightNeeds[i]+' h'+(rootWater[i]?' · 土水 '+rootWater[i].join('–'):''):['取食草叶，先建立草地','捕食兔子，先维持兔群','吃藻类和水蚤，需要水域','水域中取食藻类、鱼和螺 · 科技解锁','取食草木 · 科技解锁','冷凉生境 · 助理研究员解锁','干热生境 · 副研究员解锁'][k]]
 }
 function library(tab=0){
+ if(academy.active&&tab===3)return academy.menu()
  updateMedals()
  const lab=w.lab
  let html=''
@@ -40,7 +41,7 @@ function library(tab=0){
  }
  if(tab===2)html='<h3>科研里程碑 · '+lab.badges.length+' / '+medalList.length+'</h3><div class="offerGrid">'+medalList.map(([n,d],i)=>'<section class="offer '+(lab.badges.includes(i)?'earned':'')+'"><strong>'+(lab.badges.includes(i)?'✦ ':'○ ')+n+'</strong><span>'+d+'</span></section>').join('')+'</div>'
  if(tab===3)html='<section class="box"><h3>本机存档</h3><p>已建设 '+globes.length+' 个球，发表 '+w.papers.length+' 篇。确认载入前可以预览，载入时会备份当前进度，保留手动存档。</p><button id="manualLoad">读取手动存档</button> <button id="restoreImport">恢复载入前备份</button><p id="importStatus" role="status"></p></section>'+
- '<section class="box"><h3>迁移与备份</h3><p>导出的 JSON 包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。只导入你信任的 V1.0 至 V2.0.15 档案。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><button id="album194">研究相册 · P 拍照</button>'
+ '<section class="box"><h3>迁移与备份</h3><p>导出的 JSON 包含全部球、实验与对照组进度、论文、成就、共享仓库和快捷栏。音频文件与本机画质偏好单独保留。只导入你信任的 V1.0 至 V2.5.0 档案。</p><button id="downloadSave">导出 JSON</button> <button id="uploadSave">导入存档</button></section><button id="album194">研究相册 · P 拍照</button>'
  wide('科研手册',career()+'<div class="gTabs">'+['入门','图鉴','成就','存档','百科全书'].map((n,i)=>'<button data-book="'+i+'" class="'+(tab===i?'chosen':'')+'">'+n+'</button>').join('')+'</div>'+html)
  all('[data-book]').forEach(b=>b.onclick=()=>+b.dataset.book===4?library209.open('',()=>library(tab)):library(+b.dataset.book))
  if(tab===0)guide209.bind()
@@ -55,7 +56,7 @@ function library(tab=0){
  }
  if(tab===3){
  $('#album194').onclick=album194
- $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.0.15-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
+ $('#downloadSave').onclick=()=>downloadText('Edenborn-V2.5.0-'+Math.floor(w.day+1)+'天.json',JSON.stringify({format:'biosphere-1',data:JSON.parse(packStation())}),'application/json')
  $('#uploadSave').onclick=()=>$('#importFile').click()
  for(const [id,key] of [['restoreImport','backup'],['manualLoad','manual']])$('#'+id).onclick=()=>{
  try{
@@ -141,6 +142,10 @@ function validateStation(d){
  const row=designs[q.i]
  if(!row||(q.branchTag!=null?(!Number.isSafeInteger(q.branchTag)||q.branchTag<1||!allIds().includes(q.focus)||q.tier!==2||!q.pair||![3,6].includes(q.i)):!row[2].includes(q.focus))||q.key!==row[3]||!Number.isInteger(q.tier)||q.days!==subjectDays[q.tier]||!Number.isInteger(q.b)||!q.targets.every(id=>allIds().includes(id)))throw Error()
  }
+ if(g.wait25){
+  const {phase,tick,reason}=g.wait25
+  if(!g.closed||!st.active||g.report||g.pending||!['choose','observe'].includes(phase)||!Number.isSafeInteger(tick)||tick<1||tick>Math.round(g.streak*40)||g.streak>=st.active.days||typeof reason!=='string'||reason.length>300)throw Error()
+ }
  if(g.closed&&st.active&&(!st.run?.a?.length||!!st.active.pair!==!!st.twin))throw Error()
  }else if(st.twin||!g.review?.network)throw Error()
  if(st.twin){if(!st.twin.study?.control)throw Error();globe(st.twin)}
@@ -158,9 +163,10 @@ async function importFile(e){
  const obj=JSON.parse(await file.text())
  if(obj.format!=='biosphere-1')throw Error()
  previewImport(obj.data)
- }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.0.15 JSON 存档，当前进度未改变。'}
+ }catch{if($('#importStatus'))$('#importStatus').textContent='无法读取。请选择完整的 V1.0 至 V2.5.0 JSON 存档，当前进度未改变。'}
 }
 function previewImport(data,version=10){
+ if(academy.active)return toast('请先退出教学球，再导入正式存档')
  if(version===10)validateStation(data)
  else validateSaveTree(data)
  const globe=version>=5?data.items[data.active]:data,count=version>=5?data.items.length:1

@@ -1,0 +1,75 @@
+/* Keep a clear sightline between the two thumbs. */
+#tapStick svg{display:none}
+body.tapPhone.diving{
+ --reach:clamp(49px,14dvh,62px);--space:clamp(56px,16.6dvh,74px);
+ --padSize:clamp(99px,30dvh,134px);--baseLine:calc(var(--hudFoot) + 13px);
+ --thumbR:calc(var(--edgeR) + 13px);
+}
+body.tapPhone.diving #view{touch-action:none;top:0}
+body.tapPhone.diving header{position:fixed;inset:var(--hudTop) var(--capsule) auto auto;height:var(--head);pointer-events:none;width:auto}
+body.tapPhone.diving header>.row:first-child,body.tapPhone.diving header>.row:last-child>:not(#music){display:none}
+body.tapPhone.diving header #music,body.tapPhone.diving #corner #scenic{height:var(--head);width:var(--head);min-height:0;padding:0;display:grid;place-items:center}
+body.tapPhone.diving #corner #scenic{position:fixed;top:var(--hudTop);right:calc(var(--capsule) + var(--head) + 7px)}
+body.tapPhone.diving :is(#corner #scenic,header #music) svg{width:19px;height:19px}
+body.tapPhone.diving #corner{display:flex;position:fixed;inset:var(--hudTop) auto auto var(--edgeL);width:auto;transform:none}
+body.tapPhone.diving #corner>:not(#waterView,#scenic){display:none}
+body.tapPhone.diving #corner #waterView{display:flex;align-items:center;gap:5px;position:static;height:var(--head);min-height:0;padding:0 12px;font-size:12px;white-space:nowrap;touch-action:none}
+body.tapPhone.diving #corner #waterView:before{content:'‹';display:inline-block;width:auto;height:auto;margin:0;color:#dbf8bd;border:0;font-size:22px;line-height:1;background:none}
+body.tapPhone.diving nav{position:fixed;top:var(--hudTop);left:calc(50% - 14px);height:var(--head);padding:1px 3px;gap:1px}
+body.tapPhone.diving nav button{height:calc(var(--head) - 2px);width:var(--head);font-size:13px;padding:0;min-width:0}
+body.tapPhone.diving nav #calendar{width:auto;min-width:0;font-size:12px;padding-inline:6px}
+body.tapPhone.diving nav #calendar small,body.tapPhone.diving nav #calendar br{display:none}
+body.tapPhone.diving #botState{left:calc(var(--edgeL) + 109px);top:var(--hudTop);height:var(--head);font-size:11px;padding:0 9px;gap:5px;white-space:nowrap;background:#164843bb}
+body.tapPhone.diving #botState:before{width:17px;height:12px}
+body.tapPhone.diving #finder204{inset:var(--rowTop) auto auto var(--edgeL);max-width:min(32vw,245px);width:auto;max-height:calc(100dvh - var(--rowTop) - var(--baseLine) - var(--padSize) - 8px);border-radius:14px;padding:8px 12px;line-height:1.4;overflow:hidden}
+body.tapPhone.diving #finder204 strong{font-size:13px;margin:1px 0 2px}
+body.tapPhone.diving #finder204 p,body.tapPhone.diving #finder204 p em{font-size:11px;margin:0;line-height:1.45}
+body.tapPhone.diving #finder204 p em{display:block;color:#ffe39d}
+body.tapPhone.diving #diveTag:not(:empty){font-size:12px;max-width:32vw;padding:4px 10px}
+body.tapPhone.diving #tapStick{
+ left:calc(var(--edgeL) + 20px);bottom:var(--baseLine);width:var(--padSize);height:var(--padSize);
+ border:2px solid #ffffdfba;touch-action:none;user-select:none;
+ background:radial-gradient(circle,#063b3c94 36%,#1d5b5361 37%,#11484c7d);
+ box-shadow:inset 0 0 0 5px #feffe91c,0 2px 10px #103e3736
+}
+body.tapPhone.diving #tapStick i{width:38%;background:linear-gradient(#fffdea,#c6f2df);box-shadow:inset 0 -3px #7acbb4,0 3px 6px #10393259;z-index:1;will-change:transform}
+body.tapPhone.diving #tapStick svg{display:block;position:absolute;inset:0;stroke:#fffde2;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;fill:none;pointer-events:none}
+body.tapPhone.diving #diveHelp,body.tapPhone.diving #diveHelp:has(#leaveFish[hidden]){
+ position:fixed;inset:0;display:block;background:none;border:0;box-shadow:none;padding:0;pointer-events:none;transform:none;max-width:none;width:100%;height:100%;backdrop-filter:none
+}
+body.tapPhone.diving #diveHelp :is(button,span){display:none}
+body.tapPhone.diving #diveHelp :is(#tapAim,#signal207,#act205,#rise205,#roamInfo,#roamNext,#leaveFish):not([hidden]){
+ position:absolute;right:var(--thumbR);bottom:var(--baseLine);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ color:#124d43;background:linear-gradient(155deg,#fffef4fa,#dcf1e7f5);border:1.5px solid #fffde8e0;box-shadow:inset 0 -2px #18544730,0 2px 7px #0c38393b;
+ width:var(--reach);height:var(--reach);min-width:0;min-height:0;border-radius:50%;font-size:11px;line-height:1.1;font-weight:750;padding:0;touch-action:none;pointer-events:auto;user-select:none;white-space:nowrap
+}
+body.tapPhone.diving #diveHelp button[data-pic]::before{content:'';width:calc(var(--reach)*.43);height:calc(var(--reach)*.43);display:block;background:var(--roamArt) center/contain no-repeat;pointer-events:none}
+body.tapPhone.diving #diveHelp #rise205:not([hidden]){height:var(--space);width:var(--space);background:linear-gradient(#fff3c0,#ffda89);bottom:calc(var(--baseLine) + 6px);font-size:12px}
+body.tapPhone.diving #diveHelp #tapAim:not([hidden]){bottom:calc(var(--baseLine) + var(--space) + 14px);right:calc(var(--thumbR) + 3px)}
+body.tapPhone.diving #diveHelp #tapAim.pressed:not([hidden]){background:#ffdf8f}
+body.tapPhone.diving #diveHelp #act205:not([hidden]),body.tapPhone.diving #diveHelp #signal207:not([hidden]){font-size:0}
+body.tapPhone.diving #diveHelp :is(#act205,#signal207)::after{content:attr(data-word);font-size:11px}
+body.tapPhone.diving #diveHelp #act205:not([hidden]){right:calc(var(--thumbR) + var(--space) + 9px);bottom:calc(var(--baseLine) + var(--space));background:linear-gradient(#e9ffdb,#a3e8ca)}
+body.tapPhone.diving #diveHelp #act205[data-pic=plant]:not([hidden]){bottom:var(--baseLine)}
+body.tapPhone.diving #diveHelp #signal207:not([hidden]){right:calc(var(--thumbR) + var(--space) + 9px);background:linear-gradient(#fff4e8,#ffc8ac)}
+body.tapPhone.diving #diveHelp #roamNext:not([hidden]),body.tapPhone.diving #diveHelp #roamInfo:not([hidden]){right:calc(var(--thumbR) + 2*var(--space) + 10px)}
+body.tapPhone.diving #diveHelp #roamNext:not([hidden]){bottom:calc(var(--baseLine) + var(--space))}
+body.tapPhone.diving #diveHelp #leaveFish:not([hidden]){width:auto;border-radius:24px;padding:0 18px;height:42px;font-size:13px}
+body.tapPhone.diving #diveHelp button:active:not([hidden]){transform:scale(.95)}
+body.tapPhone.diving #toast{max-width:46vw;top:var(--rowTop);bottom:auto;font-size:12px;padding:6px 11px;pointer-events:none}
+body.tapPhone.diving.scenic :is(#tapStick,#diveHelp,#finder204,#corner,#botState){display:none!important}
+@media(max-width:828px){
+ body.tapPhone.diving #botState{top:var(--rowTop);left:var(--edgeL);height:26px;font-size:10px}
+ body.tapPhone.diving #finder204{top:calc(var(--rowTop) + 31px);max-height:calc(100dvh - var(--rowTop) - var(--baseLine) - var(--padSize) - 38px);padding:5px 9px}
+ body.tapPhone.diving nav{left:calc(50% - 31px)}
+ body.tapPhone.diving nav button{width:31px}
+ body.tapPhone.diving nav #calendar{font-size:11px;padding:0 3px}
+}
+@media(max-width:640px){body.tapPhone.diving nav #calendar{display:none}}
+@media(orientation:portrait){
+ body.tapPhone.diving{--reach:46px;--space:54px;--thumbR:var(--edgeR);--padSize:103px}
+ body.tapPhone.diving nav{top:var(--rowTop);left:50%}
+ body.tapPhone.diving #botState{top:calc(var(--rowTop) + 42px)}
+ body.tapPhone.diving #finder204{top:calc(var(--rowTop) + 73px);max-width:65vw}
+ body.tapPhone.diving #tapStick{left:calc(var(--edgeL) + 6px)}
+}

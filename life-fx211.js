@@ -57,14 +57,18 @@ const lifeFX211=(()=>{
   }
   const colors=wet?bubble:a.dna?kind(a)===1?flake:foliage:[1,9,14,16,17].includes(a.k)?foliage:flake
   remaining--
-  const floor=robotFloor(x,z)+.012*s
+  const surface=wet&&y>=waterline-.008*s
   for(let i=0;i<5;i++){
    const f=(age-.051*i)/.38
    if(f<=0||f>=1)continue
    const dx=(i%2?1:-1)*(.025+.024*i)*f,forward=.045*f*Math.sin(i*7+a.id)
    const dy=wet?.114*f:(.22+.056*(i%3)-.39*f)*f
    const size=(.016+.003*(i%3))*Math.sin(Math.PI*f)**.5*s
-   d(wet?'gem':'cube',colors[i%3],x+s*(dx*cr+forward*sr),Math.max(floor,y+s*dy),z+s*(forward*cr-dx*sr),size,wet?size:size*.64,size,i+f*4,r+i,f*6)
+   const u=x+s*(dx*cr+forward*sr),v=z+s*(forward*cr-dx*sr)
+   const floor=robotFloor(u,v)+size*.87
+   const height=Math.max(floor,y+s*dy)
+   if(wet&&!surface&&height+size*.5>waterline)continue
+   d(wet?'gem':'cube',colors[i%3],u,height,v,size,wet?size:size*.64,size,i+f*4,r+i,f*6)
   }
  }
  function die(a){
@@ -78,7 +82,7 @@ const lifeFX211=(()=>{
  // Snapshot only the individual that disappeared, before the batch is reused.
  // The transition inherits its actual colour, pose, water depth and contact correction.
  function capture(){
-  remaining=quality==='fast'?9:18
+  remaining=quality==='fast'?9:18-4*adaptive25.detail
   if(!queued.size)return
   for(const [shape,m] of Object.entries(life.parts)){
    if(!m.count||shape==='shade')continue

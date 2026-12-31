@@ -592,6 +592,14 @@ function advanceCohorts214(){
  const upkeep=(resting||a.rest20?.021:active<1?.021+.043*active:a.stalk211?.034:k===2?.065:.064)*traits[3]
  const rate=upkeep*(1-.21*conserve)+(k===2&&stage==='成虫'?.019:k===23?.012:hunter?.018:.036)*fasting*penalty
  const cost=Math.min(availablePatch(a.b),a.b*dt*(rate*metabolic+ageCost*(coldRest?.19:1)+burden*(why==='温度'?.31:.4)+crowd*(coldRest?.035:school214(k)?.2:.34)+(lostHost?.44:0)))
+ // Report the dominant measured drain at the last step, not the
+ // animal's pose (a dying shoal could otherwise be labelled "suitable").
+ if(a.b-cost<.04&&enabledLife(512)){
+  const old=ageCost*(coldRest?.19:1),env=burden*(why==='温度'?.31:.4),density=crowd*(coldRest?.035:school214(k)?.2:.34)
+  const need=rate*metabolic,top=Math.max(old,env,density,need)
+  a.reason=a.b<.04?'取食前已低于存续线':lostHost?'越冬寄主损失':top===old?'高龄消耗':top===env?'环境压力 · '+why:
+   top===density?'栖息空间拥挤':fasting>=1?'食物不足':'体内储备耗尽'
+ }
  a.b-=cost;depositDetritus(cost-respire(cost*.77,water&&!airHunter211(k)),water)
  advanceSmall(a,activity,meal,coldRest)
  a.age+=dt*activity*clamp(a.food,.12,1)
@@ -929,7 +937,13 @@ function shoalCover214(a,reach){
 function shoalTarget214(a,target){
  if((a.k===20||a.k===25)&&w.env.waterTemp<taxa[a.k][2]&&a.hungry<.75)
   return shoalCover214(a,1.55/Math.sqrt(scaleWorld()))||target
- if(a.hungry>=.5||a.fed214<.7||target&&dist(a,target)<.48)return target
+ if(a.hungry>=.5||a.fed214<.7)return target
+ if(a.k===25&&!(a.grow214<1)&&a.clock>=4*prepTime214()&&w.env.waterTemp>=18&&effectiveLight()>=11&&
+    (!enabledLife(4)||!w.ctrl.seasons||season()<=1)&&!cover211(a,1.1)){
+  const plant=shoalCover214(a,2.1/Math.sqrt(scaleWorld()))
+  if(plant)return plant
+ }
+ if(target&&dist(a,target)<.48)return target
  const fry=a.grow214<.52
  if(!fry&&(a.clock<3||w.env.waterTemp<(a.k===20?21:17)))return target
  if(fry||a.k===25||a.k===20&&a.clock>=4)return shoalCover214(a,1.35/Math.sqrt(scaleWorld()))||target
@@ -1027,13 +1041,15 @@ function move211(a){
    return
   }
   if(medaka||pike&&a.grow214<.52)target=shoalTarget214(a,target)
-  if(!target&&(medaka||pike))target=nearest(a,aquaticPlants214||w.plants,p=>isAquatic(p)&&samePool211(a,p,region),1.6)
+  // Fry that cannot see plankton disperse along the shore instead
+  // of turning back to the stem they are already touching.
+  if(!target&&(medaka||pike)&&!(pike&&a.grow214<.52&&hunger>=.5))target=nearest(a,aquaticPlants214||w.plants,p=>isAquatic(p)&&samePool211(a,p,region),1.6)
   if(!target&&medaka)target=nearest(a,w.web.patches,b=>b.k===25&&dist(a,b)>.21&&samePool211(a,b,region),1.2)
   if(!target&&(bird||otter))target=edge()
  }
  const aim=target?toward204(a,target,true):null
  const pace=a.grow214<.18?.61:a.grow214<.52?.82:1
- const conserving=hunger>1&&!target
+ const conserving=hunger>1&&!target&&!(pike&&a.grow214<.52)
  const stride=[.41,.19,.52,.2][i]*pace*(conserving?.56:1)/Math.pow(scale,.7)
  let angle=aim?Math.atan2(aim.x-a.x,aim.z-a.z):
   (a.dir20??a.id)+1.1*Math.sin(a.id+w.day*3)

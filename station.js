@@ -125,7 +125,7 @@ function runOthers(){
  const active=w,cache=habitats
  try{
  for(const other of globes){
- if(other===active||!other.running||other.pending||other.report)continue
+ if(other===active||!other.running||other.pending||other.report||other.wait25?.phase==='choose')continue
  w=other;habitats=habitatCache.get(w)
  if(!habitats){buildHabitats();habitatCache.set(w,habitats)}
  let outcome=step()
@@ -133,7 +133,7 @@ function runOthers(){
  if(outcome||w.evo.notice!=null||w.warnLevel===2&&!w.dangerSeen){
  other.running=false
  other.dangerSeen=w.warnLevel===2
- other.alert=outcome==='win'?'实验完成':outcome==='fail'||outcome==='timeout'?'实验中断':w.evo.notice!=null?'新物种':'生态危机'
+ other.alert=outcome==='decide'?'课题待决定':outcome==='observed'?'观察结束':outcome==='win'?'实验完成':outcome==='fail'||outcome==='timeout'?'实验中断':w.evo.notice!=null?'新物种':'生态危机'
  delete w.evo.notice
  }
  }

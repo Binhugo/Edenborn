@@ -161,10 +161,11 @@ const soundscape205=(()=>{
   }
   if(now<nextMix)return
   nextMix=now+230
-  const under=watching&&afloat&&swim.y<waterline
+  const depthMix=watching&&afloat?immersion25(waterline-swim.y):0
+  const under=depthMix>.28
   const air=watching?1:.39
   approach(master.gain,track.muted?0:level,.1)
-  approach(filter.frequency,under?450:16000,.085)
+  approach(filter.frequency,16000*Math.pow(.026,depthMix),.085)
   const damp=w.env.temp>0&&w.env.rainfall?1:0
   const gust=.5+.30*Math.sin(now*.00083)+.2*Math.sin(now*.00191)
   let cover=0,closest
@@ -177,8 +178,8 @@ const soundscape205=(()=>{
   leavesNear=!!closest
   cover=clamp(cover,0,1)
   approach(wind.hz,310+450*cover+gust*320,.55)
-  approach(wind.gain,air*(under?.016:(.038+.048*cover+.074*gust)*(w.env.storm?1.3:1)))
-  approach(rain.gain,air*damp*(under?.009:.084),.49)
+  approach(wind.gain,air*((1-depthMix)*(.038+.048*cover+.074*gust)*(w.env.storm?1.3:1)+.016*depthMix))
+  approach(rain.gain,air*damp*(.084-.075*depthMix),.49)
   if(now<nextCall||under||dlg.open||paused||damp&&w.env.storm)return
   const day=nature205.daylight>.24
   let best,score=0

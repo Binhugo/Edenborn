@@ -1,0 +1,183 @@
+/* Mobile landscape sheets. Keep native dialog focus and a single scroll plane. */
+@media (orientation:landscape){
+ body.tapPhone dialog[open]{
+  --sheetH:calc(100dvh - var(--hudTop) - var(--hudFoot));
+  --sheetW:min(960px,100vw - var(--edgeL) - var(--edgeR) - 28px);
+  --notch:max(0px,calc(var(--capsule) + 7px - (100vw - var(--sheetW))/2));
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,1fr);align-items:center;gap:8px 10px;
+  width:var(--sheetW);height:fit-content;max-width:var(--sheetW);max-height:var(--sheetH);
+  margin:auto;inset:var(--hudTop) var(--edgeR) var(--hudFoot) var(--edgeL);
+  padding:7px 13px 10px;border-radius:19px;border:1px solid #fffff8;
+  background:#fffef5;box-shadow:0 12px 50px #0d393340;overflow:hidden;line-height:1.45;
+  color:#164941;font-size:13px;overscroll-behavior:none
+ }
+ body.tapPhone dialog[open]::backdrop{background:#0d36376b;backdrop-filter:none}
+ .tapPhone dialog[open]>h2{font-size:16px;font-weight:750;margin:0;line-height:1.25;overflow-wrap:anywhere}
+ .tapPhone dialog[open]>h2:before{content:"";display:inline-block;width:5px;height:14px;background:#49ac83;border-radius:4px;margin-right:7px;vertical-align:-1px}
+ .tapPhone dialog[open]>#actions{
+  margin:0 var(--notch) 0 0;gap:5px;display:flex;flex-wrap:wrap;justify-content:end;align-items:center;max-width:calc(var(--sheetW)*.64 - var(--notch));
+ }
+ .tapPhone dialog[open]>#actions button{box-shadow:none;font-size:12.5px;min-height:34px;height:auto;
+  line-height:1.25;padding:5px 12px;margin:0;white-space:normal;border:0;border-radius:12px}
+ .tapPhone dialog[open]>#actions button:not(.go){color:#185b50;background:#e2f1e6}
+ .tapPhone dialog[open]>#actions button.go{background:#166654;color:#fffff4}
+ body.tapPhone dialog[open]>#content{
+  grid-area:2/1/3/-1;max-height:none;padding:0 2px 0 0;margin:0;min-height:0;min-width:0;align-self:stretch;
+  overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#abcbbd transparent;
+  overscroll-behavior:contain;scroll-padding:4px;touch-action:pan-y;line-height:1.45;font-size:13px
+ }
+ .tapPhone dialog[open] :is(button,select){font-size:13px;min-height:33px;box-shadow:none}
+ .tapPhone dialog[open] :is(button,select,input[type=range]){touch-action:manipulation}
+ .tapPhone dialog[open] input[type=range]{touch-action:pan-y}
+ .tapPhone dialog[open] button:active:not(:disabled){filter:brightness(.93);transform:none}
+ .tapPhone dialog[open] :is(p,h3,h4){margin-block:6px}
+ .tapPhone dialog[open] h3{font-size:14px}
+ .tapPhone dialog[open] .muted{font-size:12px;line-height:1.45}
+ .tapPhone dialog[open] .career{padding:7px 11px;margin:0 0 6px;gap:5px 14px;line-height:1.4;font-size:13px;border-radius:12px}
+ .tapPhone dialog[open] .box{margin:5px 0;padding:8px 11px;line-height:1.45}
+ .tapPhone dialog[open] .tabs{margin:0 0 6px;gap:4px}
+ .tapPhone dialog[open] .tabs button{padding:4px 7px;height:auto;min-height:34px}
+ .tapPhone dialog[open] #content>:first-child{margin-top:0}
+ .tapPhone dialog[open] #content>:last-child{margin-bottom:0}
+ @media(max-width:700px){
+  body.tapPhone dialog[open]{--sheetW:calc(100vw - var(--edgeL) - var(--edgeR));padding-inline:9px}
+  .tapPhone dialog[open]>#actions button{font-size:12px;padding:4px 8px}
+  .tapPhone dialog[open]>h2{font-size:15px}
+ }
+}
+@media (orientation:landscape){
+ body.tapPhone dialog[data-sheet]:not([data-sheet=settings]),body.tapPhone dialog.evolution[open]{height:min(470px,var(--sheetH))}
+ .tapPhone .twinPhone{display:grid;grid-template-columns:clamp(150px,24%,212px) minmax(0,1fr);height:100%;gap:12px}
+ .tapPhone .twinPhone>div{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a2cab7 transparent}
+ .tapPhone .twinNav{display:flex;flex-direction:column;gap:5px}
+ .tapPhone .twinNav>*{flex:none}
+ .tapPhone dialog[open] .twinNav .career{line-height:1.4;display:flex;flex-direction:column;align-items:flex-start;gap:0;font-size:12px;margin:0}
+ .tapPhone .twinNav .tabs{display:grid;grid-template-columns:1fr;gap:4px;margin:0}
+ .tapPhone dialog[open] .twinNav button{background:#e7f1e5;border-radius:11px;color:#185449;padding:6px 10px;text-align:left;width:100%;line-height:1.35;min-height:35px;height:auto;white-space:normal}
+ .tapPhone dialog[open] .twinNav button:is([aria-pressed=true],:disabled){background:#186454;color:#fffef5;opacity:1}
+ .tapPhone dialog[open] .twinNav button:after{content:"›";float:right}
+ .tapPhone .twinNav [data-do=baseName]{margin-top:auto;float:none}
+ .tapPhone .twinNav p{font-size:12px;margin:2px 0;color:#527567}
+ .tapPhone dialog[open] .twinBody>.box{margin:0 0 6px}
+ .tapPhone dialog[open] .alertPhone .twinBody .box{padding:15px;font-size:14px;line-height:1.6;min-height:100%;margin:0}
+ .tapPhone .alertPhone summary{padding:7px 0;font-weight:700}
+ .tapPhone .alertPhone [data-fix]{display:block;margin-top:12px;background:#196352;color:white}
+ .tapPhone .stationPhone .globeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .tapPhone .stationPhone .globe{padding:10px;font-size:12px;line-height:1.4}
+ .tapPhone .stationMine .globe:only-child{grid-column:1/-1;padding:16px;font-size:14px}
+ .tapPhone .stationMine .globe:only-child .orb{width:78px;height:78px}
+ .tapPhone .stationPhone .globe button{margin:2px;padding:4px 8px;font-size:12px;height:auto}
+ .tapPhone .stationPhone .globe .orb{width:36px;height:36px;margin:0}
+ .tapPhone .stationPhone .hubRows>div{padding:5px 0;gap:6px}
+ .tapPhone .stationPhone .hubRows button{min-width:90px;padding-inline:6px}
+ .tapPhone .stationPhone .hubRows span{font-size:12px}
+ .tapPhone .stationPhone .twinBody:has([data-do=climateBoard]) button{margin-block:3px}
+ .tapPhone .cyclesPhone .twinNav p{order:5}
+ .tapPhone .cyclesPhone .sheetPart:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .tapPhone .cyclesPhone .sheetPart .samples{grid-template-columns:1fr;margin:6px 0;gap:1px}
+ .tapPhone .cyclesPhone .sheetPart .samples b{font-size:14px}
+ .tapPhone .cyclesPhone .sheetPart:not([hidden])>.box{margin:0}
+ .tapPhone .cyclesPhone .sheetPart:last-child :is(.box:only-child,.box:has(svg)){grid-column:1/-1}
+ .tapPhone .modesPhone{grid-template-columns:clamp(104px,16%,150px) minmax(0,1fr)}
+ .tapPhone .modesPhone .modeGrid{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+ .tapPhone .modesPhone .modeGrid button{border-radius:12px;padding:8px 10px;gap:2px}
+ .tapPhone .modesPhone .modeGrid button span{line-height:1.32;font-size:12px}
+ .tapPhone .modesPhone .modeGrid button b{font-size:13px}
+ .tapPhone .modesPhone .modeGrid button span:last-child{color:#867040}
+ .tapPhone .modesPhone .modeGrid button.current span:last-child{color:#fbe7b3}
+ .tapPhone .modesPhone .ruleGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}
+ .tapPhone .modesPhone .ruleGrid label{padding:6px;font-size:12px}
+ .tapPhone .modesPhone table :is(td,th){padding:4px}
+ .tapPhone .modesPhone summary{padding:7px 0}
+ body.tapPhone dialog[open][data-sheet=music] #content{display:grid;grid-template-columns:44% 1fr;gap:6px 14px;grid-template-rows:repeat(4,minmax(33px,1fr)) auto auto;align-items:center}
+ .tapPhone dialog[data-sheet=music] .songs191{grid-area:1/1/5/2;display:flex;flex-direction:column;gap:5px;max-height:100%;overflow:auto;align-self:start;width:100%;margin:0}
+ .tapPhone dialog[data-sheet=music] #content .songs191 button{min-height:36px;flex:1 0 auto;white-space:normal;height:auto;border-radius:11px;padding:6px 10px;margin:0}
+ .tapPhone dialog[data-sheet=music] .controls191{min-width:0;gap:4px;flex-wrap:nowrap;margin:0}
+ .tapPhone dialog[data-sheet=music] div.controls191{grid-column:1}
+ .tapPhone dialog[data-sheet=music] div.controls191:has(#addMusic){grid-row:6}
+ .tapPhone dialog[data-sheet=music] .controls191 button{font-size:12px;padding:0 4px}
+ .tapPhone dialog[data-sheet=music] label.controls191,.tapPhone dialog[data-sheet=music] .muted{grid-column:2;margin:0}
+ .tapPhone dialog[data-sheet=music] label.controls191 input{height:32px}
+ .tapPhone dialog[data-sheet=music] .muted{font-size:12px}
+ .tapPhone dialog[data-sheet=settings]{--sheetW:min(560px,100vw - var(--edgeL) - var(--edgeR) - 20px)}
+ .tapPhone dialog[data-sheet=settings] .settings210{padding:9px;background:#eaf2e8;border-radius:12px}
+ .tapPhone dialog[data-sheet=settings] .reset210{margin:8px 0 0}
+ body.tapPhone dialog.evolution[open] #content{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);gap:5px 9px}
+ .tapPhone dialog.evolution[open] #content>.gTabs{margin:0;flex-wrap:nowrap}
+ .tapPhone dialog.evolution[open] #content>.gTabs button{font-size:12px;padding:2px 6px;min-width:0;white-space:normal;line-height:1.25;height:auto;min-height:34px}
+ .tapPhone dialog.evolution[open] .reviewTools{gap:4px;margin:0}
+ .tapPhone dialog.evolution[open] .reviewTools :is(button,.treeScope){font-size:12px;min-height:34px;padding:2px 7px;margin:0;height:auto}
+ .tapPhone dialog.evolution[open] .career{grid-column:1/-1;margin:0;padding:4px 9px}
+ .tapPhone dialog.evolution[open] .evoLayout{grid-column:1/-1;grid-row:3;grid-template-columns:minmax(0,35%) minmax(0,1fr);gap:9px;min-height:0;margin:0}
+ .tapPhone dialog.evolution[open] .evoLayout>*{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding-bottom:4px}
+ .tapPhone dialog.evolution[open] .lineages{max-height:none}
+ .tapPhone dialog.evolution[open] .lineages button{min-height:36px;padding:4px 8px;margin-bottom:4px}
+ .tapPhone dialog.evolution[open] .evoDetail{padding:8px 10px}
+ .tapPhone dialog[open] #content:not([data-hp])>.gardenHead{padding:7px 14px;gap:8px;margin:0}
+ .tapPhone dialog[open] #content:not([data-hp])>.gardenHead b{font-size:14px}
+ .tapPhone dialog[open] #content:not([data-hp])>.gardenHead+.gTabs{margin:6px 0}
+}
+@media(orientation:landscape){
+ .tapPhone dialog[data-sheet=music] .songs191+.controls191{grid-row:5}
+ .tapPhone dialog[data-sheet=music] #content .controls191 button{height:34px}
+ .tapPhone dialog[data-sheet=music] .controls191 select{height:33px;padding:3px 8px}
+ .tapPhone dialog[data-sheet=music] .controls191 input{margin:0}
+ .tapPhone dialog[data-sheet=music] #content:focus:not(:focus-visible){outline:0}
+ .tapPhone .cyclesPhone .sheetPart .samples>div{display:flex;flex-direction:row;justify-content:space-between;gap:3px;align-items:baseline}
+ .tapPhone .cyclesPhone .sheetPart .samples{grid-template-columns:1fr;font-size:12px}
+ .tapPhone .cyclesPhone .samples :is(b,span){margin:0;padding:0}
+ .tapPhone .modesPhone .modeGrid button[data-life="1"]{grid-column:1/-1}
+ .tapPhone dialog[data-sheet=modes] .modeGrid button{padding:6px 9px;display:grid;gap:2px;grid-template-columns:auto 1fr;height:auto}
+ .tapPhone .modesPhone .modeGrid button span{grid-column:1/-1}
+ .tapPhone .modesPhone .modeGrid button span:last-child{grid-row:1;grid-column:2;text-align:right;align-self:center;font-size:11px}
+ .tapPhone dialog[data-sheet=modes] .sheetPart>p{font-size:12px;margin:2px 0 6px}
+ .tapPhone dialog[open] .twinNav button:is(.risk2,.risk1):not([aria-pressed=true]){background:#ffebce;color:#903e2d}
+ .tapPhone .stationPhone .twinNav [data-do=baseName]{margin:0;align-self:stretch;background:transparent;border:1px solid #d0e2d7}
+ .tapPhone dialog[open] .twinNav :is(.tabs,.career){margin:0}
+ .tapPhone dialog[open] .twinNav .tabs{display:flex;flex-direction:column}
+ .tapPhone .twinNav button:after{margin-left:4px}
+ .tapPhone .stationMine .globe b{margin-right:9px}
+ .tapPhone .stationPhone .twinBody .globe:only-child .orb{width:72px;height:72px}
+ .tapPhone dialog[open] :focus-visible{outline-offset:-2px}
+ .tapPhone dialog[open]>#content:focus{outline:0}
+ .tapPhone dialog[open]>#actions button:last-child{color:#175343;background:#e1efe6}
+ @media(max-height:340px){
+  .tapPhone dialog[open] .twinNav{gap:3px}
+  .tapPhone dialog[open] .twinNav button{min-height:31px;padding-block:4px}
+  .tapPhone dialog[open] .twinNav .career{padding:5px 7px;font-size:11px}
+  .tapPhone dialog[open] .twinNav p{font-size:11px}
+  .tapPhone dialog[open][data-sheet=music] #content{gap:4px 9px;grid-template-rows:repeat(4,33px) auto auto}
+  .tapPhone dialog[open][data-sheet=music] .muted{font-size:11px;line-height:1.32}
+  .tapPhone dialog[open][data-sheet=music] .controls191 button{font-size:11px}
+ }
+}
+@media(orientation:landscape){
+ .tapPhone .stationRank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .tapPhone .stationRank p{grid-column:1/-1}
+ .tapPhone dialog[open] .stationRank .box{font-size:12px;margin:0;padding:7px 10px}
+ .tapPhone dialog[open] .stationEquipment,.tapPhone .traceRight{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-height:0;min-width:0}
+ .tapPhone .traceTabs{display:flex;gap:3px;background:#ecf3e8;padding:2px;border-radius:12px}
+ .tapPhone dialog[open] .traceTabs button{background:transparent;font-size:12px;border:0;padding:4px;line-height:1.2;min-height:33px;height:auto;flex:1 0 auto;border-radius:10px}
+ .tapPhone dialog[open] .traceTabs button[aria-pressed=true]{background:#156454;color:#fffef3}
+ .tapPhone .equipmentBody,.tapPhone #trace193 .trCols{display:block;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .tapPhone dialog[open] .stationEquipment .sheetPart button{margin-block:1px;height:auto;padding:5px 8px;font-size:12px}
+ .tapPhone .stationEquipment .hubRows>div{padding-block:3px}
+ .tapPhone .stationEquipment [data-do=climateBoard]{float:right}
+ .tapPhone dialog[data-sheet=trace] #trace193{display:grid;grid-template-columns:minmax(0,1.46fr) minmax(0,1fr);gap:10px;height:100%}
+ .tapPhone #trace193 .trHead{margin:4px 0 0;gap:4px;flex-wrap:nowrap}
+ .tapPhone #trace193 .trHead select{min-height:32px;min-width:60px;max-width:68%;padding:4px 7px}
+ .tapPhone #trace193 .trHead button{padding:3px 7px;font-size:12px;white-space:nowrap}
+ .tapPhone #trace193 .trStatus{padding:5px 10px;border-radius:10px}
+ .tapPhone #trace193 .trStatus p{margin:0;font-size:12px}
+ .tapPhone #trace193 .tracePlot{min-height:0;overflow:auto}
+ .tapPhone #trace193 #seek193{height:25px;display:block;margin:0}
+ .tapPhone #trace193 .trCols button{font-size:12px;padding:6px 9px}
+ .tapPhone #trace193 #plot193 svg{font-size:16px}
+ .tapPhone #trace193 .ageGrid{grid-template-columns:1fr}
+ .tapPhone #trace193 .trLegend{font-size:11px}
+ .tapPhone #content:has(#seriesMode) .chart09{max-height:calc(100dvh - 227px);margin:0;display:block;margin-inline:auto}
+ .tapPhone #content:has(#seriesMode)>p{font-size:12px;line-height:1.3;margin:5px 0}
+ .tapPhone #content:has(#seriesMode) .box{padding:6px 9px}
+ .tapPhone #content:has(#seriesMode) :is(select,button){height:33px;min-height:33px;padding-block:4px}
+}

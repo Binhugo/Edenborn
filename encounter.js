@@ -53,9 +53,9 @@ function updateFinder204(a,now){
  let right=following?'':wildlife205.verb(a)
  if(right&&!plant&&rayOwner206===a){
   const d=swim.distanceTo(raySpot206)
-  const max=right==='轻拨水流'?1.34:right==='轻扇气流'?1.06:right==='试着轻抚'?1.14:2.18
+  const max=gestureRange25(a,right)
   if(d>max)right='再靠近 '+(d-max+.05).toFixed(1)+' m'
-  else if(right==='试着轻抚'&&nature205.pace>=.36&&!precision)right='停步后轻抚'
+  else if(right==='试着轻抚'&&(jumping||nature205.pace>=.36&&!precision))right='停步后轻抚'
  }
  signal207.hidden=!right||plant||!!following
  if(signal207.textContent!==right)signal207.textContent=right

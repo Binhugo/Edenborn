@@ -5,7 +5,8 @@ const old=process.argv.includes('--old')
  try{
   const p=await b.newPage({viewport:{width:820,height:540}}),errors=[]
   p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,360))})
-  await p.goto(require('url').pathToFileURL(require('path').resolve(old?'Edenborn-V2.0.4.html':'Edenborn.html')).href)
+  await p.addInitScript(()=>localStorage.setItem('edenborn.intro209','seen'))
+  await p.goto(require('url').pathToFileURL(require('path').resolve(old?'Edenborn-V2.0.4.html':process.argv.includes('--source')?'index.html':'Edenborn.html')).href)
   await p.click('#pause')
   const result=await p.evaluate(()=>{
    const rows=[]

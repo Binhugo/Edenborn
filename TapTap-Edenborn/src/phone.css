@@ -1,0 +1,371 @@
+/* Phone layout is mounted only on a touch viewport with a short side <= 600px. */
+body.tapPhone{
+ --edgeL:max(10px,var(--tap-left));--edgeR:max(10px,var(--tap-right));
+ --hudTop:max(8px,var(--tap-top));--hudFoot:max(9px,var(--tap-bottom));
+ --key:clamp(43px,6vw,53px);--keyH:clamp(41px,13dvh,52px);
+ --head:clamp(32px,9dvh,37px);--capsule:max(105px,calc(var(--tap-right) + 85px));
+ --rowTop:calc(var(--hudTop) + var(--head) + 9px);--keyGap:6px;
+ --cluster:calc(var(--key)*3 + var(--keyGap)*2)
+}
+body.tapPhone :is(button,select){touch-action:manipulation}
+.tapPhone :is(#fold-quickBar,#fold-corner),.tapPhone:not(.diving) header>.row:first-child>:not(#gentle195){display:none}
+.tapPhone:not(.diving) header{left:var(--edgeL);top:var(--hudTop);right:var(--capsule);height:var(--head);gap:0;pointer-events:none}
+.tapPhone header .row button,.tapPhone header .pill{pointer-events:auto}
+.tapPhone:not(.diving) header>.row:last-child{gap:5px}
+.tapPhone:not(.diving) header :is(#library,.pill,.round,#gentle195){font-size:12px;height:var(--head);min-height:0}
+.tapPhone:not(.diving) header #library{padding:0 12px}
+.tapPhone:not(.diving) header #library :is(span),.tapPhone header #library::before,.tapPhone header #gentle195 span span,.tapPhone header #gentle195 b{display:none}
+.tapPhone:not(.diving) header #gentle195{margin:0;padding:0 8px;gap:4px}
+.tapPhone:not(.diving) header .pill{position:absolute;left:84px;padding:0 10px;gap:5px;white-space:nowrap}
+.tapPhone:not(.diving) header .round{width:var(--head);padding:0}
+.tapPhone:not(.diving) header .round svg{width:18px;height:18px}
+.tapPhone:not(.diving) nav{left:calc((100vw + var(--edgeL) - var(--capsule))*.5);top:var(--hudTop);height:var(--head);padding:1px 3px;gap:2px}
+.tapPhone:not(.diving) nav button{width:var(--head);height:calc(var(--head) - 3px);min-width:0;font-size:13px;padding:0}
+.tapPhone:not(.diving) nav #calendar{width:auto;min-width:64px;height:100%;font-size:12px;padding:0 7px;gap:1px}
+.tapPhone #ecoDate{font-size:10px;letter-spacing:0;line-height:1.05}
+.tapPhone #day{line-height:1.18}
+.tapPhone:not(.diving) #glass{width:min(83dvh,58vw);top:50%;margin:0}
+.tapPhone:not(.diving) #view{top:0;margin-top:0}
+.tapPhone :is(.tapKeys,#nextTask){position:fixed;z-index:9}
+.tapPhone .tapKeys{display:grid;gap:var(--keyGap);grid-template-columns:repeat(3,var(--key));pointer-events:none}
+.tapPhone .tapEco{left:var(--edgeL);top:calc(var(--rowTop) + 46px)}
+.tapPhone:not(:has(>#nextTask:not([hidden]))) .tapEco,.tapPhone.viewOnlyPanels .tapEco{top:calc(var(--rowTop) + 6px)}
+.tapPhone .tapScience{grid-template-columns:repeat(2,var(--key));right:var(--edgeR);top:max(59px,calc(var(--rowTop) + 9px))}
+.tapPhone .tapKeys > :is(#season,[data-tap-label]){
+ position:relative;inset:auto;float:none;box-sizing:border-box;margin:0;padding:0;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ width:var(--key);height:var(--keyH);min-height:0;min-width:0;pointer-events:auto;
+ border-radius:15px;border:1px solid #fffef5ed;color:#154c43;font-size:0;line-height:1;
+ background:linear-gradient(155deg,#fffff5fa,#eff7e8ef);box-shadow:0 3px 8px #15363424,inset 0 -2px 0 #216d5813;
+ transition:transform .12s;cursor:pointer
+}
+.tapPhone .tapKeys > button:active{transform:scale(.94)}
+.tapPhone .tapKeys > :is(#season,[data-tap-label])[hidden]{display:none}
+.tapPhone .tapKeys > :is(#season,[data-tap-label])::before{
+ content:"";flex:none;display:block;width:calc(var(--keyH)*.51);height:calc(var(--keyH)*.51);
+ background:var(--badge) center/contain no-repeat;mask:none;margin:0
+}
+.tapPhone .tapKeys > :is(#season,[data-tap-label])::after{content:attr(data-tap-label);font-size:clamp(10px,1.34vw,12px);line-height:1.2;font-weight:700}
+.tapPhone .tapKeys button#proposal{grid-column:1/-1;width:100%;height:36px;border-radius:14px;flex-direction:row;background:linear-gradient(120deg,#125b50,#1b7662);color:#fffcee;gap:6px;border-color:#c2ebd5ae}
+.tapPhone .tapKeys button#proposal::before{mask:var(--i205) center/contain no-repeat;background:currentColor;width:17px;height:17px}
+.tapPhone .tapKeys button#proposal::after{font-size:13px;content:attr(data-tap-label) " ›"}
+.tapPhone .tapKeys button#fold-task{background:linear-gradient(140deg,#ecfff1,#bcebd9)}
+.tapPhone .tapKeys button#fold-monitor{background:linear-gradient(140deg,#f1ffff,#c6eeed)}
+.tapPhone .tapKeys button#fold-task:is([data-tap-label="定稿"],[data-tap-label="领奖"]){background:#ffe697}
+.tapPhone.viewOnlyPanels .tapScience,.tapPhone:is(.scenic,.netting,.diving,.landing) :is(.tapKeys,#nextTask,.tapShade){display:none!important}
+.tapPhone>#nextTask{
+ left:var(--edgeL);top:var(--rowTop);transform:none;max-width:none;width:var(--cluster);
+ pointer-events:auto
+}
+.tapPhone>#nextTask #nextGo{
+ position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ padding:3px 10px;margin:0;line-height:1.24;height:40px;border-radius:13px;overflow:hidden;
+ background:linear-gradient(110deg,#fff5d5fa,#ffedbcf5);border:1px solid #fff9dd;
+ color:#5f411d;box-shadow:0 2px 8px #66431422;gap:1px;font-size:11.5px
+}
+.tapPhone>#nextTask #nextGo small{display:block;letter-spacing:.2px;color:#8b6229;font-size:10px}
+.tapPhone>#nextTask #nextGo b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+.tapPhone>#nextTask #nextGo span{display:none}
+.tapPhone>#nextTask #nextGo i{height:2px}
+.tapPhone:not(.diving) #quickBar{
+ width:clamp(280px,41vw,374px);max-width:none;bottom:var(--hudFoot);z-index:13
+}
+.tapPhone #dock{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border-radius:19px;padding:3px}
+.tapPhone #dock button{height:clamp(40px,11dvh,46px);min-width:0;gap:2px;border-radius:15px;line-height:1.1;padding:0;font-size:10.5px}
+.tapPhone #dock button svg{height:21px;width:21px}
+.tapPhone #dock button i{display:none}
+.tapPhone #dock button[data-group="2"]{font-size:10px}
+.tapPhone #quickBar #hint{display:block;max-width:100%;padding:5px 10px;font-size:11px;margin:0 auto 5px;white-space:normal}
+.tapPhone #quickBar:has(#tray:not([hidden])) #hint,.tapPhone #quickBar #hint[hidden]{display:none}
+.tapPhone #tray{
+ left:50%;right:auto;transform:translateX(-50%);width:min(410px,calc(100vw - 2*var(--cluster) - var(--edgeL) - var(--edgeR) - 20px));min-width:265px;
+ bottom:calc(100% + 6px);max-height:calc(100dvh - var(--hudFoot) - var(--rowTop) - 67px);
+ padding:9px 11px;border-radius:17px;overflow-y:auto
+}
+.tapPhone #tray .trayGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.tapPhone #tray .trayTitle{margin:0 0 7px;gap:4px}
+.tapPhone #tray .trayTitle span{font-size:10px}
+.tapPhone #tray .slot b{font-size:12px}
+.tapPhone #tray .slot small{display:block;font-size:10px}
+.tapPhone #tray .slot button:not(:has(.slotModel204)){padding-inline:5px}
+.tapPhone:not(.netting):not(.diving) #base{visibility:visible}
+.tapPhone #base{bottom:var(--hudFoot);left:calc(var(--tap-left) + 18px);width:clamp(128px,21vw,195px);gap:2px;max-height:119px;}
+.tapPhone:not(.netting):not(.diving) #fold-base{visibility:visible;bottom:calc(var(--hudFoot) + 30px)}
+.tapPhone #base #health{background-clip:padding-box;line-height:1.15}
+.tapPhone #base #log{position:static;display:flex}
+.tapPhone:not(.diving) #corner:not(.folded){right:var(--edgeR);bottom:var(--hudFoot);flex-direction:row;gap:4px;display:flex}
+.tapPhone:not(.diving) #corner #waterView{position:absolute;bottom:42px;right:0;height:35px;font-size:12px;white-space:nowrap;padding:0 13px}
+.tapPhone:not(.diving) #corner .round{height:34px;width:34px;display:flex}
+.tapPhone #toast{max-width:45vw;pointer-events:none;z-index:33}
+.tapPhone .tapShade{position:fixed;inset:0;z-index:20;background:#0b313c55}
+.tapPhone:not(.diving) :is(#monitor,#task).panel{
+ position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(510px,calc(100vw - var(--edgeL) - var(--edgeR) - 16px));
+ padding:0 15px 15px;border-radius:22px;background:#fffef5;box-shadow:0 14px 46px #10372938;
+ z-index:21;max-height:calc(100dvh - var(--hudTop) - var(--hudFoot) - 18px);overflow:auto;font-size:13px
+}
+.tapPhone .panel:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;align-items:center}
+.tapPhone .tapTitle{grid-column:1/-1;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:3;background:#fffef5;min-height:46px;border-bottom:1px solid #dae9dd}
+.tapPhone .tapTitle strong{font-size:16px;margin-right:auto}
+.tapPhone .tapTitle button[aria-label="关闭面板"]{width:36px;height:36px;min-height:36px;order:2;display:flex;font-size:22px;padding:0;line-height:1;border:0;background:#e7f1e9;box-shadow:none;border-radius:50%}
+.tapPhone #monitor .tapTitle #hideGear{width:auto;font-size:12px;padding:0 10px;margin:0}
+.tapPhone #monitor>:is(.cardhead,#systems,.controlRow:empty){display:none}
+.tapPhone #monitor>:is(.controlRow,.branchActions,#stats,#soil,#showResearch){grid-column:1/-1}
+.tapPhone #monitor #stats:not(:empty){display:grid;grid-template-columns:repeat(3,1fr);gap:5px 12px}
+.tapPhone #monitor #soil{font-size:12px;line-height:1.45;margin:1px 0}
+.tapPhone #monitor #soil p{display:inline;margin-left:10px}
+.tapPhone #monitor #cycles{display:flex;grid-column:1/-1;margin:0;font-size:13px;min-height:35px;justify-content:center;gap:12px}
+.tapPhone #monitor #cycles b,.tapPhone #monitor #cycles span{font-size:12px}
+.tapPhone #monitor #cycles b:before{content:none}
+.tapPhone #monitor .controlRow{margin:0;gap:9px;flex-wrap:nowrap}
+.tapPhone #monitor .controlRow button,.tapPhone #monitor .branchActions button{font-size:13px;margin:0;min-height:34px}
+.tapPhone #task>:where(.experimentHeading,.row,#rank,#mail198,progress){grid-column:1/-1}
+.tapPhone #task>.row{display:flex}
+.tapPhone #task #detail{display:block;font-size:12px;margin:0}
+.tapPhone #task progress{display:block;width:100%;margin:0}
+.tapPhone #task #goal{font-size:14px;margin:0}
+.tapPhone #task #autonomy{grid-column:1;grid-row:span 3;margin:0}
+.tapPhone #task #seal{grid-column:2;font-size:13px;margin:0;min-height:38px}
+.tapPhone #task :is(.trialTools,#rank,#mode,#review193){margin:0}
+.tapPhone #task .trialTools:has(#review193[hidden]):has(#forecast[hidden]){display:none}
+.tapPhone #task #rank{font-size:12px}
+
+.tapPhone .tapKeys > button[data-tap-label]:disabled{opacity:.58}
+.tapPhone:not(.diving) #corner :is(#minus,#home,#plus){display:flex}
+.tapPhone header #gentle195{white-space:nowrap}
+.tapPhone:not(.diving) header #library{border-radius:18px;width:auto;min-width:46px;padding:0 8px;white-space:nowrap}
+.tapPhone #tray .trayTitle button{width:32px;min-height:30px}
+.tapPhone #tray .trayTitle{position:sticky;top:-9px;background:#fffef7;z-index:2;padding:3px 0}
+@media(orientation:landscape) and (max-width:760px){
+ .tapPhone:not(.diving) header #gentle195{padding-inline:7px}
+ .tapPhone:not(.diving) header .pill{left:80px;padding-inline:7px;font-size:11px}
+ .tapPhone:not(.diving) nav #calendar{font-size:11px;padding-inline:4px;min-width:60px}
+ .tapPhone:not(.diving) nav{gap:0}
+ .tapPhone:not(.diving) header>.row:last-child{gap:3px}
+ .tapPhone:not(.diving) #corner #plus,.tapPhone:not(.diving) #corner #minus{display:none}
+ .tapPhone:not(.diving) #corner #waterView{padding-inline:9px;font-size:11px}
+ .tapPhone #base .switchLine button:not(#health){max-width:22px;padding-inline:1px}
+ .tapPhone #base #health{white-space:normal;overflow:hidden}
+ .tapPhone #base #health span{font-size:10px;line-height:1.18}
+ .tapPhone #base #health small{display:none}
+ .tapPhone #base #log{max-width:27px;height:28px;font-size:10px}
+ .tapPhone #base #station{font-size:10px!important;overflow:hidden}
+ .tapPhone #base{left:calc(var(--tap-left) + 16px);width:min(22vw,152px)}
+ .tapPhone #tray{width:min(350px,calc(100vw - 280px))}
+}
+@media(orientation:landscape) and (max-width:700px){
+ .tapPhone:not(.diving) nav #calendar{min-width:57px;padding-inline:2px}
+ .tapPhone:not(.diving) nav button{width:31px}
+ .tapPhone #ecoDate{display:none}
+ .tapPhone:not(.diving) header #library{min-width:38px;padding-inline:5px}
+ .tapPhone:not(.diving) header .round{width:31px}
+ .tapPhone:not(.diving) header #gentle195{padding-inline:5px;font-size:11px}
+ .tapPhone:not(.diving) header .pill{left:76px;padding-inline:5px}
+ .tapPhone:not(.diving) header #gentle195 i{width:24px}
+ .tapPhone:not(.diving) header #gentle195[aria-pressed=true] i::before{left:11px}
+}
+@media(orientation:landscape) and (max-width:610px){
+ body.tapPhone{--edgeL:max(5px,var(--tap-left));--keyGap:4px;--capsule:94px}
+ .tapPhone:not(.diving) nav{left:calc((100vw + var(--edgeL) - var(--capsule))*.5 + 4px)}
+ .tapPhone:not(.diving) header .round{width:29px}
+ .tapPhone:not(.diving) header #library{font-size:11px;min-width:34px}
+ .tapPhone:not(.diving) nav button{width:29px}
+ .tapPhone:not(.diving) nav #calendar{min-width:51px;font-size:10px}
+ .tapPhone:not(.diving) header .pill{left:72px;font-size:10px;padding-inline:3px;gap:2px}
+ .tapPhone:not(.diving) #quickBar{left:52%}
+ .tapPhone #tray{width:276px;left:48%}
+ .tapPhone #base{width:128px;left:18px}
+ .tapPhone #fold-base{left:max(0px,env(safe-area-inset-left))}
+}
+@media (orientation:portrait){
+ .tapPhone:not(.diving) header{right:var(--edgeR)}
+ .tapPhone:not(.diving) header>.row:last-child{position:fixed;right:var(--edgeR);top:calc(var(--hudTop) + var(--head) + 8px);gap:2px}
+ .tapPhone:not(.diving) header .round{width:32px}
+ .tapPhone:not(.diving) nav{top:calc(var(--hudTop) + var(--head) + 8px);left:var(--edgeL);transform:none;gap:0}
+ .tapPhone:not(.diving) nav button{width:31px}
+ .tapPhone:not(.diving) nav #calendar{min-width:52px;font-size:11px;padding:0 3px}
+ .tapPhone #ecoDate{display:none}
+ .tapPhone:not(.diving) header .pill{position:fixed;top:var(--hudTop);left:calc(var(--edgeL) + 85px)}
+ .tapPhone:not(.diving) #glass{width:min(92vw,53dvh)}
+ .tapPhone #base,.tapPhone:not(.diving) #corner:not(.folded){bottom:calc(var(--hudFoot) + 70px)}
+ .tapPhone #base{width:clamp(145px,44vw,193px);grid-template-columns:1fr;max-height:113px;gap:2px;padding:4px}
+ .tapPhone #base #mini{display:block;width:29px;height:29px}
+ .tapPhone #base #miniInfo205,.tapPhone #base #health small{display:none}
+ .tapPhone:not(.netting):not(.diving) #fold-base{bottom:calc(var(--hudFoot) + 102px)}
+ .tapPhone:not(.diving) #corner #plus,.tapPhone:not(.diving) #corner #minus{display:none}
+ .tapPhone:not(.diving) #quickBar{width:min(345px,94vw)}
+ body.tapPhone{--rowTop:calc(var(--hudTop) + 2 * var(--head) + 16px);--keyH:46px}
+ .tapPhone #tray{width:min(94vw,420px);max-height:53dvh}
+ .tapPhone #monitor.panel,.tapPhone #task.panel{grid-template-columns:1fr}
+ .tapPhone #task #seal{grid-column:1}
+}
+
+body.tapPhone.netting>:is(header,nav,#base,.fold,#corner,#nextTask,footer,.tapKeys){display:none!important}
+.tapPhone #base #health span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tapPhone #base #station{display:block}
+.tapPhone #monitor .tapTitle button:before{margin:0 2px}
+.tapPhone .tapKeys > button[data-cue210="now"],.tapPhone .tapKeys > button.guided{background:#fff1c5;outline:2px solid #f0a426;outline-offset:1px}
+.tapPhone:not(.diving) header #gentle195{flex-shrink:0}
+.tapPhone:not(.diving) header .pill{font-variant-numeric:tabular-nums}
+.tapPhone .tapKeys button:is(#proposal,#fold-monitor,#fold-task):is([data-cue210="now"],.guided){outline:2px solid #f0a426;outline-offset:1px}
+.tapPhone .tapKeys button#fold-task{grid-column:1/-1;width:100%;flex-direction:row;gap:6px;height:clamp(37px,11dvh,44px)}
+.tapPhone .tapKeys button#fold-task::after{font-size:13px}
+.tapPhone #fold-base{left:var(--tap-left)}
+.tapPhone #base[hidden]~#fold-base{left:var(--edgeL)}
+.tapPhone:not(.diving) #toast{max-width:calc(100vw - 2*var(--cluster) - 33px);top:calc(var(--rowTop) + 9px);font-size:12px}
+@media(orientation:portrait){
+ .tapPhone:not(.diving) #toast{top:36%;max-width:90vw}
+ .tapPhone #base #station{padding-inline:4px}
+}
+
+.tapPhone .tapSummary{grid-column:1/-1;font-size:12px;line-height:1.3;color:#396958;font-weight:600}
+.tapPhone .tapSummary:empty,.tapPhone #task .tapSummary:empty+.experimentHeading:has(#stopTracking[hidden]){display:none}
+.tapPhone #monitor .tapSummary{margin-right:auto;font-size:11px;line-height:1.25}
+.tapPhone #monitor .tapTitle strong{margin-right:0;flex:none}
+.tapPhone #monitor #stats:not(:empty){padding:4px 0;margin:0}
+.tapPhone #monitor .stat{font-size:12px;margin:0}
+.tapPhone #monitor :is(.controlRow,.branchActions){margin-block:0}
+.tapPhone #monitor :is(.branchActions,.controlRow) button{margin:0;min-height:34px}
+.tapPhone #monitor #soil{line-height:1.25}
+.tapPhone #task #rank{align-self:start}
+.tapPhone #base #health{height:auto;max-height:46px}
+.tapPhone #base #health span{line-height:1.17}
+.tapPhone #base #health span,.tapPhone #base #health small{flex-shrink:0}
+.tapPhone #base .mini205 b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tapPhone #base .stationLine{min-width:0}
+.tapPhone #base .switchLine{min-width:0}
+.tapPhone #base #health{min-width:0}
+.tapPhone #base #station{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media (orientation:landscape){
+ .tapPhone #prologue209 .pf-header{right:var(--capsule)}
+ .tapPhone #prologue209 .pf-logo{font-size:0;gap:0}
+ .tapPhone #prologue209 #gentle195 b,.tapPhone #prologue209 #gentle195 span span{display:none}
+ .tapPhone #prologue209 #gentle195{padding-inline:8px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .tapPhone #monitor.panel{row-gap:5px;padding-bottom:10px}
+ .tapPhone #monitor .tapTitle{min-height:42px}
+ .tapPhone #monitor #stats:not(:empty){gap:3px 12px}
+ .tapPhone #monitor .controlRow button,.tapPhone #monitor .branchActions button{min-height:31px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .tapPhone #base{left:calc(var(--tap-left) + 16px);width:min(22vw,calc(50vw - 164px - var(--tap-left)))}
+ .tapPhone #base #station{font-size:10px!important}
+ .tapPhone #base #health{max-height:30px}
+ .tapPhone #base #health span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}
+@media(max-width:610px) and (orientation:landscape){
+ .tapPhone #base{left:calc(var(--tap-left) + 17px);width:min(128px,calc(52vw - 162px - var(--tap-left)))}
+}
+@media(max-width:450px){
+ .tapPhone #monitor .tapSummary{display:none}
+ .tapPhone #monitor .tapTitle strong{margin-right:auto}
+ .tapPhone #monitor #stats:not(:empty){grid-template-columns:repeat(2,1fr)}
+ .tapPhone #prologue209 .pf-header{top:max(57px,env(safe-area-inset-top))}
+}
+
+.tapPhone #dock button[style*="--badge"] svg{display:none}
+.tapPhone #dock button[style*="--badge"]:before{content:"";width:22px;height:22px;background:var(--badge) center/contain no-repeat}
+.tapPhone:has(#gentle195[aria-pressed=true]) #dock [data-group="2"][style] svg{display:block}
+.tapPhone:has(#gentle195[aria-pressed=true]) #dock [data-group="2"][style]:before{display:none}
+.tapPhone .trayShade{display:none}
+@media(orientation:landscape){
+ .tapPhone #dock button[style*="--badge"]:before{width:clamp(21px,6dvh,26px);height:clamp(21px,6dvh,26px)}
+ .tapPhone .tapKeys>button#fold-task[data-tap-label="实验"]:after{content:"实验 · 预演";font-size:12px}
+ .tapPhone .tapKeys button#fold-task:before{width:20px;height:20px}
+ .tapPhone:not(.diving,.scenic,.netting,.landing):has(#tray:not([hidden]))>.trayShade{display:block;position:fixed;inset:0;z-index:12;background:#143f4354;touch-action:none}
+ .tapPhone #quickBar #tray{width:min(760px,100vw - var(--edgeL) - var(--edgeR) - 50px);
+  max-height:calc(100dvh - var(--hudFoot) - 68px - max(58px,var(--rowTop)));
+  padding:6px 10px 8px;background:#fffef5;overscroll-behavior:contain;scroll-padding-top:43px}
+ .tapPhone #tray .trayGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .tapPhone #tray .trayTitle{font-size:15px;gap:10px;top:-6px;padding-block:2px 4px;margin:0;background:#fffef5}
+ .tapPhone #tray .trayTitle button{width:34px;height:32px;box-shadow:none;background:#deeee5;font-size:18px}
+ .tapPhone #tray .trayTitle span{font-size:12px}
+ .tapPhone #tray .slot button[data-use]{min-height:43px;height:auto;padding-block:4px;gap:1px}
+ .tapPhone #tray .slot button[data-use]:has(.slotModel204){padding-left:38px}
+ .tapPhone #tray .slot .slotModel204{left:1px;width:36px;height:33px}
+ .tapPhone #tray .slot button[data-pin]{min-width:32px;align-self:stretch;height:auto;border-left:1px solid #17615414;border-radius:0}
+ .tapPhone #tray .slot button[data-use] b:after{font-size:9px;margin-left:2px;padding-inline:2px}
+ .tapPhone #tray .slot small{font-size:11px;line-height:1.22}
+ .tapPhone #task.panel,.tapPhone #monitor.panel{width:min(540px,100vw - var(--edgeL) - var(--edgeR) - 16px)}
+ .tapPhone #task #mode,.tapPhone #task #assist{min-height:32px;font-size:12px}
+ .tapPhone #task #autonomy #assistRatio{height:23px;margin-block:3px;touch-action:pan-y}
+ .tapPhone #task #autonomy #powerRead{min-height:26px;padding:3px 0 0}
+ .tapPhone #task .trialTools button{min-height:36px}
+ .tapPhone #task #forecast{border:1px solid #aad5c9;background:#e0f4e9}
+ .tapPhone #task .trialTools+#seal{margin-top:1px}
+ .tapPhone #monitor .tapTitle,.tapPhone #task .tapTitle{padding-right:max(0px,calc(var(--capsule) + 7px - (100vw - 540px)/2 - 12px))}
+ .tapPhone #monitor .tapTitle button,.tapPhone #task .tapTitle button{flex-shrink:0}
+ .tapPhone #monitor>.controlRow:not(:has(button)),.tapPhone #monitor #stats:empty{display:none}
+ .tapPhone #monitor #stats{font-variant-numeric:tabular-nums}
+ .tapPhone #monitor #soil{font-size:12px;line-height:1.45;text-align:center}
+ @media(max-width:710px){
+  .tapPhone #tray .trayGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tapPhone #quickBar #tray{width:calc(100vw - var(--edgeL) - var(--edgeR) - 10px)}
+  .tapPhone .tapKeys button#fold-task[data-tap-label="实验"]:after{font-size:11px}
+ }
+ @media(max-height:340px){
+  .tapPhone #task.panel,.tapPhone #monitor.panel{row-gap:4px;max-height:calc(100dvh - var(--hudTop) - var(--hudFoot) - 6px);padding-bottom:9px}
+  .tapPhone #task .tapTitle,.tapPhone #monitor .tapTitle{min-height:41px}
+  .tapPhone #task #autonomy{padding:5px 7px}
+  .tapPhone #task #autonomy #assistRatio{margin:0}
+ }
+}
+@media(orientation:landscape){
+ /* Group experiment status and controls without replacing the underlying form. */
+ body.tapPhone:not(.diving) #task.panel,body.tapPhone:not(.diving) #monitor.panel{
+  width:min(612px,100vw - var(--edgeL) - var(--edgeR) - 16px);
+  max-height:calc(100dvh - var(--hudTop) - var(--hudFoot) - 6px);
+  padding:0 13px 12px;gap:6px 12px
+ }
+ .tapPhone :is(#task,#monitor).panel .tapTitle{
+  padding-right:max(0px,calc(var(--capsule) + 4px - (100vw - 612px)/2));min-height:44px;gap:8px
+ }
+ .tapPhone #task.panel:not([hidden]){
+  grid-template-areas:"head head" "desc power" "note power" "time power" "bar power" "simulate start" "rank mail";
+ }
+ .tapPhone #task.panel .tapTitle{grid-area:head}
+ .tapPhone #task.panel .tapSummary{grid-area:desc;font-size:13px;color:#145b4c}
+ .tapPhone #task.panel #mode{grid-area:desc;width:100%;height:36px;font-size:13px;padding:3px 9px;border-radius:11px}
+ .tapPhone #task.panel #detail{grid-area:note;line-height:1.5;color:#406255}
+ .tapPhone #task.panel>.row{grid-area:time}
+ .tapPhone #task.panel progress{grid-area:bar;height:8px}
+ .tapPhone #task.panel #autonomy:not([hidden]){grid-area:power;padding:9px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+ .tapPhone #task.panel .trialTools{grid-area:simulate}
+ .tapPhone #task.panel #seal{grid-area:start;border-radius:12px}
+ .tapPhone #task.panel .trialTools :is(#forecast,#review193){height:40px;border-radius:12px}
+ .tapPhone #task.panel #rank{grid-area:rank;align-self:center;margin:0}
+ .tapPhone #task.panel #mail198{grid-area:mail;height:32px;margin:0}
+ .tapPhone #task.panel .experimentHeading{grid-area:desc}
+ .tapPhone #task.panel:not(:has(#stopTracking[hidden])) .experimentHeading{grid-area:note}
+ .tapPhone #task.panel:not(:has(#mode[hidden])) .experimentHeading{display:none}
+ .tapPhone #task.panel:has(#mode[hidden]) .experimentHeading:has(#stopTracking[hidden]){display:flex}
+ .tapPhone #task.panel:has(#mode[hidden]):has(#stopTracking[hidden]) .tapSummary{display:none}
+ .tapPhone #task.panel:not(:has(#mode[hidden])) .tapTitle strong:after{content:" · 准备中";font-weight:500;color:#49766a;font-size:12px}
+ .tapPhone #monitor.panel #cycles{flex-direction:row;flex-wrap:nowrap;height:34px;gap:8px}
+ .tapPhone #monitor.panel>.controlRow button,.tapPhone #monitor.panel>.branchActions button{height:34px}
+ .tapPhone #monitor.panel #stats:not(:empty){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tapPhone #monitor.panel .stat b{font-size:14px}
+ .tapPhone #monitor.panel :is(#seasonQuick,#lifeMode,#hideGear){min-height:32px}
+ .tapPhone #monitor.panel #soil{line-height:1.35}
+ .tapPhone #quickBar #tray{max-height:calc(100dvh - var(--hudFoot) - 59px - max(55px,var(--rowTop)));padding-block:4px 6px}
+ .tapPhone #tray .trayGrid{row-gap:3px}
+ .tapPhone #tray .slot button[data-use]{min-height:41px}
+ .tapPhone #tray .trayTitle{top:-4px}
+ .tapPhone #tray .trayTitle button{display:grid;place-items:center;padding:0}
+ .tapPhone #tray .slot button[data-use] small{line-height:1.2}
+ .tapPhone #task.panel:has(#mode[hidden]){grid-template-areas:"head head" "desc power" "note power" "variables power" "time power" "bar power" "simulate start" "rank mail"}
+ .tapPhone #task.panel:has(#stopTracking:not([hidden])) #detail{grid-area:variables}
+ @media(max-height:345px){
+  body.tapPhone:not(.diving) #monitor.panel,body.tapPhone:not(.diving) #task.panel{row-gap:4px;padding-bottom:8px}
+  .tapPhone #monitor.panel .tapTitle,.tapPhone #task.panel .tapTitle{min-height:40px}
+  .tapPhone #monitor.panel #stats:not(:empty){padding:2px 0}
+  .tapPhone #monitor.panel>.controlRow button,.tapPhone #monitor.panel>.branchActions button{height:32px}
+  .tapPhone #monitor.panel #cycles{min-height:32px}
+  .tapPhone #task.panel #autonomy{padding:5px 7px}
+ }
+ @media(max-width:640px){
+  .tapPhone #monitor.panel .tapTitle .tapSummary{font-size:11px}
+  .tapPhone #monitor.panel .stat{font-size:11px}
+  .tapPhone #monitor.panel #stats:not(:empty){column-gap:7px}
+ }
+}

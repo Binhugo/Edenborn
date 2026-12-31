@@ -245,9 +245,12 @@ function evolveSmall(a){
 function spawnMass215(a){
  // The mass of a school is not individual maturity. A small, well-fed
  // school can produce a correspondingly small clutch from its own stores.
- const ready=a.k===23&&!(a.grow214<1)&&a.hungry<=.5&&a.fed214>=.48
+ const ready=school214(a.k)&&!(a.grow214<1)&&a.hungry<=.5&&a.fed214>=.48
  const invested=ready?clamp((a.reserve215||0)/.36,0,1):0
- return (.6-.34*invested)*massGate214(a.k)
+ // A well-fed shoal forms smaller clutches in proportion to the
+ // biomass it can actually spare. Young still need local food.
+ const threshold=a.k===23?.39:.36
+ return (.6-threshold*invested)*massGate214(a.k)
 }
 // A cold spring is often the yearly low in adult prey. A pike fry
 // feeds on zooplankton, not on the fish that its parent hunted last
@@ -284,7 +287,7 @@ function advanceSmall(a,activity,meal=0,coldRest=false){
  }
  return
  }
- a.adultDays=enabledLife(512)?(a.adultDays||0)+.25*(insectStages(k)?clamp(pace,.35,1.2):1):0
+ a.adultDays=enabledLife(512)?(a.adultDays||0)+.25*(insectStages(k)?clamp(pace,.35,1.2):school214(k)?clamp(Math.pow(1.45,(temp-19)/10),.58,1.08):1):0
  if(a.rest20&&k>=14)return
  if(k===2&&(!(a.prey203>0)||a.prey203<a.b*.014))return
  if((k===0||k===10)&&w.env.sun<=0)return

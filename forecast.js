@@ -2,7 +2,7 @@
 function changeSeal(){
  w.baseline=stats();w.minimum=w.baseline.slice()
  w.closed=!w.closed
- if(w.closed){w.rain=0;beginReview()}else syncProjects()
+ if(w.closed){delete w.study.failure;w.rain=0;beginReview()}else syncProjects()
  w.streak=0;w.win=false
  if(w.closed)start193(false)
 }
@@ -54,7 +54,7 @@ function forecastPanel(){
   forecasts193.set(owner,sim.trial193);guide209.forecast(owner);learned20('forecast')
   links['预演曲线']=()=>review193(sim.trial193,true)
   const reason=sim.study.failure||'未达成目标'
-  wide('封闭预演 · '+(n/40).toFixed(2)+' 天','<div id="forecastResult"><b>'+(result&&result!=='win'?'预计中断 · '+reason:'预演期内未中断')+'</b>　正式目标 '+duration()+' 天<p class="muted">按当前模式和辅助策略模拟一次。最低值包含起点，短期结果无法保证全程成功。正式球未改变。同一页面内，下次封闭同一课题时自动对比本次预演。</p>'+groups.map(report).join('')+'</div>',links)
+  wide('封闭预演 · '+(n/40).toFixed(2)+' 天','<div id="forecastResult"><b>'+(result&&result!=='win'?(result==='decide'?'预计需决定是否继续 · ':'预计中断 · ')+escapeText(reason):'预演期内未中断')+'</b>　正式目标 '+duration()+' 天<p class="muted">按当前模式和辅助策略模拟一次。最低值包含起点，短期结果无法保证全程成功。正式球未改变。同一页面内，下次封闭同一课题时自动对比本次预演。</p>'+groups.map(report).join('')+'</div>',links)
  }
  function report(g,i){
   const fmt=v=>isFinite(v)?v.toFixed(1)+'%':'未覆盖'
@@ -78,7 +78,7 @@ function forecastPanel(){
   if(g.base[1]&&g.base[2]&&!g.end[1])risks.push('兔群消失，狐狸可能断食。')
   if(g.wet)food.push('藻量 '+g.algae.toFixed(1)+' → '+g.last.toFixed(1))
   return '<section class="forecastGroup"><b>'+(i?'对照组':'实验组')+'　最低气氧 '+fmt(g.air)+' · 期末土水 '+Math.round(g.ground)+'</b>'+
-   (g.phase.size?'<p>最低溶氧饱和度　白天 '+fmt(g.day)+'　夜间 '+fmt(g.night)+'</p><p>'+[...g.phase].join(' → ')+' · 期末底泥有机物 '+g.silt.toFixed(1)+'</p>':'')+
+   outcomes25(sim.trial193,i)+(g.phase.size?'<p>最低溶氧饱和度　白天 '+fmt(g.day)+'　夜间 '+fmt(g.night)+'</p><p>'+[...g.phase].join(' → ')+' · 期末底泥有机物 '+g.silt.toFixed(1)+'</p>':'')+
    '<p>'+food.join('　')+'</p>'+(risks.length?'<p class="box"><b>优先处理</b>　'+escapeText(risks[0])+'</p>'+(risks.length>1?'<details><summary>其他建议 · '+(risks.length-1)+' 项</summary>'+risks.slice(1).map(x=>'<p>'+escapeText(x)+'</p>').join('')+'</details>':''):'<p>短期内未发现紧急问题，可先观察，无需额外投放。</p>')+balance194(group)+popCards194(group.current194,group.initial194,false)+'</section>'
  }
  requestAnimationFrame(frame)

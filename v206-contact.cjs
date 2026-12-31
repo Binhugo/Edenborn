@@ -42,12 +42,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     }
     const actors=[...w.animals,...w.pond.filter(a=>a.k!==0)]
     for(const a of actors){a.pace=0;a.action="休息";posture205.delete(a)}
-    const before=packStation()
     const slopes=Array.from({length:520},point).sort((a,b)=>{
      const steep=q=>Math.abs(robotFloor(q.x-.15,q.z)-robotFloor(q.x+.15,q.z))+Math.abs(robotFloor(q.x,q.z-.15)-robotFloor(q.x,q.z+.15))
      return steep(b)-steep(a)
     })
     const rim=w.cells.filter(a=>wet(a.x,a.z)).sort((a,b)=>robotFloor(b.x,b.z)-robotFloor(a.x,a.z))
+    // Preparing the terrain points consumes the globe's own random stream.
+    // Compare the snapshot after setup, immediately before the first render.
+    const before=packStation()
     for(let trial=0;trial<13;trial++){
      if(trial>0){
       for(let i=0;i<actors.length;i++){

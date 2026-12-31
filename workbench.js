@@ -127,25 +127,15 @@ function guideButton(el,message){
  if(message&&!dlg.open)toast(message)
 }
 function runTask(id){
+ if(academy.active)return academy.hint()
  if(dlg.open)dlg.close()
- if(id==='water'||id==='fill'){climateConsole();return guideButton($('#fillLake'))}
- if(id==='pair'){proposal();return guideButton($('#pairApply'))}
- if(id==='apply'||id==='climate'){
- climateConsole()
- return guideButton($(id==='apply'?'#studyPreset':'#preset'))
- }
- if(id==='atlas'){library(1);return guideButton($('#searchSpecies'))}
- const target={view:'#view',forecast:'#forecast',environment:'#season',papers:'#papers',warehouse:'#storeRoom',seasons:'#seasonQuick',wait:paused?'#pause':'[data-rate="3"]',data:'#analytics',seal:'#seal',health:'#health',study:'#succession',web:'#foodWeb'}
- if(target[id]){
- const el=$(target[id]),panel=el.closest('[data-foldable]')
- if(panel)setFold(panel.id,false)
- return guideButton(el,id==='wait'?'自行选择播放速度，等待环境稳定':'点击高亮按钮继续')
- }
- const group=trayGroup(id)
- if(group<0)return
- setFold('quickBar',false)
- toggleTray(group,true)
- guideButton($('[data-use="'+id+'"]'),'点击高亮项继续 · '+itemInfo(id)[0])
+ const ids={water:'#season',fill:'#season',climate:'#season',apply:'#season',pair:'#proposal',atlas:'#library',view:'#view',forecast:'#forecast',environment:'#season',papers:'#papers',warehouse:'#storeRoom',seasons:'#seasonQuick',wait:paused?'#pause':'[data-rate="3"]',data:'#analytics',seal:'#seal',health:'#health',study:'#succession',web:'#foodWeb'}
+ const group=ids[id]?-1:trayGroup(id)
+ let el=ids[id]?$(ids[id]):group>=0?($('[data-use="'+id+'"]')||$('[data-group="'+group+'"]')):null
+ if(!el)return
+ const fold=el.closest('[data-foldable][hidden]')
+ if(fold)el=$('#fold-'+fold.id)
+ guideButton(el,fold?'先展开高亮工具栏':id==='wait'?'自行选择播放速度，等待环境稳定':group>=0?'点金框，选择'+itemInfo(id)[0]:'点击高亮按钮继续')
 }
 function sideKey205(id){
  const narrow=(id==='monitor'||id==='task')&&innerWidth<=760
@@ -164,6 +154,7 @@ function setFold(id,fold,remember=true){
  b.setAttribute('aria-label',b.title)
  b.textContent=fold?b.dataset.name+' ›':b.dataset.arrow
  taskCue210.refresh()
+ if(document.body.classList.contains('practice25'))remember=false
  if(remember)try{localStorage.setItem(sideKey205(id),fold?'1':'0')}catch{}
 }
 function bindFolds(){
@@ -259,6 +250,7 @@ function releaseHUD(){
  }
  }
  }
+ if(academy.active){next.hidden=true;academy.schedule()}
  taskCue210.update(q,next)
  if(!tool&&q&&!w.report&&!w.pending){
  const hasNeeds=next.needs210.some(id=>taskCue210.priority(id)===1)

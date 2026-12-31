@@ -1,14 +1,17 @@
 const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-6,6,6,-6,.1,80)
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true,canvas:document.querySelector('#view')})
 let redraw=true,quality='auto',autoScale=1
+// Only visual detail and the amount of new time admitted per frame change.
+// The ecology, its fixed steps and the recording interval are independent.
+const adaptive25={phone:matchMedia('(pointer:coarse)').matches,detail:0,cap:8,late:0,cost:0,over:0,good:0,fps:0}
 try{quality=localStorage.getItem('habitat.quality')||'auto'}catch{}
 function setQuality(value){
  quality=value
  try{localStorage.setItem('habitat.quality',value)}catch{}
- autoScale=1;fit()
+ autoScale=1;adaptive25.detail=0;adaptive25.cap=8;adaptive25.good=adaptive25.over=adaptive25.late=adaptive25.cost=0;fit()
 }
 function pixelScale(){
- const maxPixels=quality==='fast'?960000:quality==='high'?8000000:2400000
+ const maxPixels=quality==='fast'?960000:quality==='high'?8000000:adaptive25.phone?1450000:2400000
  const cap=quality==='fast'?1:quality==='high'?2:1.5
  return Math.max(.5,Math.min(cap,devicePixelRatio,Math.sqrt(maxPixels/(innerWidth*innerHeight)))*autoScale)
 }
@@ -160,7 +163,8 @@ function batch(moving=false){
    }
    walker206.tailLift=Math.min(lift,u*1.32)
    position.y+=walker206.tailLift
-  }else if(walker206&&k==='cube'&&owner?.dna&&!owner.wild&&u>(walker206.rough?.20:.24)*walker206.r/.11){
+  }else if(walker206&&k==='cube'&&owner?.dna&&(!owner.wild&&u>(walker206.rough?.20:.24)*walker206.r/.11||
+    owner.wild&&owner.k===2&&walker206.rough&&u>.27*walker206.r/.18)){
    // On a sharp fold, the floor under one corner of the muzzle or belly
    // can sit above the average plane. Leave the feet on their own triangles.
    let lift=0
@@ -168,7 +172,7 @@ function batch(moving=false){
     paw202.set(i&1?u*.5:-u*.5,-v*.5,i&2?h*.5:-h*.5).applyQuaternion(rotation).add(position)
     lift=Math.max(lift,sole206(paw202.x,paw202.z)-paw202.y)
    }
-   const belly=u>=.24*walker206.r/.11
+   const belly=owner.wild||u>=.24*walker206.r/.11
    const correction=Math.min(lift,u*(belly?.38:.21))
    if(belly)walker206.rise=correction
    position.y+=correction
@@ -329,16 +333,16 @@ function landscape(){
 const lake=new T.Mesh(new T.CircleGeometry(4.47,88).rotateX(-Math.PI/2).translate(0,.08,0),new T.MeshStandardMaterial({map:depthMap,color:0x35cbda,roughness:.3,transparent:true,opacity:.42,depthWrite:false}));scene.add(lake)
 let distantGrass201=false,shadowTime201=-Infinity
 function grassLOD201(){
- if(waterView||quality==='high'||w.plants.length<300)return false
+ if(waterView||quality==='high'||w.plants.length<(adaptive25.detail?210:300))return false
  const projected=diam*zoom/(10.2*scaleWorld())
- return projected<(distantGrass201?64:55)
+ return projected<(distantGrass201?64:55)+adaptive25.detail*(adaptive25.phone?16:10)
 }
 function plants(periodic=false){
  distantGrass201=grassLOD201()
  refreshRim()
  redraw=true
  const now=performance.now()
- if(!periodic||w.plants.length<300||quality==='high'||now-shadowTime201>1200){
+ if(!periodic||!adaptive25.detail&&w.plants.length<300||quality==='high'||now-shadowTime201>1200+adaptive25.detail*340){
   renderer.shadowMap.needsUpdate=true;shadowTime201=now
  }
  flora.clear()
@@ -527,7 +531,7 @@ function render(t){
  const lowOxygen196=hasLake()?clamp((68-wetOxygen())/32,0,1):0
  const worldSize=scaleWorld()
  contact206.begin();window206.prepare()
- const overview=!waterView&&!watchAnimal&&quality!=='high'&&w.animals.length+w.pond.length>65
+ const overview=!waterView&&!watchAnimal&&quality!=='high'&&w.animals.length+w.pond.length>(adaptive25.detail?35:65)
  const pixels201=diam*zoom/10.2
  for(const group of [w.animals,w.pond])for(const a of group){
  let {x,z,dir:r,k,id}=a
@@ -568,7 +572,7 @@ function render(t){
   y+=(a.wild?.018:-.009)*s
  }
  d('shade',0x173c29,x,y+.023*s,z,.2*s,.16*s,1,-Math.PI/2)
- life.target(a);animalShape(d,a,x,y,z,r,s,t,(overview&&pixels201*s<52||waterView&&quality!=='high'&&following?.a!==a&&distance>4&&distance>7.6*s*subCam.zoom*72/subCam.fov),reaction);life.target(null);inclined202=false
+ life.target(a);animalShape(d,a,x,y,z,r,s,t,(overview&&pixels201*s<52+adaptive25.detail*8||waterView&&quality!=='high'&&following?.a!==a&&distance>4&&distance>7.6*s*subCam.zoom*72/subCam.fov),reaction);life.target(null);inclined202=false
  }
  if(!scenic&&w.evo.divider){
  for(let i=-22;i<=22;i++){
@@ -696,6 +700,22 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
  const yaw=(reaction?.look||0)+.12*beat+.13*bank*(1-eating)+(far?0:(1-eating)*(1-rush)*((watch?.32:.14)-.09*low)*Math.sin(t*1.38+id)*Math.cos(.7*t+id))
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
  const ear=far?0:.18*beat+.12*alert*clamp(yaw*2,-1,1)+.16*Math.sin(13*t+id)*Math.pow(Math.max(0,Math.sin(t*2.7+id)),5)
+ // Estimate the lower edge of the grazing muzzle in the actual slope
+ // frame. A single correction keeps the jaw, skull, ears and food aligned.
+ let chinLift=0
+ if(d===life.draw&&inclined202&&walker206&&!fish&&!duck&&pitch>.46&&(!far||walker206.rough)){
+  const neck=deer?.131:.09,pivot=deer?.35:.18
+  const lowV=(deer?.566:.174)-pivot,forward=(deer?.478:.323)-neck
+  const h=neck+(lowV*sp+forward*cp)*cy,u=(lowV*sp+forward*cp)*sy
+  const down=pivot+lowV*cp-forward*sp-(deer?.089:.032)*low-(stalk?.025:0)
+  const width=walker206.rough?(deer?.063:.057):0
+  for(let j=width?-1:0;j<=1;j+=2){
+   paw202.set(x+s*((u+j*width)*cr+h*sr),y+s*down,z+s*(h*cr-(u+j*width)*sr))
+   paw202.sub(contact202).applyQuaternion(tilt202).add(contact202)
+   chinLift=Math.max(chinLift,(sole206(paw202.x,paw202.z)-paw202.y)/s)
+  }
+  chinLift=Math.min(deer?.106:.069,chinLift)
+ }
  let jump=a.wild?0:k===1?(.014*gait+.011*rush)*(1+Math.sin(cycle*2)):Math.max(0,Math.sin(cycle))*(.075*gait+.047*rush)+.048*startle
  function part(c,u,v,h,l,m,n,rx=0,rz=0,type='cube',paw=false){
   let face=r
@@ -714,7 +734,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
   }
   // Lower the shoulders without pushing a resting animal's belly or muzzle
   // through the slope. The pelvis is supported by the same feet as before.
-  if(head&&!duck)v-=(deer?.089:.032)*low+(stalk?.025:0)
+  if(head&&!duck)v+=chinLift-(deer?.089:.032)*low-(stalk?.025:0)
   else if(!paw&&!fish&&!duck)v-=Math.max(0,v-(deer?.175:.141))*(low*.55+(stalk?.21:0))
   else v*=1-low*(.33-.018*breathing)-(stalk?.105:0)
   if(!paw&&!fish)v+=.003*breathing*(1-low)
@@ -726,7 +746,7 @@ function animalShape(d,a,x,y,z,r,s,t,far=false,reaction=null){
   const along=h-neck,up=v-pivot
   const f=fish?h:neck+(up*sp+along*cp)*cy
   const side=fish?u:u+(up*sp+along*cp)*sy
-  const top=(fish?v:pivot+up*cp-along*sp)+jump
+  const top=(fish?v:pivot+up*cp-along*sp)+jump+(fish||duck?0:chinLift-(deer?.089:.032)*low-(stalk?.025:0))
   life.target(null)
   lifeFX211.crumbs(d,a,x+s*(side*cr+f*sr),y+s*top,z+s*(f*cr-side*sr),r,s,true)
   life.target(a)

@@ -146,7 +146,7 @@ function modal(title,html,actions={}){
  for(let [label,fn] of Object.entries({...actions,返回:()=>{}})){
  let b=document.createElement('button');b.textContent=label;b.onclick=()=>{dlg.close();fn();focus206.closed(true)};$('#actions').append(b)
  }
- dlg.showModal();taskCue210.refresh()
+ dlg.showModal();taskCue210.refresh();academy.schedule()
 }
 function notifyDiscovery(node,key){
  const home=w,tip=$('#toast')
@@ -211,7 +211,7 @@ function hud(){
  $('#pause').textContent=paused?'▶':'Ⅱ'
  $('#pause').setAttribute('aria-label',paused?'继续模拟':'暂停模拟')
  $('#pause').title=paused?'继续模拟':'暂停模拟'
- all('[data-rate]').forEach(b=>b.classList.toggle('active',!paused&&+b.dataset.rate===rate))
+ showPace25()
  let a=stats()
  updateMarkup('#stats',a.map((n,i)=>!n?'':'<div class="stat"><i class="dot" style="background:'+palette[i]+'"></i>'+['草量','兔子','狐狸',...wildNames][i]+'<b>'+n+'</b></div>').join(''))
  updateMarkup('#soil','水藻 '+Math.floor(w.algae)+'　土壤养分　<b>'+Math.ceil(w.soil)+'</b><p class="muted">待分解 '+Math.ceil(w.waste)+'　乔木 '+w.plants.filter(isCanopy).length+'</p><p class="muted">栖息面积 '+Math.round(100*area())+'% · 水域 '+(hasLake()?Math.round(w.waterArea/60*100):0)+'%</p>')
@@ -239,7 +239,7 @@ function hud(){
  $('#mode').parentElement.classList.toggle('lockedMode195',!!w.study.active)
  $('#mode').value=w.mode
  $('#mode').disabled=!canEditBall(w)||!!w.study.active
- releaseHUD()
+ releaseHUD();decisionHUD25()
 }
 $('.experimentHeading').insertAdjacentHTML('afterend','<select id="mode" class="choice" aria-label="实验类型">'+modes.map((n,i)=>'<option value="'+i+'">'+n+' · '+[12,16,24,8,12,30,100,100][i]+' 天 · +'+modePoints[i]+' 分</option>').join('')+'</select>')
 $('#mode').onchange=e=>{if(canEditBall(w)&&!w.study.active){w.mode=+e.target.value;hud();save('auto')}}
@@ -326,6 +326,11 @@ function archive(){
 $('#review193').onclick=()=>review193()
 $('#forecast').onclick=forecastPanel
 $('#seal').onclick=()=>{
+ if(w.wait25?.phase==='choose')return offerDecision25()
+ if(w.wait25){
+  endStudy25('提前结束观察');syncProjects();hud();save('auto')
+  return review193()
+ }
  if(w.report||w.pending)return research()
  if(!w.closed&&problem())return
  if(w.closed){finish193('主动开放');closeProject();delete w.study.run}
@@ -492,16 +497,27 @@ view.onpointerup=e=>{
  if(w.funds<cost[tool])select(0);plants();hud()
 }
 let hudPending206=false,last=performance.now(),acc=0,dirty=0,slowFrames=0,measured=0,windowTime=0
-function init(){lifeFX211.reset();setLayer(-1);stopWatch();$('#toast').hidden=true;acc=dirty=0;blend=1;initEvolution();prepareGlobe();if(!globes.includes(w))globes=[w];normalizePins();syncProjects();mergeStock();buildHabitats();habitatCache.set(w,habitats);select(0);landscape();plants();resetCam();rate=1;paused=false;hud();render(clock)}
-function save(key){try{localStorage.setItem(storageBase210+'10.'+key,packStation());return true}catch{return false}}
-function loadSave(key){try{const slot=readStationSave(key);return !!slot&&applyStationSave(slot)}catch{return false}}
+function init({restoreView=false}={}){
+ resetPace25();lifeFX211.reset();setLayer(-1);stopWatch();$('#toast').hidden=true;acc=dirty=0;blend=1
+ // A suspended station is already initialised. Upgrading it again on return
+ // would reconcile projects, grant outstanding promotions and merge stock.
+ if(!restoreView){
+  initEvolution();prepareGlobe();if(!globes.includes(w))globes=[w]
+  normalizePins();syncProjects();mergeStock()
+ }
+ if(restoreView&&habitatCache.has(w))habitats=habitatCache.get(w)
+ else buildHabitats()
+ select(0);landscape();plants();resetCam();rate=1;paused=false;hud();render(clock)
+}
+function save(key){if(academy.active)return false;try{localStorage.setItem(storageBase210+'10.'+key,packStation());return true}catch{return false}}
+function loadSave(key){if(academy.active)return false;try{const slot=readStationSave(key);return !!slot&&applyStationSave(slot)}catch{return false}}
 $('#save').onclick=()=>toast(save('manual')?'已保存到本浏览器':'存档失败，请检查浏览器权限')
 $('#log').onclick=()=>modal('实验日志',w.log.map(escapeText).join('<br>')||'暂无事件。开始投放生物或封闭实验吧。')
 $('#menu').onclick=()=>{
- modal('游戏设置 · 2.0.15','<div class="settings210"><label for="quality">画面质量</label><select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>读档、备份与导入导出在「手册与百科 → 存档」中。</p><div class="reset210"><div><b>重建当前球</b><p>清除本球的生物、地形、扩建和设备。</p></div><button id="reset210">重建…</button></div>')
+ modal('游戏设置 · 2.5.0','<div class="settings210"><label for="quality">画面质量</label><select id="quality"><option value="auto">自动 · 按帧率调节</option><option value="fast">流畅 · 降低分辨率和阴影</option><option value="high">高清 · 保留细节</option></select></div><p>读档、备份与导入导出在「手册与百科 → 存档」中。</p><div class="reset210"><div><b>重建当前球</b><p>清除本球的生物、地形、扩建和设备。</p></div><button id="reset210">重建…</button></div>')
  $('#reset210').onclick=()=>w.pending?showCards():modal('重建当前球？','将重建当前球，清空本球的谱系、扩建和设备。其他球、已发表论文和手动存档保留。',{确认重建:()=>{let i=globes.indexOf(w),name=w.name;fresh(w.papers,w.lab,w.type);w.name=name;globes[i]=w;init();save('auto')}})
  $('#quality').value=quality
- $('#quality').onchange=e=>{setQuality(e.target.value);measured=windowTime=slowFrames=0}
+ $('#quality').onchange=e=>{setQuality(e.target.value);resetPace25();showPace25()}
 
 }
 function showGentle210(){
@@ -521,9 +537,9 @@ bindRelease()
 showGentle210()
 bindField()
 const entering209=!loadSave('auto')
-if(entering209)fresh()
+if(entering209){fresh();w.lab.learn20={done:true};w.lab.hideGuide=true}
 init();if(w.lab.honor&&!w.pending&&!w.report)showHonor()
-guide209.boot(entering209)
+academy.bind();guide209.boot(entering209)
 // Keep periodic saves out of camera motion and simulation bursts. Manual
 // saves, completions and pagehide are synchronous even on a busy device.
 let pendingSave206=false
@@ -535,29 +551,84 @@ setInterval(()=>{
  else setTimeout(run,30)
 },10000)
 onpagehide=()=>{if(!guide209.cinematic||!entering209)save('auto')}
-function tune(delta){
- if(quality!=='auto'||delta<=0)return
- measured++;windowTime+=delta
- if(windowTime<2)return
- const fps=measured/windowTime
- slowFrames=fps<44?Math.max(0,slowFrames)+1:fps>57?Math.min(0,slowFrames)-1:0
- if(slowFrames>=2&&autoScale>.7){
- autoScale=Math.max(.7,autoScale-.15);fit();slowFrames=0
- }else if(slowFrames<=-6&&autoScale<1){
- autoScale=Math.min(1,autoScale+.15);fit();slowFrames=0
+function resetPace25(){
+ measured=windowTime=slowFrames=0
+ const a=adaptive25
+ a.late=a.cost=a.over=a.good=0;a.cap=8
+}
+function showPace25(){
+ for(const b of all('[data-rate]')){
+  const selected=!paused&&+b.dataset.rate===rate
+  b.classList.toggle('active',selected)
+  const capped=selected&&adaptive25.cap<rate
+  if(capped){
+   const value='实'+adaptive25.cap+'×'
+   if(b.dataset.paced!==value){
+    b.dataset.paced=value
+    b.title='为保持操作流畅，当前以 '+adaptive25.cap+' 倍运行。负载下降后自动恢复。'
+    b.setAttribute('aria-label',rate+' 倍，当前限速至 '+adaptive25.cap+' 倍')
+   }
+  }else if(b.hasAttribute('data-paced')){
+   delete b.dataset.paced;b.removeAttribute('title');b.removeAttribute('aria-label')
+  }
  }
- measured=windowTime=0
+}
+function tune(delta){
+ if(delta<=0)return
+ const a=adaptive25
+ measured++;windowTime+=delta
+ if(delta>(a.phone?.052:.043))a.late++
+ // At six or ten frames per second the long averaging window used to
+ // leave the phone several stages behind for most of a minute. React
+ // sooner only when a majority of the recent frames are actually late.
+ const urgent=windowTime>=.85&&measured>=6&&a.late*2>=measured&&measured<windowTime*17
+ if(windowTime<2&&!urgent)return
+ const fps=measured/windowTime,late=a.late/measured,work=a.cost/(windowTime*1000)
+ a.fps=fps
+ // First trim far detail and scene effects. Protect near geometry, text
+ // and touch targets. A stable 30 Hz phone needs no time throttling.
+ const thin=fps<(a.phone?27:42)||late>.16
+ const clear=fps>(a.phone?29:53)&&late<.035&&work<.26
+ slowFrames=thin?Math.max(0,slowFrames)+1:clear?Math.min(0,slowFrames)-1:0
+ const auto=quality==='auto',loaded=fps<(a.phone?22:26)||late>.24||work>.48
+ const heavy=!paused&&rate>1&&loaded&&(!auto||a.detail===2&&autoScale<(a.phone?.8:.86))
+ a.over=heavy?a.over+1:0
+ a.good=!paused&&!loaded&&late<.075&&work<.32?a.good+1:0
+ const prior=a.cap
+ if(a.over>=2||urgent&&heavy){
+  const current=Math.min(a.cap,rate)
+  a.cap=urgent?(current>4?4:current>2?2:1):current>6?6:current>4?4:current>3?3:current>2?2:1
+  a.over=a.good=0
+ }else if(a.cap<8&&a.good>=4){
+  a.cap=a.cap<4?a.cap+1:a.cap===4?6:8
+  a.good=0
+ }else if(auto&&(slowFrames>=2||urgent)){
+  if(a.detail<2)a.detail++
+  else if(autoScale>(a.phone?.72:.82)){
+   autoScale=Math.max(a.phone?.72:.82,autoScale-.14);fit()
+  }
+  slowFrames=0
+ }else if(auto&&slowFrames<=-6&&a.cap>=rate){
+  if(autoScale<1){autoScale=Math.min(1,autoScale+.14);fit()}
+  else if(a.detail)a.detail--
+  slowFrames=0
+ }
+ if(prior!==a.cap)showPace25()
+ a.cost=a.late=measured=windowTime=0
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();redraw=true})
 dlg.addEventListener('close',()=>{focus206.closed();last=performance.now();redraw=true})
 function frame(now){
  if(guide209.cinematic){last=now;requestAnimationFrame(frame);return}
  let delta=clamp((now-last)/1000,0,.16);last=now
- if(!netMode?.keys&&!paused&&!dlg.open&&!document.hidden&&!w.report&&!w.pending){
+ if(!netMode?.keys&&!paused&&!dlg.open&&w.wait25?.phase!=='choose'&&!document.hidden&&!w.report&&!w.pending){
  lifeFX211.advance(delta);tune(delta);redraw=true
- clock+=delta*Math.sqrt(rate);acc+=delta*rate
+ const speed=Math.min(rate,adaptive25.cap)
+ // Pause admission under sustained backpressure. Already-admitted ticks
+ // always run in order, including all background and control worlds.
+ const admitted=Math.min(delta*speed,Math.max(0,2-acc))
+ clock+=admitted/Math.sqrt(speed);acc+=admitted
  const sliceStart=performance.now()
- acc=Math.min(acc,2)
  while(acc>=.2){
  acc-=.2
  if(acc<.2)snapshotMotion()
@@ -576,12 +647,15 @@ function frame(now){
  if(result){
  if(scenic)setScenic(false)
  syncProjects();acc=0;poses=new WeakMap();plants();hud();save('auto')
- if(result==='win')research()
+ if(academy.active)academy.result(result)
+ else if(result==='decide')offerDecision25()
+ else if(result==='win')research()
  else review193()
  break
  }
- if(acc>=.2&&performance.now()-sliceStart>8){poses=new WeakMap();break}
+ if(acc>=.2&&performance.now()-sliceStart>(adaptive25.phone?6:8)){poses=new WeakMap();break}
  }
+ adaptive25.cost+=performance.now()-sliceStart
  blend=clamp(acc/.2,0,1)
  // Split recurring foliage work and panel layout across frames. Keep the
  // panels current on actions, with a bound on delayed passive updates.

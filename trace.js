@@ -111,6 +111,7 @@ function sample193(force){
   if(lowWater)g.waterPoint=point
   if(!record&&prior===g.events.length)return
   sampleChain214(g,point,n,flag,force||n%40===0)
+  habitatSample25(g,point,n,q)
   g.rows.push(point)
   if(first?.[2]!=null&&!wet)flag('dry','湖水不足，水面消失',13)
   if(wet&&lakeState()==='藻华')flag('bloom','出现藻华 · 藻量 '+w.algae.toFixed(1),7)
@@ -149,7 +150,32 @@ function finish193(status,reason=''){
 function advice193(t,g){
  const rows=g.rows,last=rows.at(-1),has=k=>g.events.some(a=>a[1]===k),tips=[]
  const add=(k,text)=>tips.push([k,text])
- const why=t.reason||''
+ const why=t.reason||t.missed25?.reason||''
+ // Compare measurements at the loss with observations two days earlier.
+ // A low prey count is a lead for an experiment, never proof of cause.
+ const target=g.species25?.target
+ const lost=target?.lost
+ if(lost!=null&&Number.isFinite(lost)){
+  const at=rows.find(r=>r[0]===lost),prior=rows.find(r=>r[0]>=lost-80&&r[0]<lost)
+  const k=target.kind
+  const change=(j,name,unit='')=>Number.isFinite(prior?.[j])&&Number.isFinite(at?.[j])?
+   name+' '+prior[j]+' → '+at[j]+unit:''
+  if(prior&&at){
+   let col=production25+5,food='',tip=''
+   const water=['a2','a3','t20','t22','t23','t24','t25','t5','t11','t7','p7'].includes(k)
+   if(k==='a1'){col=4;food=change(4,'兔子',' 只');tip='先保持狐群数量不变，延长兔群恢复时间，再测一次。'}
+   else if(k==='a0'||k==='a4'){col=3;food=change(3,'草量');tip='只增加可到达的草地，复测草量低谷和饥饿记录。'}
+   else if(['t23','t22','t24'].includes(k)){
+    col=chainBase214+1
+    food=[change(chainBase214,'水蚤'),change(col,'斑马鱼'),change(chainBase214+2,'青鳉')].filter(Boolean).join('，')
+    tip='先让饵料种群繁殖一轮，保持猎手数量不变再封闭。'
+   }else if(['t20','t25'].includes(k)){col=chainBase214;food=change(col,'水蚤');tip='只延长水蚤恢复期，复测仔鱼能否成年。'}
+   else if(k==='t2'){col=chainBase214+6;food=change(col,'蚜虫');tip='暂缓投放瓢虫，先观察寄主上的蚜虫能否恢复。'}
+   else tip='对照同一时刻的损失记录，只调整一个超出适生范围的条件再试。'
+   const details=[food,change(water?14:10,water?'水温':'气温',' °C'),change(water?2:1,water?'溶氧':'气氧','%')].filter(Boolean).join('，')
+   if(details)add(food?col:production25+5,'第 '+day193(prior[0])+' 至 '+day193(lost)+' 天，'+details+'。'+tip)
+  }
+ }
  for(const {col,text} of chainAdvice214(g))add(col,text)
  for(const a of (g.losses||[]).filter(a=>why.includes(a.name)||a.name==='锦鲤'&&why.includes('鱼群')||t.subject===a.name||t.missing?.includes(a.name))){
   if(a.reason==='达到寿命')add(a.k,a.name+'有 '+a.count+' 只达到寿命。查看动物名册中的年龄结构，保留不同代的幼体和成年配偶。')
@@ -195,7 +221,8 @@ function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes(
  const last=rows.at(-1),plan=t.plan?.[i]||[],esc=escapeText
  const tips=advice193(t,g),other=w.failed193===t?w.trial193:w.failed193
  const pick=t.reason?.includes('对照')&&i===0&&t.groups[1]
- const actions={生态图层:fieldPanel,食物网:()=>foodPanel(4),环境台:climateConsole}
+ const ask=!preview&&t===w.trial193&&w.wait25?.phase==='choose'
+ const actions=ask?{决定下一步:offerDecision25}:{生态图层:fieldPanel,食物网:()=>foodPanel(4),环境台:climateConsole}
  if(!preview&&other&&other!==t)actions[other===w.trial193?'本轮实验':'上次中断']=()=>review193(other)
  const buttons=t.groups.map((_,j)=>'<button data-group193="'+j+'" class="'+(i===j?'go':'')+'">'+(j?'对照组':'实验组')+'</button>').join('')
  const ranges=metrics193.map((name,k)=>k&&rows.some(r=>r[k]!=null)?'<option value="'+k+'">'+name+(k===18&&t.subject?' · '+esc(t.subject):'')+'</option>':'').join('')
@@ -207,21 +234,21 @@ function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes(
  if(g.wetAt!=null)timeline.push([g.wetAt,'溶氧低谷 '+g.minWet.toFixed(2)+'%',2])
  if(g.airAt!=null)timeline.push([g.airAt,'气氧低谷 '+g.minAir.toFixed(2)+'%',1])
  timeline.sort((a,b)=>a[0]-b[0])
- wide(preview?'预演曲线':t.reason?'实验中断 · 失败复盘':'实验复盘 · '+esc(t.status),
+ wide(preview?'预演曲线':t.missed25?'课题未达标 · '+esc(t.status):t.reason?'实验中断 · 失败复盘':'实验复盘 · '+esc(t.status),
  guide209.interrupted(t,preview)+'<div id="trace193"><div class="trStatus"><strong>'+esc(t.title)+'　'+day193(last[0])+' / '+Number(t.goal)+' 天</strong>'+
- (t.reason?'<p>中断条件　'+esc(t.reason)+(pick?' · 请切换至对照组':'')+'</p>':'')+
+ (t.missed25?'<p>第 '+day193(t.missed25.tick)+' 天未达标 · '+esc(t.missed25.reason)+'，观察与课题分别记录。</p>':t.reason?'<p>中断条件　'+esc(t.reason)+(pick?' · 请切换至对照组':'')+'</p>':'')+
  (t.legacy?'<p>旧档续接，仅展示升级后取得的记录。</p>':'')+'</div>'+
- summary+'<div class="trHead">'+(t.groups.length>1?buttons:'')+'<select id="metric193" aria-label="曲线指标">'+ranges+'</select></div>'+
+ outcomes25(t,i)+summary+'<div class="trHead">'+(t.groups.length>1?buttons:'')+'<select id="metric193" aria-label="曲线指标">'+ranges+'</select></div>'+
  '<div id="plot193"></div><input id="seek193" type="range" aria-label="采样时间" min="0" max="'+(rows.length-1)+'" value="'+(rows.length-1)+'"><div id="values193"></div>'+
  '<p class="muted">'+(preview?'预演为单次模拟，封闭后在「实验追踪」查看对比。':plan.length?'虚线为预演，按封闭后经过的时间对齐。'+(t.changed?'起点或设置已变化，差异包含准备阶段的影响。':'只比较重合采样点。'):'本轮没有匹配的预演。封闭前运行同一课题的预演可自动对比。')+'</p>'+
  balance194(g)+((g.since194||0)>t.offset?'<small>年龄记录从第 '+day193(g.since194)+' 天开始</small>':'')+popCards194(g.current194,g.initial194,false)+
- '<div class="trCols"><section><b>实测时间线 · 点击定位</b>'+timeline.map(a=>event(...a)).join('')+event(last[0],t.reason||t.status,0)+'</section>'+
+ '<div class="trCols"><section><b>实测时间线 · 点击定位</b>'+timeline.map(a=>event(...a)).join('')+event(last[0],t.missed25?t.status:t.reason||t.status,0)+'</section>'+
  '<section><b>可能诱因与调整建议</b>'+tips.map(([k,v])=>'<button data-k193="'+k+'">'+esc(v)+'</button>').join('')+
  (!tips.length?'<p>暂未捕捉到明显异常。</p>':'')+'<small>先后次序只能提供线索。每次改变一项条件，再做对照。</small></section></div></div>',actions)
  all('[data-group193]').forEach(b=>b.onclick=()=>review193(t,preview,+b.dataset.group193))
  const sel=$('#metric193'),slider=$('#seek193'),plot=$('#plot193')
  const available=k=>sel.querySelector('option[value="'+k+'"]')
- const preferred=/草量/.test(t.reason)?3:/兔/.test(t.reason)?4:/狐狸/.test(t.reason)?5:/鱼群|锦鲤/.test(t.reason)?6:/种群|分支/.test(t.reason)?18:tips[0]?.[0]||2
+ const preferred=t.missed25&&g===t.groups[0]?g.events.find(e=>e[1]==='missed25')?.[3]||18:/草量/.test(t.reason)?3:/兔/.test(t.reason)?4:/狐狸/.test(t.reason)?5:/鱼群|锦鲤/.test(t.reason)?6:/种群|分支/.test(t.reason)?18:tips[0]?.[0]||2
  sel.value=available(preferred)?preferred:1
  const lookup=new Map(plan.map(r=>[r[0],r]))
  if(plan.length){
@@ -250,6 +277,10 @@ function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes(
   }
   const threshold=({1:17,2:55,3:28,4:5,7:6,16:24})[k]
   if(threshold&&threshold>bottom&&threshold<top)svg+='<path stroke="#a94e44" stroke-dasharray="3 4" d="M54 '+y(threshold)+'h628"/><text x="680" y="'+(y(threshold)-4)+'" text-anchor="end" fill="#923f32">警戒 '+threshold+'</text>'
+  if(t.missed25&&t.missed25.tick>=from&&t.missed25.tick<=to){
+   const x0=x(t.missed25.tick)
+   svg+='<path stroke="#c95135" stroke-width="2" stroke-dasharray="5 3" d="M'+x0+' 11v139"/><text x="'+Math.min(x0+4,586)+'" y="14" fill="#963517" font-size="12">课题未达标</text>'
+  }
   svg+=path(rows,'#126a5b',false)+path(plan,'#be6614',true)+'<line id="needle193" y1="10" y2="151" stroke="#243f42" stroke-dasharray="3 3"/><circle id="pt193" r="4" fill="#126a5b"/><text x="54" y="168">'+day193(from)+' 天</text><text x="682" y="168" text-anchor="end">'+day193(to)+' 天</text></svg>'
   plot.innerHTML='<div class="trLegend"><b>'+(preview?'预演':'实测')+'　'+metrics193[k]+'</b>'+(plan.length?'<span>┄ 预演 · 平均绝对偏差 '+(diffs.length?(diffs.reduce((a,b)=>a+b,0)/diffs.length).toFixed(2):'—')+ (peak?' · 最大 '+peak.toFixed(2)+'（第 '+day193(peakAt)+' 天）':'')+'</span>':'')+'</div>'+svg
   slider.oninput=()=>{
@@ -274,4 +305,139 @@ function review193(t=w.trial193||w.failed193,preview=false,i=t.reason?.includes(
   draw();if(b.dataset.n193!=null)locate(+b.dataset.n193)
   plot.scrollIntoView({block:'nearest'})
  })
+}
+
+// Appended columns keep V1.9.3+ plots readable. These are observations, not
+// promises that a species, an experimental endpoint or a whole system survived.
+const production25=metrics193.length
+metrics193.push('生产者总量','枯落物','实际辅助负荷 %','配套种群最低存量','可用养分','目标数量','本轮后代成年数')
+function curve25(id){
+ const known={p0:3,a0:4,a1:5,a2:6,algae:7,a3:21,a4:22}
+ const i=id?.[0]==='t'?chainTaxa214.indexOf(+id.slice(1)):-1
+ return known[id]??(i<0?(id===w.study.active?.focus?18:production25+3):chainBase214+i)
+}
+function habitatSample25(g,point,n,q){
+ const live=new Map()
+ let energy=hasLake()?Math.max(0,w.algae):0
+ function count(id,x){if(x>0)live.set(id,(live.get(id)||0)+x)}
+ count('algae',energy)
+ for(const a of w.plants){energy+=Math.max(0,a.b);count('p'+plantType(a),a.b)}
+ for(const a of w.web.patches)count('t'+a.k,a.b)
+ for(const a of creatures())count('a'+rootType(a),1)
+ point[production25]=+energy.toFixed(2)
+ point[production25+1]=+w.waste.toFixed(2)
+ point[production25+2]=+(100*supportLoad()).toFixed(1)
+ if(q?.tier>=2&&!q.branchTag){
+  const refs=q.targets.filter(id=>id!==q.focus)
+  if(refs.length)point[production25+3]=+Math.min(...refs.map(id=>focusValue(id))).toFixed(2)
+ }
+ point[production25+4]=+(w.soil+(w.env.ammonium||0)).toFixed(2)
+ const seen=g.species25??={start:n,initial:[...live].filter(([,v])=>v>=.01).map(([id])=>id),lost:{},missing:[]}
+ seen.missing=seen.initial.filter(id=>(live.get(id)||0)<.01)
+ for(const id of seen.missing)seen.lost[id]??=n
+ seen.assisted||=!!w.review?.audit?.used||point[production25+2]>0
+ seen.seasons=(seen.seasons||0)|(w.ctrl.seasons?1<<season():0)
+ if(!q||q.focus==='algae')return
+ const id=q.focus,animal=id[0]==='a',plant=id[0]==='p',k=+id.slice(1)
+ const obs=seen.target??={since:n,kind:id,startId:animal||plant?w.id:w.web.next}
+ const branch=q.branchTag?(animal?w.evo.nodes:w.succ.novel||[]).find(x=>x.tag===q.branchTag):null
+ let countNow=0,adults=0
+ const cohort=animal?creatures():plant?w.plants:w.web.patches
+ const stages=animal||!plant&&(school214(k)||!!insectStages(k))
+ for(const a of cohort){
+  if(q.branchTag){
+   if(!branch||(animal?a.sid:a.novel)!==branch.id)continue
+  }else if(animal?rootType(a)!==k:plant?plantType(a)!==k:a.k!==k&&!(k===7&&a.k===8))continue
+  countNow++
+  if(!(a.id>obs.startId))continue
+  if(obs.born==null){
+   obs.born=n
+   g.events.push([n,'born25',plant?'观测到目标新植株':'观测到目标新一代',production25+5])
+  }
+  if(stages&&(animal?['成年','老年'].includes(stageOf(a)):school214(k)?!(a.grow214<1):a.stage===adultStage(k)&&!a.winter204))adults++
+ }
+ obs.begin??=countNow;obs.end=countNow
+ obs.unit=animal?'只':plant?'株':'群'
+ point[production25+5]=countNow
+ if(stages){
+  point[production25+6]=adults
+  if(adults&&obs.adult==null){
+   obs.adult=n
+   g.events.push([n,'adult25','本轮目标后代首次成年',production25+6])
+  }
+ }
+ if(countNow===0&&obs.begin&&obs.lost==null){
+  obs.lost=n
+  g.events.push([n,'last25','本次采样未见目标种群',production25+5])
+ }
+}
+function outcomes25(t,i=0){
+ const g=t?.groups?.[i],s=g?.species25,rows=g?.rows||[],end=rows.at(-1)
+ if(!s||!Array.isArray(s.initial)||!Array.isArray(s.missing)||!Number.isFinite(end?.[production25]))return '<p class="muted">旧记录缺少生产者或物种采样，暂不判断稳定性与存续。</p>'
+ const sample=rows.filter(r=>r[0]>=end[0]-120&&r[production25]!=null)
+ const first=sample[0],span=day193(end[0]-first[0])
+ // A trough can fall in between the regular chart intervals.
+ const recent=[...sample,...[g.airPoint,g.waterPoint].filter(r=>r&&r[0]>=first[0]&&r[0]<=end[0])]
+ const min=k=>Math.min(...recent.map(r=>r[k]).filter(Number.isFinite))
+ const peak=k=>Math.max(...sample.map(r=>r[k]).filter(Number.isFinite))
+ const issue=[]
+ if(end[production25]<=.5)issue.push('生产者太少')
+ else if(end[production25]<first[production25]*.6)issue.push('生产者下降过快')
+ const dips=[]
+ const low=(col,threshold,label)=>{
+  if(min(col)>=threshold)return
+  if(end[col]!=null&&end[col]>=threshold&&sample.at(-2)?.[col]>=threshold)dips.push(label)
+  else issue.push(label+'偏低')
+ }
+ low(1,17,'气氧');low(2,55,'溶氧')
+ if(min(1)>=17&&peak(1)-min(1)>4)issue.push('气氧波动大')
+ if(end[production25+4]<1&&end[production25+1]>1)issue.push('养分回收不足')
+ if(first[2]!=null&&end[2]==null)issue.push('水面消失')
+ if(end[production25+1]>first[production25+1]*1.6+8)issue.push('枯落物堆积')
+ const duration25=day193(end[0]-s.start)
+ const seasons=[0,1,2,3].filter(k=>s.seasons&(1<<k)).length
+ const scope=duration25+' 天 · '+(seasons?seasons+' 季':'四季关')
+ const status=issue.length?issue.slice(0,2).join('、'):span<2?'仍需观察':dips.length?dips.join('、')+'已回升':'近期平稳'
+ const caveat=duration25<24||seasons<4?'，尚未验证完整四季':''
+ const obs=s.target
+ const phase=obs?.adult!=null?'第 '+day193(obs.adult)+' 天见后代成年':obs?.born!=null?(obs.unit==='株'?'已有新植株':'见新一代，尚未确认成年'):obs?.end?'存续，未见本轮更新':'目标未检出'
+ const cohort=obs?'<span>'+escapeText((t.subject||'目标')+' '+obs.begin+' → '+obs.end+' '+obs.unit+' · '+phase)+'</span>':''
+ const external=s.assisted||rows.some(r=>r[production25+2]>0)?'曾用辅助':'未测到辅助'
+ const name=id=>allIds().includes(id)?subjectName(id):'未记录'
+ const missing=s.missing.slice(0,3).map(id=>name(id)).join('、')+(s.missing.length>3?'等':'')
+ const gone=Object.keys(s.lost||{}).length
+ const note=!s.initial.length?'起始未记录物种':s.missing.length?'未检出 '+missing:gone?'曾有 '+gone+' 种中断，现已恢复':'起始物种均在场'
+ const when=s.start?'从第 '+day193(s.start)+' 天起':'封闭起点'
+ const summary=escapeText(when+' · '+note)
+ const water=Number.isFinite(min(2))?'，溶氧最低 '+min(2).toFixed(1)+'%':''
+ return '<div class="outcome25"><div><small>生态稳定 · '+scope+' · '+external+'</small><b>'+status+'</b><span>近 '+span+' 天 · 气氧最低 '+min(1).toFixed(1)+'%'+water+'，生产者 '+first[production25].toFixed(1)+' → '+end[production25].toFixed(1)+caveat+'</span></div>'+
+  '<div><small>物种存续 · 按基础种统计</small><b>仍在场 '+(s.initial.length-s.missing.length)+' / '+s.initial.length+' 种</b><span>'+summary+'</span>'+cohort+'</div></div>'
+}
+const noticed25=new WeakSet()
+function offerDecision25(){
+ const wait=w.wait25
+ if(wait?.phase!=='choose'||!w.closed||dlg.open)return
+ noticed25.add(wait)
+ const reason=escapeText(wait.reason)
+ const choose=keep=>{
+  if(w.wait25!==wait)return
+  const result=decideStudy25(keep)
+  acc=0;last=performance.now()
+  if(keep)paused=false
+  syncProjects();hud();save('auto')
+  if(result==='observed')review193()
+  else toast('已恢复计时 · 只观察生态变化，课题仍未达标')
+ }
+ wide('封闭 '+day193(wait.tick)+' 天 · 课题暂停','<section class="choice25"><b>'+reason+'</b><p>球内仍有生产者，气氧 '+oxygen().toFixed(1)+'%。本轮课题已无法达标，可继续记录生态变化。两种选择都保留课题和曲线，本轮不生成论文或奖励。</p>'+outcomes25(w.trial193)+'<p class="muted">继续观察会保持封闭，'+(w.study.twin?'两组同步':'实验')+'运行至第 '+duration()+' 天。返回后可在实验栏继续决定。</p></section>',
+  {['观察至第 '+duration()+' 天']:()=>choose(true),现在开放:()=>choose(false),先看曲线:()=>review193()})
+ $('#actions button:first-child').classList.add('go')
+}
+function decisionHUD25(){
+ const wait=w.wait25
+ if(!wait)return
+ const pending=wait.phase==='choose'
+ $('#seal').textContent=pending?'决定下一步':'结束观察并开放'
+ $('#goal').textContent=pending?'课题暂停':'仅观察 · 课题未达标'
+ $('#detail').textContent='第 '+day193(wait.tick)+' 天 · '+wait.reason
+ if(pending&&!noticed25.has(wait)&&!dlg.open)queueMicrotask(()=>{if(w.wait25===wait&&!noticed25.has(wait))offerDecision25()})
 }

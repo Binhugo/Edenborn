@@ -206,8 +206,8 @@ function station(tab=0){
  if(tab===0){
  body='<div class="globeGrid">'+globes.map((g,i)=>{
  let b=biomes[g.type],active=w===g
- return '<section class="globe type'+g.type+'"><div class="orb"></div><strong>'+escapeText(g.name)+'</strong><br>'+(g.blankOrigin?'空白球起步 · 自由造景':b.desc)+'<p>第 '+(Math.floor(g.day)+1)+' 天 · ◆ '+g.funds+' · 面积 '+Math.round(100*(b.scale*moduleScale(g)*(has("size")?1.25:1))**2)+'%<br>'+(g.alert|| (g.pending?'等待领奖':g.report?'等待投稿':g.closed?'封闭实验':active?'开放中':g.running?'后台运行':'暂停中'))+'</p>'+
- (active?'<b>当前生态球</b>':button('进入','go'+i,!w.pending)+button(g.running?'暂停':'后台运行','run'+i,!g.report&&!g.pending))+button('改名','rename'+i)+'</section>'
+ return '<section class="globe type'+g.type+'"><div class="orb"></div><strong>'+escapeText(g.name)+'</strong><br>'+(g.blankOrigin?'空白球起步 · 自由造景':b.desc)+'<p>第 '+(Math.floor(g.day)+1)+' 天 · ◆ '+g.funds+' · 面积 '+Math.round(100*(b.scale*moduleScale(g)*(has("size")?1.25:1))**2)+'%<br>'+(g.wait25?.phase==='choose'?'课题待决定':g.wait25?'继续观察':g.alert|| (g.pending?'等待领奖':g.report?'等待投稿':g.closed?'封闭实验':active?'开放中':g.running?'后台运行':'暂停中'))+'</p>'+
+ (active?'<b>当前生态球</b>':button('进入','go'+i,!w.pending)+button(g.running?'暂停':'后台运行','run'+i,!g.report&&!g.pending&&g.wait25?.phase!=='choose'))+button('改名','rename'+i)+'</section>'
  }).join('')+'</div><p class="muted">切换后原球默认暂停。可单独开启后台运行，与当前球同步推进。危机、新物种或实验结束会暂停该球。打开面板时所有球暂停。</p>'+
  '<h3>新建生态球 · '+globes.length+' / '+slots()+'</h3><p>预设球自带水源、气候设备设置和适生种群，四季默认关闭。空白球从裸地开始。</p><div class="globeGrid">'+[5,0,1,2,3,4].map(i=>{
  const b=shells[i],hint=i===5?b.desc:climates[i][0]+' · '+starters[i].map(([k])=>tolerances[k+7][0]).join('、')
@@ -241,7 +241,7 @@ function station(tab=0){
  if(buildGlobe(n))finishStation()
  return
  }
- if(cmd.startsWith('run')){globes[n].running=!globes[n].running;delete globes[n].alert}
+ if(cmd.startsWith('run')&&globes[n].wait25?.phase!=='choose'){globes[n].running=!globes[n].running;delete globes[n].alert}
  else if(!free)return
  else if(cmd==='cash'){let amount=Math.min(cap()-w.funds,w.lab.reserve);w.funds+=amount;w.lab.reserve-=amount}
  else if(cmd==='size'||cmd==='grow'){

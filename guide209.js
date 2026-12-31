@@ -1,10 +1,9 @@
-// Edenborn • orientation. The station stores lesson progress, never a second simulation.
+// Legacy in-progress research stays on the station. New students use the practice globe.
 const guide209=(()=>{
  const key='edenborn.intro209'
  let chapter=0
  const lesson=()=>w.lab.training209
  const project=()=>w.lab.projects?.find(q=>q.uid===lesson()?.uid)
- const available=()=>project()||w.lab.projects?.find(q=>q.i===9&&q.tier===0&&q.focus==='a0'&&!q.branchTag)
  const running=()=>lesson()?.uid&&w.study.active?.uid===lesson().uid
  const completed=()=>!!lesson()?.result
  const state=()=>lesson()&&!lesson().off&&(completed()||project())
@@ -31,50 +30,7 @@ const guide209=(()=>{
   try{if(localStorage.getItem(key)||Object.keys(localStorage).some(k=>/^habitat\.\d+\.manual$/.test(k)))returning=true}catch{}
   if(returning||dlg.open)return
   w.lab.learn20={done:true}
-  play(()=>{seen();brief(true)})
- }
- function ready(){
-  const candidate=available()
-  if(project()&&running())return ''
-  if(!canEditBall(w))return '请先完成本球的实验或结算，也可以切换到开放球。'
-  if(w.lab.tracked&&w.lab.tracked!==candidate?.uid)return '当前有课题正在追踪。请先在实验栏停止追踪，原课题会保留。'
-  if(candidate&&experimentHost(candidate))return '本次实验已开始，请从全站课题返回实验球。'
-  if(!candidate&&projectCount()>=projectLimit())return '全站课题名额已满，完成现有研究后可再接取。'
-  return ''
- }
- function accept(){
-  if(ready())return brief()
-  const lab=w.lab
-  let q=available()
-  if(!q){
-   q=makeQuestion(9,0,'a0')
-   q.uid=++lab.projectSeq
-   lab.projects.push(q)
-  }
-  if(!project()){
-   lab.training209={uid:q.uid}
-   lab.learn20={done:true}
-  }
-  lesson().off=false;lab.hideGuide=false
-  if(w.study.active===q){hud();save('auto')}else trackProject(q)
-  setFold('monitor',innerWidth<=760,false)
-  $('#monitor').scrollTop=0
-  if(innerWidth>760)toast('入站研究已接取 · 点金色任务卡定位下一步')
- }
- function brief(first=false){
-  const reason=ready(),active=available()
-  const body='<div id="brief209"><div class="fieldArt209">'+plate('a0')+'<span>EDEN PROJECT　/　01</span></div>'+
-   '<div class="copy209"><b class="tag209">2091　·　伊甸计划研究中心</b><h3>草地能养活几只兔子？</h3>'+
-   '<p>研究员，欢迎来到「'+escapeText(w.name)+'」。从第一片草地开始，试着让草和兔子一起度过封闭的八天。</p>'+
-   '<div class="facts209"><span>研究经费 <b>◆ '+w.funds+'</b></span><span>观测周期 <b>8 天</b></span><span>课题名额 <b>'+projectCount()+' / '+projectLimit()+'</b></span></div></div></div>'+
-   '<div class="memo209"><b>封闭环境下的初级生产与种群维持</b><p>接取「兔子 · 草食与资源竞争」，占用一个全站名额。实验考察兔群存活，研究手记还会记录草量变化。你来操作，金色任务卡会指路。</p></div>'+
-   (reason?'<p>'+reason+'</p>':'')
-  const actions=reason?{全站课题:sharedProjects}:{[active?'继续引导':'接取课题并开始']:accept}
-  if(first)Object.assign(actions,{自由探索:()=>{w.lab.hideGuide=true;hud();save('auto');toast('可随时在科研手册接取入站研究')},导入存档:()=>library(3)})
-  else actions['回到手册']=renderBack
-  wide(first?'入站通知':'第一份研究课题',body,actions)
-  if(first)$('#actions button:last-child').remove()
-  if(!reason){$('#actions button').classList.add('go');$('#actions button').id='begin209';$('#begin209').focus({preventScroll:true})}
+  play(()=>{seen();academy.welcome()})
  }
  const nextSpeed=()=>paused?'点 ▶ 恢复运行':'可选 3× 加快时间'
  function route(){
@@ -105,7 +61,7 @@ const guide209=(()=>{
  function locate(id){
   if(dlg.open)dlg.close()
   if(id==='finish')return finish()
-  if(id==='resume')return sharedProjects()
+  if(id==='resume')return runTask('pair')
   if(id==='view')return toast('在画面中央按住左键拖动，或滚动滚轮')
   return runTask(id)
  }
@@ -126,7 +82,7 @@ const guide209=(()=>{
  function point(id){
   if(id==='assist'){
    if(dlg.open)dlg.close()
-   setFold('task',false,false);return guideButton($('#assistRatio'))
+   return guideButton($('#task').hidden?$('#fold-task'):$('#assistRatio'),'打开实验栏，检查开放期辅助功率')
   }
   locate(id)
  }
@@ -216,9 +172,10 @@ const guide209=(()=>{
    '<blockquote>当生命开始依靠自己延续，伊甸便诞生了。</blockquote></div>'
  }
  function page(){
-  return '<div id="guide209"><div class="chap209">'+['入站研究','功能地图','计划档案'].map((n,i)=>'<button data-chapter209="'+i+'" aria-pressed="'+(i===chapter)+'">'+n+'</button>').join('')+(chapter===2?'':'<button id="replay209">▶ 重播序章</button>')+'</div>'+(chapter===2?story():chapter===1?featureMap():agenda())+'</div>'
+  return '<div id="guide209"><div class="chap209">'+['教学球','功能地图','计划档案',...(lesson()?['原入站研究']:[])].map((n,i)=>'<button data-chapter209="'+i+'" aria-pressed="'+(i===chapter)+'">'+n+'</button>').join('')+(chapter===2||lesson()?'':'<button id="replay209">▶ 重播序章</button>')+'</div>'+(chapter===3&&lesson()?agenda():chapter===2?story():chapter===1?featureMap():academy.catalog())+'</div>'
  }
  function bind(){
+  academy.bindCatalog()
   const on=(id,fn)=>{const el=$(id);if(el)el.onclick=fn}
   all('[data-chapter209]').forEach(b=>b.onclick=()=>{chapter=+b.dataset.chapter209;renderBack()})
   all('[data-read209]').forEach(b=>b.onclick=()=>lookup(b.dataset.read209))
@@ -230,11 +187,14 @@ const guide209=(()=>{
   })
   on('#plan209',()=>{
    if(completed())return finish()
-   if(!state())return brief()
+   if(!state()){
+    if(!project())return sharedProjects()
+    lesson().off=false;w.lab.hideGuide=false;hud();save('auto')
+   }
    point(current(route()).id)
   })
   on('#guideToggle',()=>{w.lab.hideGuide=!w.lab.hideGuide;hud();save('auto');renderBack()})
-  on('#tour20',()=>{if(lesson())lesson().off=true;else{w.lab.learn20=w.lab.learn20&&!w.lab.learn20.done?{done:true}:{};w.lab.hideGuide=false}hud();save('auto');renderBack()})
+  on('#tour20',()=>{if(lesson())lesson().off=true;hud();save('auto');renderBack()})
   on('#replay209',()=>play(renderBack))
  }
  return {running,page,bind,renderNext,boot,forecast,report,interrupted,open(){chapter=0;renderBack()},get cinematic(){return prologue209.active}}

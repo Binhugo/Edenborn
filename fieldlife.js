@@ -1,5 +1,12 @@
 // Short-range reactions are visual. Walking a transect must not change the
 // experimental record, consume ecological RNG or turn the robot into a predator.
+const petRange25=1.14
+function gestureRange25(a,word){
+ if(word==='轻拨水流')return 1.34
+ if(word==='轻扇气流')return 1.06
+ if(word==='试着轻抚')return petRange25
+ return a.dna&&kind(a)===4?2.8:2.18
+}
 const wildlife205=(()=>{
  const touchPoint=new T.Vector3()
  let touchedSurface=false
@@ -68,8 +75,9 @@ const wildlife205=(()=>{
   const v=rayOwner206===a?raySpot206:p
   const x=v.x,z=v.z,y=v.y??robotFloor(x,z)+.17
   const dx=x-swim.x,dy=y-swim.y,dz=z-swim.z,d=Math.hypot(dx,dy,dz)
-  const range=wet?1.34:air?1.06:(k===4&&!patch?2.8:2.18)
-  if(d>range)return toast('再靠近约 '+(d-range+.05).toFixed(1)+' m，按住 Shift 轻步接近')
+  const range=gestureRange25(a,word)
+  if(d>range)return toast('再靠近约 '+(d-range+.05).toFixed(1)+' m，'+(document.body.classList.contains('tapPhone')?'轻推摇杆慢走':'按住 Shift 轻步接近'))
+  if(word==='试着轻抚'&&(jumping||nature205.pace>=.36&&!precision))return toast('停下脚步，再试着轻抚')
   if(!visiblePart({a,x:dx,y:dy,z:dz,t:d},swim))return toast('目标被遮挡，换个角度再试')
   const u=swim.x+dx*.36,h=swim.z+dz*.36
   if(wet&&(!hasLake()||!inWater(u,h)||swim.y>waterline+.39))return toast('再靠近水边，或入水后轻拨水流')

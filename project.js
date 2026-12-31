@@ -180,7 +180,7 @@ function stepProject(){
  if(q.tier===3&&d.steps%10===0)d.danger=alerts().some(x=>x.risk===2)?d.danger+10:0
 }
 function closeProject(){
- delete w.study.twin;delete w.randomState
+ delete w.study.twin
 }
 function projectRating(){
  const {active:q,run:d}=w.study
@@ -204,4 +204,52 @@ function dailySeries(){
 }
 function allIds(){
  return [...palettePlants.map(row=>'p'+row[0]),'algae',...taxa.map((_,i)=>'t'+i),...Array.from({length:7},(_,i)=>'a'+i)]
+}
+
+// Once an endpoint has been missed, a healthy community may still be observed.
+// This never re-qualifies that experiment or resets an experimental clock.
+function viable25(){
+ if(!(oxygen()>=16)||w.env.co2<=0)return false
+ if(hasLake()&&wetOxygen()<45)return false
+ return (hasLake()&&w.algae>.5)||w.plants.some(p=>p.b>.08)
+}
+function pauseStudy25(reason,dt){
+ const q=w.study.active
+ if(!q||w.streak+dt>=duration()||w.study.run?.danger>=80||w.study.run?.controlDanger>=80||!viable25())return false
+ if(q.tier>=2&&!q.branchTag&&reason==='配套种群消失'){
+  const lost=q.targets.filter(id=>focusValue(id)<.01)
+  if(lost.length)reason='配套种群消失 · '+lost.map(subjectName).join('、')
+ }
+ const tick=Math.round((w.streak+dt)*40)
+ w.streak=tick/40
+ w.wait25={phase:'choose',tick,reason}
+ w.study.failure=reason
+ const t=w.trial193
+ if(t?.live){
+  t.missed25={tick,reason}
+  t.status='课题未达标 · 待决定'
+  const missing=q.targets.find(id=>focusValue(id)<.01)
+  const col=missing&&typeof curve25==='function'?curve25(missing):18
+  t.groups[0].events.push([tick,'missed25',reason,col])
+ }
+ note('课题未达标 · '+reason+'，观察暂停')
+ return true
+}
+function endStudy25(status){
+ const {reason}=w.wait25
+ if(w.trial193?.live)finish193(status,reason)
+ w.study.failure=reason
+ closeProject()
+ delete w.wait25;delete w.study.run
+ w.closed=false;w.streak=0;w.win=false
+ note(status+' · 本次课题未达标，记录保留')
+ return 'observed'
+}
+function decideStudy25(keep){
+ if(w.wait25?.phase!=='choose'||!w.closed)return
+ if(!keep)return endStudy25('已重新开放')
+ w.wait25.phase='observe'
+ if(w.trial193?.live)w.trial193.status='继续观察'
+ note('继续观察至第 '+duration()+' 天 · 无论文奖励')
+ return 'observe'
 }

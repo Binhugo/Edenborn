@@ -55,7 +55,7 @@ const care208=(()=>{
   return a.k===14||a.k===16||a.k===17
  }
  function label(a){
-  if(cautious(a))return '安静陪伴'
+  if(cautious(a)||!canPet(a)&&(a.dna&&kind(a)!==3||!a.dna&&[14,16,17].includes(a.k)))return '安静陪伴'
   if(!a.dna)return a.k===15?'伸手示意':a.k===18?'伸出手指':'试着轻抚'
   return kind(a)===3?'伸手示意':'试着轻抚'
  }
@@ -88,7 +88,7 @@ const care208=(()=>{
   if(nature205.reduced)return
   const t=nature205.elapsed
   const pet=!plant&&canPet(a)&&!following&&!jumping&&(precision||nature205.pace<.36)&&
-   swim.distanceTo(point)<1.14
+   swim.distanceTo(point)<=petRange25
   cur={a,at:t,plant,pet,point:point.clone(),start:swim.clone(),
     active:false,contact:0,show:0,center:V(),last:V(),now:t}
   if(!plant)parts(cur)

@@ -1,0 +1,97 @@
+/* TapTap web view. Keep visual controls inside the cutout and home bar. */
+:root{
+ --tap-top:max(6px,env(safe-area-inset-top,0px));
+ --tap-left:max(5px,env(safe-area-inset-left,0px));
+ --tap-right:max(5px,env(safe-area-inset-right,0px));
+ --tap-bottom:max(6px,env(safe-area-inset-bottom,0px));
+}
+@media(pointer:coarse),(max-width:980px){
+ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ body:not(.diving) header{left:var(--tap-left);right:var(--tap-right);top:var(--tap-top)}
+ #content,#monitor,#task,#tray{overscroll-behavior:contain;touch-action:pan-y}
+ dialog,dialog.wide{max-width:calc(100vw - var(--tap-left) - var(--tap-right));max-height:calc(100dvh - var(--tap-top) - var(--tap-bottom))}
+ #actions{flex-wrap:wrap}
+}
+@media(orientation:landscape) and (max-height:565px){
+ body:not(.diving) nav{top:var(--tap-top);left:calc(50% - 61px);gap:1px;padding:2px 3px}
+ body:not(.diving) nav button{width:33px;height:32px;padding:0}
+ header #library:before{display:none}
+ #calendar{padding:0 6px;font-size:12px}
+ header #library,header .pill,header .round{font-size:12px;height:35px}
+ header .round{width:35px}header .pill{padding:0 8px}
+ body:not(.diving) header .row:first-child>:not(#gentle195){display:none}
+ header>.row:last-child{gap:4px}
+ body:not(.diving) #monitor,body:not(.diving) #task{top:calc(44px + var(--tap-top));transform:none;max-height:calc(100dvh - 152px - var(--tap-top) - var(--tap-bottom));padding:8px;width:clamp(174px,22vw,220px);border-radius:15px;overflow-y:auto}
+ #monitor{left:calc(18px + var(--tap-left))}
+ #task{right:calc(18px + var(--tap-right))}
+ #fold-task,#fold-corner{right:var(--tap-right)}
+ #fold-monitor,#fold-base{left:var(--tap-left)}
+ #fold-monitor,#fold-task{top:34%}
+ #fold-base{bottom:calc(var(--tap-bottom) + 32px)}
+ #fold-corner{bottom:calc(var(--tap-bottom) + 5px)}
+ #fold-quickBar{bottom:env(safe-area-inset-bottom,0px)}
+ #base{grid-template-columns:1fr;gap:2px;bottom:var(--tap-bottom);min-width:0;left:calc(18px + var(--tap-left));padding:4px;width:clamp(128px,21vw,195px);border-radius:14px;overflow:auto;max-height:100px}
+ #base button{height:28px}
+ #base #station,#base #health{min-height:28px;line-height:1.2;flex-direction:column;gap:0;padding:2px;font-size:11px!important}
+ #base #log{font-size:11px;width:30px}
+ #base .mini205 #mini{width:26px;height:26px}
+ #base #miniInfo205{display:none}
+ #base #health small{font-size:10px}
+ body:not(.diving) #corner:not(.folded){bottom:calc(var(--tap-bottom) + 6px);right:calc(18px + var(--tap-right));flex-direction:row;gap:3px}
+ body:not(.diving) #corner #waterView{bottom:42px;font-size:12px;padding:0 10px;height:36px}
+ #quickBar{width:50vw;max-width:calc(55vw - 28px - var(--tap-left) - var(--tap-right));bottom:calc(var(--tap-bottom) + 10px)}
+ #dock button{font-size:11px;padding:0 1px;height:53px;min-width:0;white-space:nowrap}
+ #dock{padding:4px;gap:1px;border-radius:18px}
+ #quickBar #hint{max-width:100%;font-size:11px;white-space:normal;padding:4px 8px;margin:0 auto 5px}
+ #tray{max-height:calc(100dvh - 141px - var(--tap-top) - var(--tap-bottom));overflow-y:auto}
+ #tray .trayGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body>#nextTask{top:calc(44px + var(--tap-top));width:max-content;max-width:53vw}
+ body:not(.diving) #toast{top:calc(44px + var(--tap-top));max-width:44vw;font-size:12px}
+ dialog,dialog.wide{padding:12px 15px;max-height:calc(100dvh - var(--tap-top) - var(--tap-bottom))}
+ dialog h2{font-size:18px;margin:0 0 7px}
+ dialog #content{min-height:0}
+ dialog #actions,dialog.wide #actions{margin-top:8px;gap:5px}
+ dialog #actions button{font-size:13px;height:34px;padding:0 9px}
+ #brief209{flex-direction:row;gap:14px;align-items:center;padding:12px 16px}
+ #brief209 .fieldArt209{display:grid;width:19%;gap:5px}
+ #brief209 .fieldArt209 .plate{width:72px;height:72px}
+ #brief209 .fieldArt209 span{display:none}
+ #brief209 h3{font-size:19px;margin:1px 0}
+ #brief209 p,.memo209 p{font-size:13px;line-height:1.45;margin:3px 0}
+ .facts209{font-size:12px;gap:4px 10px}
+ .memo209{padding:8px 14px;margin:6px 0 0}
+}
+@media(orientation:landscape) and (max-height:565px) and (max-width:760px){
+ body:not(.diving) nav{left:calc(50% - 80px)}
+ #calendar{padding:0 4px}
+ header #gentle195 span span,header #gentle195 b{display:none}
+ header #gentle195{gap:5px;padding-inline:7px}
+ body:not(.diving) #monitor,body:not(.diving) #task{width:min(44vw,270px);max-height:calc(100dvh - 126px - var(--tap-top) - var(--tap-bottom))}
+ body:has(#monitor:not([hidden])) #base,body:has(#monitor:not([hidden])) #fold-base{visibility:hidden}
+ #base #health small{display:none}
+ body:not(.diving) #corner:not(.folded){right:var(--tap-right);bottom:calc(var(--tap-bottom) + 14px)}
+ #corner #scenic{height:36px;width:36px}
+ #tray .slot button{padding-inline:4px}
+}
+@media(orientation:landscape) and (max-width:640px) and (max-height:565px){
+ #ecoDate{display:none}
+ #calendar{font-size:11px}
+ body:not(.diving) nav{left:calc(50% - 74px)}
+ header .pill{font-size:11px;padding:0 4px}
+ header .round{width:31px}
+ #corner #waterView:before{display:none}
+ #base{left:calc(16px + var(--tap-left));width:20vw}
+ #base .mini205 #mini{display:none}
+ #dock button{font-size:10px}
+}
+@media(orientation:portrait) and (max-width:760px){
+ #quickBar{bottom:calc(var(--tap-bottom) + 6px)}
+ #fold-quickBar{bottom:env(safe-area-inset-bottom,0px)}
+ #base{bottom:calc(var(--tap-bottom) + 104px)}
+ #fold-base{bottom:calc(var(--tap-bottom) + 108px)}
+ body:not(.diving) #corner:not(.folded){bottom:calc(var(--tap-bottom) + 193px)}
+ body:not(.diving) nav{top:calc(var(--tap-top) + 48px)}
+ body>#nextTask{top:calc(var(--tap-top) + 106px)}
+ #monitor,#task{top:calc(var(--tap-top) + 106px);max-height:calc(100dvh - var(--tap-top) - var(--tap-bottom) - 345px)}
+}
+

@@ -1,0 +1,10 @@
+# Local tooling and unpublished platform packages
+/.taptap/
+/TapTap-Edenborn/h5/
+/TapTap-Edenborn/phone-stage/
+/TapTap-Edenborn/*.zip
+/TapTap-Edenborn/*qr*.png
+/TapTap-Edenborn/test-*.png
+/tests-local-25/
+/node_modules/
+/生境起源.html

@@ -1164,3 +1164,148 @@ header>.row:first-child small{letter-spacing:2px}
 @media(max-width:760px){
  body:not(.diving) #toast{top:36%;bottom:auto;width:max-content;max-width:75vw;pointer-events:none}
 }
+
+/* Field school. The classroom lives inside the existing desktop and H5 shells. */
+.acHero,.acRow,.acRow>div,.acPaths,.acCourses,#acHintBar:not([hidden]){display:flex;align-items:center;gap:10px}
+.acHero{background:linear-gradient(118deg,#e5f0dd,#dbf0ea);border-radius:20px;padding:15px 22px;gap:20px;color:#104e43}
+.acHero>div:first-child,.acHero>canvas,.acHero>img{width:145px;flex:none;max-width:30%;border-radius:14px}
+.acHero strong,.acPaths strong{font-size:1.27em;line-height:1.4}
+.acHero p{margin:.4em 0 0;line-height:1.55}
+.acPaths{align-items:stretch;margin-top:14px}
+.acPaths button,.acCourses button{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:16px;border-radius:18px;border:1px solid #cde0cf;background:#f1f6ec;color:#144d43;box-shadow:none}
+.acPaths button{display:grid;align-content:start;gap:8px}
+.acPaths span,.acPaths small,.acCourses small{display:block;font-size:.88em;line-height:1.5;font-weight:500;color:#537064}
+.acPaths small{font-weight:700;color:#206757}
+.acPaths [data-path25="full"],.acRow button[aria-pressed=true]{color:#fffefa;background:#166551;border-color:#166551}
+.acPaths [data-path25="full"] span,.acPaths [data-path25="full"] small{color:#dbf1d8}
+.acPaths button:is(:hover,:focus-visible),.acCourses button:is(:hover,:focus-visible){border-color:#32927a;box-shadow:inset 0 0 0 2px #379a7a}
+.acRow{justify-content:space-between;margin:0 0 12px}.acRow>div{background:#e3eee5;border-radius:30px;padding:3px;gap:1px}
+.acRow span{font-size:.88em;color:#537064}.acRow button{box-shadow:none;padding:7px 14px;min-height:35px}
+.acCatalog{padding:8px 0 14px}
+.acCourses{margin:8px 0 0;align-items:stretch;gap:7px}
+.acCourses>span{writing-mode:vertical-rl;letter-spacing:.23em;align-self:center;color:#478070;font-weight:bold}
+.acCourses button{padding:13px 10px;line-height:1.4;border-radius:13px}
+.acCourses small{margin-top:5px;font-size:.8em}
+.acCourses[data-level="1"] button{background:#e6f2f1;border-color:#cfdfdf}
+#acHintBar{position:fixed;left:50%;transform:translateX(-50%);top:85px;z-index:27;width:min(392px,40vw);padding:5px;border:1px solid #d2e7d4;border-radius:20px;box-shadow:0 6px 20px #10372b28;background:#fffdf2;gap:4px;pointer-events:auto}
+#acHintBar button{border:0;box-shadow:none;border-radius:15px}
+#acHint{flex:1;display:grid;gap:3px;text-align:left;padding:7px 10px;background:transparent;white-space:normal}
+#acHint small{font-size:11px;color:#527769;letter-spacing:.06em}
+#acHint b{font-size:15px;color:#11483d}#acHint span{font-size:13px;line-height:1.4;color:#566e63}
+#acMenu{align-self:stretch;background:#e0efe4;color:#195747;font-size:13px;line-height:1.55;padding:5px 12px}
+[data-learn25="now"]:not(#view){outline:3px solid #efaa30!important;outline-offset:-2px!important;box-shadow:0 0 0 2px #fff9d6,0 0 0 5px #eca52566!important}
+.practice25 #nextTask,.practice25 #lifeMode,.practice25 #proposal,.practice25 #manualLoad,.practice25 #reset210,
+.practice25 .edenServices,.practice25 #save,.practice25 #base,.practice25 #fold-base,.practice25.scenic #acHintBar,
+.practice25.tapPanelOpen #acHintBar,.practice25:has(dialog[open]) #acHintBar{display:none!important}
+.practice25.diving #acHintBar{top:14px;pointer-events:none}
+.practice25.diving #acMenu{pointer-events:auto}
+@media(max-height:580px),(max-width:920px){
+ .acHero{padding:8px 14px;gap:12px;border-radius:13px}.acHero>div:first-child,.acHero>img,.acHero>canvas{width:88px}
+ .acHero p{margin:2px 0;font-size:13px}.acHero strong,.acPaths strong{font-size:16px}
+ .acPaths{gap:7px;margin-top:7px}.acPaths button{gap:2px;padding:9px 12px;border-radius:13px}
+ .acPaths span,.acPaths small{font-size:12px}.acCopy{font-size:13px;margin:0}
+ .acCatalog{padding:2px 0}.acRow,.acCourses{margin:4px 0;gap:4px}.acRow button{padding:3px 12px;min-height:32px}
+ .acCourses button{padding:8px 5px;text-align:center;font-size:12px}.acCourses small{display:none}
+ #acHintBar{top:calc(53px + env(safe-area-inset-top,0px));width:min(340px,44vw);padding:3px;border-radius:13px}
+ #acHint{padding:3px 6px;gap:1px}#acHint small{font-size:10px}#acHint b{font-size:13px}#acHint span{font-size:11px;line-height:1.26}
+ #acMenu{font-size:12px;padding:4px 8px}.practice25.diving #acHintBar{top:5px}
+}
+@media(max-width:580px) and (orientation:portrait){
+ .acPaths,.acCourses{display:grid;grid-template-columns:1fr 1fr}.acPaths button:first-child{grid-column:1/-1}
+ .acCourses>span,.acRow span{display:none}#acHintBar{width:78vw;top:86px}
+}
+
+/* Tool buttons have fixed heights. Classroom tiles wrap instead. */
+dialog[open] #content :is(.acPaths,.acCourses) button,#acHintBar button{height:auto!important;max-height:none;min-height:40px;line-height:1.4}
+dialog[open] #content .acPaths button{min-height:106px}
+#acHintBar #acHint{padding:7px 10px}
+.acCourses b{display:block}
+.practice25:has(#tray:not([hidden])) #acHintBar{display:none!important}
+.practice25 #papers,.practice25 #tree,.practice25 #rank,.practice25 #harvest,.practice25 #storeRoom,.practice25 #modeChoice{display:none!important}
+.practice25 #acHintBar #acHint{justify-items:start;text-align:left}
+.acCourses>span{flex:none;white-space:nowrap}
+@media(max-height:580px),(max-width:920px){
+ dialog[open] #content .acPaths button{min-height:72px;white-space:normal}
+ dialog[open] #content .acCourses button{min-height:36px;padding:5px 3px}
+ #acHintBar #acHint{padding:4px 7px}
+ .practice25.tapPhone #acHintBar{top:calc(48px + env(safe-area-inset-top,0px))}
+ .practice25.tapPhone.diving #acHintBar{top:5px}
+}
+@media(max-height:345px){
+ .acHero p{font-size:12px}.acWelcome .acHero{padding:5px 9px}
+ .acPaths button small{display:none}.acPaths button span{font-size:11px}
+}
+
+.outcome25{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+.outcome25>div{padding:11px 14px;border-radius:15px;background:#e3f1ed;color:#134d45;display:grid;align-content:start;gap:3px}
+.outcome25>div+div{background:#f0f3de;color:#335a32}
+.outcome25 span,.outcome25 small{font-size:.87em;line-height:1.5;overflow-wrap:anywhere}
+.outcome25 small{font-weight:700}
+.tapPhone #trace193 .outcome25,.tapPhone .forecastGroup .outcome25{grid-template-columns:1fr}
+.choice25>b{color:#ad4c29}
+@media(max-height:530px){.outcome25{gap:5px;margin:6px 0}.outcome25>div{padding:7px 9px;gap:1px;font-size:13px}.choice25 p{margin:4px 0}}
+@media(max-width:520px){.outcome25{grid-template-columns:1fr}}
+
+/* The lesson cue follows a modal into the native top layer. */
+body.practice25 dialog[open] h2 #acSheet25{
+ margin:0 0 0 9px;padding:6px 11px;min-height:30px;
+ border-radius:12px;border:1px solid #ecd083;background:#fff0c1;
+ color:#81501b;vertical-align:middle;line-height:1.35;box-shadow:none;
+ font-size:13px;font-weight:650;white-space:normal;text-align:left
+}
+#acSheet25:before{content:attr(data-word)}
+body.practice25.tapPhone dialog[open] h2 #acSheet25{font-size:12px;min-height:30px;padding:4px 8px;margin:2px 0 0 5px}
+
+/* Never grow the toolbar into the neighbouring controls when throttled. */
+body nav button[data-rate][data-paced]{font-size:11px!important;line-height:1.05!important;padding:1px!important}
+body nav button[data-rate][data-paced]:after{content:attr(data-paced);font-size:10px;display:block;white-space:nowrap;font-weight:650;margin-top:1px}
+
+/* A ground cue has no hit box. Both tap and click still go to the scene. */
+#acSpot25{position:fixed;z-index:9;pointer-events:none;translate:-50% -50%;width:28px;height:28px;
+ border:3px solid #ffca51;border-radius:50%;box-shadow:0 0 0 2px #8254239c,inset 0 0 0 2px #fffbe0d6}
+#acSpot25:after{content:'';position:absolute;inset:-9px;border:2px solid #fff7c6;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ #acSpot25:after{animation:acLandPulse 1.7s ease-out infinite}
+ @keyframes acLandPulse{from{opacity:1;transform:scale(.7)}to{opacity:0;transform:scale(1.28)}}
+}
+.scenic #acSpot25,.diving #acSpot25,body:has(dialog[open]) #acSpot25{display:none}
+
+/* Keep only usable tools while the main station is suspended. */
+body.practice25.tapPhone .tapEco{grid-template-columns:repeat(2,var(--key))}
+body.practice25.tapPhone .tapKeys>:is(#harvest,#storeRoom,#papers,#tree,#proposal),
+body.practice25 :is(header #library,header #menu){display:none!important}
+body.practice25 #acResume25{background:#dfefe3;color:#175248;white-space:normal;min-width:60px}
+body.practice25 .acPaths[data-learn25]{border-radius:18px}
+
+body.practice25.tapPhone #acHint>small{display:block!important;font-size:10px;line-height:1.15}
+body.practice25.tapPhone #tray:has(#trayX[data-learn25]) .trayTitle span{color:#835016;font-weight:700}
+
+.acPanel25{display:none!important}
+body.tapPhone.practice25 .panel .tapTitle .acPanel25{
+ display:flex!important;justify-content:center;align-items:center;
+ font-size:12px;min-width:0;width:auto;max-width:64%;padding:4px 9px;
+ min-height:32px;line-height:1.22;height:auto;flex:0 1 auto;white-space:normal;
+ color:#73440f;background:#fff0c5;border:1px solid #eabd63;box-shadow:none;border-radius:11px
+}
+body.tapPhone.practice25 .panel .tapTitle .tapSummary{display:none!important}
+body.tapPhone.practice25 #monitor .tapTitle strong{margin-right:auto}
+body.tapPhone.practice25 #task.panel .tapTitle strong:after{content:none!important}
+@media(max-width:680px){
+ body.tapPhone.practice25 .panel .tapTitle .acPanel25{font-size:11.5px;padding:4px 6px}
+}
+
+/* A silent drag cue on the island. It never captures touch or mouse input. */
+#acSwipe25{position:fixed;top:55%;left:50%;translate:-50% -50%;width:114px;height:32px;
+ pointer-events:none;z-index:9;border-radius:999px;background:#123d34b8;box-shadow:0 2px 9px #143c3429}
+#acSwipe25 svg{display:block;width:100%;height:100%}
+#acSwipe25:after{content:'';position:absolute;inset:6px auto auto 47px;width:20px;height:20px;box-sizing:border-box;
+ border:3px solid #fffbe3;border-radius:50%;background:#f4b645;box-shadow:0 0 0 2px #92611aa6}
+body:is(.scenic,.diving,.tapPanelOpen) #acSwipe25,body:has(dialog[open]) #acSwipe25{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #acSwipe25:after{animation:acSlide25 1.8s ease-in-out infinite alternate}
+ @keyframes acSlide25{0%,14%{transform:translateX(-29px)}86%,100%{transform:translateX(29px)}}
+}
+@media(max-height:580px){
+ body .acCourses>span{writing-mode:horizontal-tb;letter-spacing:0;font-size:12px}
+ body .acCatalog .acCourses{margin:7px 0}
+}

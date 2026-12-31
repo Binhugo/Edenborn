@@ -1,0 +1,1847 @@
+{
+  "version": "2.5.0",
+  "node": "v24.24.0",
+  "reference": "2.0.15",
+  "ticksPerDay": 40,
+  "notes": [
+    "Seeded scenario diagnostics, not a proof of balance, emulated phone tests are not physical phone measurements.",
+    "Mass >= 0.04 on day 240 counts a prey species as present. A pike descendant requires one patch of generation > 1 and mass >= 0.04.",
+    "Offspring reaching adulthood at any time and offspring still present on day 240 are separate observations.",
+    "Recovery starts at first daily biomass below 50% of initial and ends at first later value >= 80%. Medians omit unrecovered trials.",
+    "Mixed includes pike, otter and kingfisher. Rich adds prey. Sealed trials disable active support, leaving climate simulation on.",
+    "Raf intervals measure browser callbacks, not presented frames. Input is pointerdown to the next animation callback, not display latency.",
+    "Minute samples include GC cycles. Chrome desktop and touch emulation shared a GPU during the long runs.",
+    "soak: 60 minutes per case on the final builds. shipping: sequential repeats of 8 minutes each. Compared every matched checkpoint (up to day 450), including each globe RNG state."
+  ],
+  "original": {
+    "indices": [
+      101,
+      104
+    ],
+    "daysPerTrial": 240,
+    "open": {
+      "v2015": {
+        "trials": 36,
+        "pikeOffspring": 36,
+        "offspringEverAdult": 31,
+        "offspringAtEnd": 13,
+        "pikeAtEnd": 13,
+        "daphniaAtEnd": 35,
+        "zebrafishAtEnd": 27,
+        "medakaAtEnd": 23,
+        "recovery": {
+          "daphnia": {
+            "dipped": 36,
+            "recovered": 32,
+            "medianDaysIfRecovered": 83
+          },
+          "zebrafish": {
+            "dipped": 36,
+            "recovered": 7,
+            "medianDaysIfRecovered": 157
+          },
+          "medaka": {
+            "dipped": 36,
+            "recovered": 12,
+            "medianDaysIfRecovered": 135.5
+          }
+        },
+        "anyProducerEveryDay": 36,
+        "maxResourceError": 1.3751559890806675e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 10,
+            "pikeAtEnd": 10,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 10,
+            "medakaAtEnd": 12
+          },
+          "hardcore": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 9,
+            "offspringAtEnd": 2,
+            "pikeAtEnd": 2,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 8,
+            "medakaAtEnd": 6
+          },
+          "advanced": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 10,
+            "offspringAtEnd": 1,
+            "pikeAtEnd": 1,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 9,
+            "medakaAtEnd": 5
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 10,
+            "offspringAtEnd": 5,
+            "pikeAtEnd": 5,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 6,
+            "medakaAtEnd": 9
+          },
+          "mixed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 10,
+            "offspringAtEnd": 3,
+            "pikeAtEnd": 3,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 9,
+            "medakaAtEnd": 5
+          },
+          "rich": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 11,
+            "offspringAtEnd": 5,
+            "pikeAtEnd": 5,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 12,
+            "medakaAtEnd": 9
+          }
+        }
+      },
+      "v250": {
+        "trials": 36,
+        "pikeOffspring": 36,
+        "offspringEverAdult": 34,
+        "offspringAtEnd": 24,
+        "pikeAtEnd": 25,
+        "daphniaAtEnd": 33,
+        "zebrafishAtEnd": 31,
+        "medakaAtEnd": 29,
+        "recovery": {
+          "daphnia": {
+            "dipped": 36,
+            "recovered": 30,
+            "medianDaysIfRecovered": 88
+          },
+          "zebrafish": {
+            "dipped": 35,
+            "recovered": 5,
+            "medianDaysIfRecovered": 85
+          },
+          "medaka": {
+            "dipped": 34,
+            "recovered": 17,
+            "medianDaysIfRecovered": 110
+          }
+        },
+        "anyProducerEveryDay": 36,
+        "maxResourceError": 1.3716316971112974e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 8,
+            "pikeAtEnd": 8,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 10,
+            "medakaAtEnd": 12
+          },
+          "hardcore": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 11,
+            "offspringAtEnd": 8,
+            "pikeAtEnd": 8,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 11,
+            "medakaAtEnd": 6
+          },
+          "advanced": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 11,
+            "offspringAtEnd": 8,
+            "pikeAtEnd": 9,
+            "daphniaAtEnd": 10,
+            "zebrafishAtEnd": 10,
+            "medakaAtEnd": 11
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 9,
+            "pikeAtEnd": 10,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 9,
+            "medakaAtEnd": 9
+          },
+          "mixed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 10,
+            "offspringAtEnd": 5,
+            "pikeAtEnd": 5,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 10,
+            "medakaAtEnd": 11
+          },
+          "rich": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 10,
+            "pikeAtEnd": 10,
+            "daphniaAtEnd": 9,
+            "zebrafishAtEnd": 12,
+            "medakaAtEnd": 9
+          }
+        }
+      },
+      "paired": {
+        "offspring": {
+          "gained": 14,
+          "lost": 3,
+          "both": 10,
+          "neither": 9
+        },
+        "zebrafish": {
+          "gained": 7,
+          "lost": 3,
+          "both": 24,
+          "neither": 2
+        },
+        "medaka": {
+          "gained": 10,
+          "lost": 4,
+          "both": 19,
+          "neither": 3
+        },
+        "daphnia": {
+          "gained": 1,
+          "lost": 3,
+          "both": 32,
+          "neither": 0
+        }
+      }
+    },
+    "sealedNoAssist": {
+      "v2015": {
+        "trials": 36,
+        "pikeOffspring": 36,
+        "offspringEverAdult": 33,
+        "offspringAtEnd": 11,
+        "pikeAtEnd": 13,
+        "daphniaAtEnd": 35,
+        "zebrafishAtEnd": 20,
+        "medakaAtEnd": 20,
+        "recovery": {
+          "daphnia": {
+            "dipped": 36,
+            "recovered": 33,
+            "medianDaysIfRecovered": 87
+          },
+          "zebrafish": {
+            "dipped": 36,
+            "recovered": 8,
+            "medianDaysIfRecovered": 74
+          },
+          "medaka": {
+            "dipped": 36,
+            "recovered": 9,
+            "medianDaysIfRecovered": 157
+          }
+        },
+        "anyProducerEveryDay": 36,
+        "maxResourceError": 1.4071019904804416e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 5,
+            "pikeAtEnd": 6,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 7,
+            "medakaAtEnd": 12
+          },
+          "hardcore": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 10,
+            "offspringAtEnd": 3,
+            "pikeAtEnd": 4,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 7,
+            "medakaAtEnd": 4
+          },
+          "advanced": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 11,
+            "offspringAtEnd": 3,
+            "pikeAtEnd": 3,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 6,
+            "medakaAtEnd": 4
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 11,
+            "offspringAtEnd": 3,
+            "pikeAtEnd": 4,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 9,
+            "medakaAtEnd": 6
+          },
+          "mixed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 10,
+            "offspringAtEnd": 2,
+            "pikeAtEnd": 2,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 3,
+            "medakaAtEnd": 7
+          },
+          "rich": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 6,
+            "pikeAtEnd": 7,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 8,
+            "medakaAtEnd": 7
+          }
+        }
+      },
+      "v250": {
+        "trials": 36,
+        "pikeOffspring": 36,
+        "offspringEverAdult": 35,
+        "offspringAtEnd": 19,
+        "pikeAtEnd": 19,
+        "daphniaAtEnd": 33,
+        "zebrafishAtEnd": 24,
+        "medakaAtEnd": 26,
+        "recovery": {
+          "daphnia": {
+            "dipped": 36,
+            "recovered": 30,
+            "medianDaysIfRecovered": 88
+          },
+          "zebrafish": {
+            "dipped": 36,
+            "recovered": 10,
+            "medianDaysIfRecovered": 87
+          },
+          "medaka": {
+            "dipped": 34,
+            "recovered": 12,
+            "medianDaysIfRecovered": 98.5
+          }
+        },
+        "anyProducerEveryDay": 36,
+        "maxResourceError": 1.398689164489042e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 9,
+            "pikeAtEnd": 9,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 8,
+            "medakaAtEnd": 12
+          },
+          "hardcore": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 11,
+            "offspringAtEnd": 4,
+            "pikeAtEnd": 4,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 10,
+            "medakaAtEnd": 7
+          },
+          "advanced": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 6,
+            "pikeAtEnd": 6,
+            "daphniaAtEnd": 11,
+            "zebrafishAtEnd": 6,
+            "medakaAtEnd": 7
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 8,
+            "pikeAtEnd": 8,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 10,
+            "medakaAtEnd": 11
+          },
+          "mixed": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 11,
+            "offspringAtEnd": 4,
+            "pikeAtEnd": 4,
+            "daphniaAtEnd": 12,
+            "zebrafishAtEnd": 4,
+            "medakaAtEnd": 7
+          },
+          "rich": {
+            "trials": 12,
+            "pikeOffspring": 12,
+            "offspringEverAdult": 12,
+            "offspringAtEnd": 7,
+            "pikeAtEnd": 7,
+            "daphniaAtEnd": 9,
+            "zebrafishAtEnd": 10,
+            "medakaAtEnd": 8
+          }
+        }
+      },
+      "paired": {
+        "offspring": {
+          "gained": 12,
+          "lost": 4,
+          "both": 7,
+          "neither": 13
+        },
+        "zebrafish": {
+          "gained": 8,
+          "lost": 4,
+          "both": 16,
+          "neither": 8
+        },
+        "medaka": {
+          "gained": 10,
+          "lost": 4,
+          "both": 16,
+          "neither": 6
+        },
+        "daphnia": {
+          "gained": 0,
+          "lost": 2,
+          "both": 33,
+          "neither": 1
+        }
+      }
+    }
+  },
+  "land": [
+    {
+      "mode": 1,
+      "runs": 6,
+      "days": 144,
+      "drift": 8.911911208997481e-10,
+      "data": [
+        {
+          "k": 0,
+          "alive": 6,
+          "f2": 6,
+          "f2end": 6,
+          "final": 71,
+          "starved": [
+            3,
+            1,
+            4,
+            10
+          ],
+          "stress": 6,
+          "exposure": [
+            3001,
+            3189,
+            3133,
+            3005
+          ]
+        },
+        {
+          "k": 1,
+          "alive": 6,
+          "f2": 6,
+          "f2end": 6,
+          "final": 19,
+          "starved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "stress": 0,
+          "exposure": [
+            759,
+            785,
+            768,
+            757
+          ]
+        },
+        {
+          "k": 4,
+          "alive": 3,
+          "f2": 6,
+          "f2end": 3,
+          "final": 12,
+          "starved": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "stress": 0,
+          "exposure": [
+            848,
+            881,
+            805,
+            737
+          ]
+        }
+      ]
+    },
+    {
+      "mode": 0,
+      "runs": 6,
+      "days": 144,
+      "drift": 7.842118066037074e-10,
+      "data": [
+        {
+          "k": 0,
+          "alive": 6,
+          "f2": 6,
+          "f2end": 6,
+          "final": 52,
+          "starved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "stress": 0,
+          "exposure": [
+            2755,
+            2906,
+            2730,
+            2555
+          ]
+        },
+        {
+          "k": 1,
+          "alive": 6,
+          "f2": 6,
+          "f2end": 6,
+          "final": 15,
+          "starved": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "stress": 0,
+          "exposure": [
+            705,
+            736,
+            761,
+            747
+          ]
+        },
+        {
+          "k": 4,
+          "alive": 6,
+          "f2": 6,
+          "f2end": 6,
+          "final": 38,
+          "starved": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "stress": 0,
+          "exposure": [
+            1266,
+            1270,
+            1305,
+            1323
+          ]
+        }
+      ]
+    }
+  ],
+  "insects": [
+    {
+      "mixed": false,
+      "n": 8,
+      "years": 5,
+      "worst": 2.565911927376874e-10,
+      "rows": {
+        "0": {
+          "k": 0,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        },
+        "1": {
+          "k": 1,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        },
+        "2": {
+          "k": 2,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 7,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        },
+        "3": {
+          "k": 3,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 0,
+          "meanLast": 120
+        },
+        "9": {
+          "k": 9,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 2,
+          "meanLast": 120
+        },
+        "10": {
+          "k": 10,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 7,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        }
+      }
+    },
+    {
+      "mixed": true,
+      "n": 8,
+      "years": 5,
+      "worst": 2.565911927376874e-10,
+      "rows": {
+        "0": {
+          "k": 0,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        },
+        "1": {
+          "k": 1,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        },
+        "2": {
+          "k": 2,
+          "winters": 40,
+          "firstSummer": 5,
+          "adults": 6,
+          "active": 5,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        },
+        "3": {
+          "k": 3,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 7,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 0,
+          "meanLast": 120
+        },
+        "9": {
+          "k": 9,
+          "winters": 37,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 7,
+          "atEnd": 7,
+          "woke": 1,
+          "meanLast": 113.75
+        },
+        "10": {
+          "k": 10,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 8,
+          "meanLast": 120
+        },
+        "14": {
+          "k": 14,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 7,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 0,
+          "meanLast": 120
+        },
+        "15": {
+          "k": 15,
+          "winters": 30,
+          "firstSummer": 3,
+          "adults": 0,
+          "active": 4,
+          "atEnd": 5,
+          "woke": 8,
+          "meanLast": 93.375
+        },
+        "16": {
+          "k": 16,
+          "winters": 0,
+          "firstSummer": 0,
+          "adults": 0,
+          "active": 0,
+          "atEnd": 0,
+          "woke": 0,
+          "meanLast": 6.5
+        },
+        "17": {
+          "k": 17,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 8,
+          "active": 8,
+          "atEnd": 8,
+          "woke": 0,
+          "meanLast": 120
+        },
+        "18": {
+          "k": 18,
+          "winters": 40,
+          "firstSummer": 8,
+          "adults": 7,
+          "active": 7,
+          "atEnd": 8,
+          "woke": 0,
+          "meanLast": 120
+        }
+      }
+    }
+  ],
+  "gerbilHabitats": [
+    {
+      "open": false,
+      "n": 8,
+      "end": 0,
+      "firstWinter": 0,
+      "f2end": 0,
+      "last": [
+        7,
+        5,
+        5,
+        7,
+        6,
+        7,
+        8,
+        7
+      ],
+      "pressures": {
+        "空气湿度": 52
+      },
+      "drift": 3.512923285597935e-11
+    },
+    {
+      "open": true,
+      "n": 8,
+      "end": 8,
+      "firstWinter": 8,
+      "f2end": 8,
+      "last": [
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120,
+        120
+      ],
+      "pressures": {
+        "适宜": 2671,
+        "食物不足": 96,
+        "适应中": 12,
+        "温度": 15
+      },
+      "drift": 5.084075382910669e-10
+    }
+  ],
+  "holdout": {
+    "indices": [
+      401,
+      416
+    ],
+    "daysPerTrial": 240,
+    "open": {
+      "v2015": {
+        "trials": 144,
+        "pikeOffspring": 141,
+        "offspringEverAdult": 138,
+        "offspringAtEnd": 78,
+        "pikeAtEnd": 81,
+        "daphniaAtEnd": 143,
+        "zebrafishAtEnd": 107,
+        "medakaAtEnd": 98,
+        "recovery": {
+          "daphnia": {
+            "dipped": 144,
+            "recovered": 129,
+            "medianDaysIfRecovered": 90
+          },
+          "zebrafish": {
+            "dipped": 136,
+            "recovered": 34,
+            "medianDaysIfRecovered": 119.5
+          },
+          "medaka": {
+            "dipped": 136,
+            "recovered": 42,
+            "medianDaysIfRecovered": 110.5
+          }
+        },
+        "anyProducerEveryDay": 144,
+        "maxResourceError": 2.007141119975131e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 48,
+            "offspringAtEnd": 38,
+            "pikeAtEnd": 40,
+            "daphniaAtEnd": 47,
+            "zebrafishAtEnd": 42,
+            "medakaAtEnd": 48
+          },
+          "hardcore": {
+            "trials": 48,
+            "pikeOffspring": 46,
+            "offspringEverAdult": 44,
+            "offspringAtEnd": 22,
+            "pikeAtEnd": 22,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 32,
+            "medakaAtEnd": 25
+          },
+          "advanced": {
+            "trials": 48,
+            "pikeOffspring": 47,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 18,
+            "pikeAtEnd": 19,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 33,
+            "medakaAtEnd": 25
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 48,
+            "pikeOffspring": 46,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 27,
+            "pikeAtEnd": 29,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 35,
+            "medakaAtEnd": 33
+          },
+          "mixed": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 19,
+            "pikeAtEnd": 20,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 31,
+            "medakaAtEnd": 30
+          },
+          "rich": {
+            "trials": 48,
+            "pikeOffspring": 47,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 32,
+            "pikeAtEnd": 32,
+            "daphniaAtEnd": 47,
+            "zebrafishAtEnd": 41,
+            "medakaAtEnd": 35
+          }
+        }
+      },
+      "v250": {
+        "trials": 144,
+        "pikeOffspring": 143,
+        "offspringEverAdult": 140,
+        "offspringAtEnd": 90,
+        "pikeAtEnd": 93,
+        "daphniaAtEnd": 138,
+        "zebrafishAtEnd": 114,
+        "medakaAtEnd": 116,
+        "recovery": {
+          "daphnia": {
+            "dipped": 144,
+            "recovered": 119,
+            "medianDaysIfRecovered": 90
+          },
+          "zebrafish": {
+            "dipped": 130,
+            "recovered": 50,
+            "medianDaysIfRecovered": 85
+          },
+          "medaka": {
+            "dipped": 121,
+            "recovered": 36,
+            "medianDaysIfRecovered": 110.5
+          }
+        },
+        "anyProducerEveryDay": 144,
+        "maxResourceError": 1.9936123862862587e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 48,
+            "offspringAtEnd": 41,
+            "pikeAtEnd": 43,
+            "daphniaAtEnd": 45,
+            "zebrafishAtEnd": 42,
+            "medakaAtEnd": 48
+          },
+          "hardcore": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 25,
+            "pikeAtEnd": 26,
+            "daphniaAtEnd": 47,
+            "zebrafishAtEnd": 36,
+            "medakaAtEnd": 32
+          },
+          "advanced": {
+            "trials": 48,
+            "pikeOffspring": 47,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 24,
+            "pikeAtEnd": 24,
+            "daphniaAtEnd": 46,
+            "zebrafishAtEnd": 36,
+            "medakaAtEnd": 36
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 48,
+            "offspringAtEnd": 33,
+            "pikeAtEnd": 33,
+            "daphniaAtEnd": 47,
+            "zebrafishAtEnd": 39,
+            "medakaAtEnd": 38
+          },
+          "mixed": {
+            "trials": 48,
+            "pikeOffspring": 47,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 22,
+            "pikeAtEnd": 23,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 32,
+            "medakaAtEnd": 38
+          },
+          "rich": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 35,
+            "pikeAtEnd": 37,
+            "daphniaAtEnd": 43,
+            "zebrafishAtEnd": 43,
+            "medakaAtEnd": 40
+          }
+        }
+      },
+      "paired": {
+        "offspring": {
+          "gained": 27,
+          "lost": 15,
+          "both": 63,
+          "neither": 39
+        },
+        "zebrafish": {
+          "gained": 16,
+          "lost": 9,
+          "both": 98,
+          "neither": 21
+        },
+        "medaka": {
+          "gained": 30,
+          "lost": 12,
+          "both": 86,
+          "neither": 16
+        },
+        "daphnia": {
+          "gained": 0,
+          "lost": 5,
+          "both": 138,
+          "neither": 1
+        }
+      }
+    },
+    "sealedNoAssist": {
+      "v2015": {
+        "trials": 144,
+        "pikeOffspring": 134,
+        "offspringEverAdult": 131,
+        "offspringAtEnd": 70,
+        "pikeAtEnd": 71,
+        "daphniaAtEnd": 139,
+        "zebrafishAtEnd": 111,
+        "medakaAtEnd": 93,
+        "recovery": {
+          "daphnia": {
+            "dipped": 144,
+            "recovered": 128,
+            "medianDaysIfRecovered": 90
+          },
+          "zebrafish": {
+            "dipped": 137,
+            "recovered": 31,
+            "medianDaysIfRecovered": 85
+          },
+          "medaka": {
+            "dipped": 138,
+            "recovered": 43,
+            "medianDaysIfRecovered": 83
+          }
+        },
+        "anyProducerEveryDay": 144,
+        "maxResourceError": 2.4496102923876606e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 48,
+            "offspringAtEnd": 36,
+            "pikeAtEnd": 36,
+            "daphniaAtEnd": 44,
+            "zebrafishAtEnd": 41,
+            "medakaAtEnd": 45
+          },
+          "hardcore": {
+            "trials": 48,
+            "pikeOffspring": 44,
+            "offspringEverAdult": 41,
+            "offspringAtEnd": 19,
+            "pikeAtEnd": 19,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 36,
+            "medakaAtEnd": 22
+          },
+          "advanced": {
+            "trials": 48,
+            "pikeOffspring": 42,
+            "offspringEverAdult": 42,
+            "offspringAtEnd": 15,
+            "pikeAtEnd": 16,
+            "daphniaAtEnd": 47,
+            "zebrafishAtEnd": 34,
+            "medakaAtEnd": 26
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 48,
+            "pikeOffspring": 44,
+            "offspringEverAdult": 43,
+            "offspringAtEnd": 24,
+            "pikeAtEnd": 24,
+            "daphniaAtEnd": 46,
+            "zebrafishAtEnd": 37,
+            "medakaAtEnd": 31
+          },
+          "mixed": {
+            "trials": 48,
+            "pikeOffspring": 44,
+            "offspringEverAdult": 43,
+            "offspringAtEnd": 14,
+            "pikeAtEnd": 14,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 34,
+            "medakaAtEnd": 30
+          },
+          "rich": {
+            "trials": 48,
+            "pikeOffspring": 46,
+            "offspringEverAdult": 45,
+            "offspringAtEnd": 32,
+            "pikeAtEnd": 33,
+            "daphniaAtEnd": 45,
+            "zebrafishAtEnd": 40,
+            "medakaAtEnd": 32
+          }
+        }
+      },
+      "v250": {
+        "trials": 144,
+        "pikeOffspring": 139,
+        "offspringEverAdult": 138,
+        "offspringAtEnd": 95,
+        "pikeAtEnd": 95,
+        "daphniaAtEnd": 136,
+        "zebrafishAtEnd": 119,
+        "medakaAtEnd": 119,
+        "recovery": {
+          "daphnia": {
+            "dipped": 144,
+            "recovered": 124,
+            "medianDaysIfRecovered": 91
+          },
+          "zebrafish": {
+            "dipped": 132,
+            "recovered": 49,
+            "medianDaysIfRecovered": 106
+          },
+          "medaka": {
+            "dipped": 114,
+            "recovered": 41,
+            "medianDaysIfRecovered": 102
+          }
+        },
+        "anyProducerEveryDay": 144,
+        "maxResourceError": 1.9963408703915775e-9,
+        "byMode": {
+          "relaxed": {
+            "trials": 48,
+            "pikeOffspring": 48,
+            "offspringEverAdult": 48,
+            "offspringAtEnd": 42,
+            "pikeAtEnd": 42,
+            "daphniaAtEnd": 42,
+            "zebrafishAtEnd": 41,
+            "medakaAtEnd": 46
+          },
+          "hardcore": {
+            "trials": 48,
+            "pikeOffspring": 47,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 29,
+            "pikeAtEnd": 29,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 43,
+            "medakaAtEnd": 37
+          },
+          "advanced": {
+            "trials": 48,
+            "pikeOffspring": 44,
+            "offspringEverAdult": 44,
+            "offspringAtEnd": 24,
+            "pikeAtEnd": 24,
+            "daphniaAtEnd": 46,
+            "zebrafishAtEnd": 35,
+            "medakaAtEnd": 36
+          }
+        },
+        "byStock": {
+          "base": {
+            "trials": 48,
+            "pikeOffspring": 46,
+            "offspringEverAdult": 46,
+            "offspringAtEnd": 34,
+            "pikeAtEnd": 34,
+            "daphniaAtEnd": 46,
+            "zebrafishAtEnd": 37,
+            "medakaAtEnd": 40
+          },
+          "mixed": {
+            "trials": 48,
+            "pikeOffspring": 46,
+            "offspringEverAdult": 45,
+            "offspringAtEnd": 21,
+            "pikeAtEnd": 21,
+            "daphniaAtEnd": 48,
+            "zebrafishAtEnd": 35,
+            "medakaAtEnd": 38
+          },
+          "rich": {
+            "trials": 48,
+            "pikeOffspring": 47,
+            "offspringEverAdult": 47,
+            "offspringAtEnd": 40,
+            "pikeAtEnd": 40,
+            "daphniaAtEnd": 42,
+            "zebrafishAtEnd": 47,
+            "medakaAtEnd": 41
+          }
+        }
+      },
+      "paired": {
+        "offspring": {
+          "gained": 38,
+          "lost": 13,
+          "both": 57,
+          "neither": 36
+        },
+        "zebrafish": {
+          "gained": 16,
+          "lost": 8,
+          "both": 103,
+          "neither": 17
+        },
+        "medaka": {
+          "gained": 35,
+          "lost": 9,
+          "both": 84,
+          "neither": 16
+        },
+        "daphnia": {
+          "gained": 0,
+          "lost": 3,
+          "both": 136,
+          "neither": 5
+        }
+      }
+    }
+  },
+  "soak": {
+    "initial": [
+      375,
+      78,
+      130
+    ],
+    "initialRandomState": 4267902580,
+    "compareEveryTicks": 200,
+    "commonSnapshots": 90,
+    "lastMatchDay": 450,
+    "tests": [
+      {
+        "device": "desktop",
+        "speed": 1,
+        "viewportAndDpr": [
+          1920,
+          1080,
+          1
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 3600.47,
+        "ticks": 18000,
+        "days": 450,
+        "averageRafHz": 56.88,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.5,
+        "framesOver100ms": 1,
+        "maxIntervalMs": 494,
+        "inputEvents": 300,
+        "toNextFrameMedianMs": 19.1,
+        "toNextFrameP95ms": 20.4,
+        "heapMiB": {
+          "firstTenMedian": 48.49,
+          "lastTenMedian": 46.55,
+          "peak": 65.19,
+          "afterExplicitGC": 30.47
+        },
+        "checkpoints": 90,
+        "lastCounts": [
+          581,
+          87,
+          69
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          3600.47,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "maxResourceError": 1.5900241123745218e-9
+      },
+      {
+        "device": "desktop",
+        "speed": 8,
+        "viewportAndDpr": [
+          1920,
+          1080,
+          1
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 3600.33,
+        "ticks": 144007,
+        "days": 3600.18,
+        "averageRafHz": 56.78,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.5,
+        "framesOver100ms": 4,
+        "maxIntervalMs": 353,
+        "inputEvents": 300,
+        "toNextFrameMedianMs": 19.9,
+        "toNextFrameP95ms": 23.8,
+        "heapMiB": {
+          "firstTenMedian": 55.1,
+          "lastTenMedian": 54.82,
+          "peak": 84.92,
+          "afterExplicitGC": 31.09
+        },
+        "checkpoints": 90,
+        "lastCounts": [
+          537,
+          83,
+          62
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3600.33
+        ],
+        "maxResourceError": 1.4014744920132216e-8
+      },
+      {
+        "device": "phone",
+        "speed": 1,
+        "viewportAndDpr": [
+          844,
+          390,
+          2
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 3600.42,
+        "ticks": 18000,
+        "days": 450,
+        "averageRafHz": 56.87,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.5,
+        "framesOver100ms": 1,
+        "maxIntervalMs": 475.1,
+        "inputEvents": 300,
+        "toNextFrameMedianMs": 46.1,
+        "toNextFrameP95ms": 54.2,
+        "heapMiB": {
+          "firstTenMedian": 37.45,
+          "lastTenMedian": 42.84,
+          "peak": 67.9,
+          "afterExplicitGC": 24.29
+        },
+        "checkpoints": 90,
+        "lastCounts": [
+          581,
+          87,
+          69
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          3600.42,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "maxResourceError": 1.5900241123745218e-9
+      },
+      {
+        "device": "phone",
+        "speed": 8,
+        "viewportAndDpr": [
+          844,
+          390,
+          2
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 3600.33,
+        "ticks": 144006,
+        "days": 3600.15,
+        "averageRafHz": 56.8,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.5,
+        "framesOver100ms": 4,
+        "maxIntervalMs": 335.1,
+        "inputEvents": 300,
+        "toNextFrameMedianMs": 47.7,
+        "toNextFrameP95ms": 55.8,
+        "heapMiB": {
+          "firstTenMedian": 40,
+          "lastTenMedian": 44.4,
+          "peak": 65.46,
+          "afterExplicitGC": 24.66
+        },
+        "checkpoints": 90,
+        "lastCounts": [
+          537,
+          83,
+          62
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3600.33
+        ],
+        "maxResourceError": 1.4014744920132216e-8
+      }
+    ]
+  },
+  "shipping": {
+    "initial": [
+      375,
+      78,
+      130
+    ],
+    "initialRandomState": 4267902580,
+    "compareEveryTicks": 200,
+    "commonSnapshots": 12,
+    "lastMatchDay": 60,
+    "tests": [
+      {
+        "device": "desktop",
+        "speed": 1,
+        "viewportAndDpr": [
+          1920,
+          1080,
+          1
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 480.33,
+        "ticks": 2400,
+        "days": 60,
+        "averageRafHz": 56.79,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.5,
+        "framesOver100ms": 1,
+        "maxIntervalMs": 349.8,
+        "inputEvents": 40,
+        "toNextFrameMedianMs": 19.3,
+        "toNextFrameP95ms": 20.4,
+        "heapMiB": {
+          "peak": 60.53,
+          "afterExplicitGC": 29.28
+        },
+        "checkpoints": 12,
+        "lastCounts": [
+          453,
+          84,
+          72
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          480.33,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "maxResourceError": 2.4374458007514477e-10
+      },
+      {
+        "device": "desktop",
+        "speed": 8,
+        "viewportAndDpr": [
+          1920,
+          1080,
+          1
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 480.47,
+        "ticks": 19206,
+        "days": 480.15,
+        "averageRafHz": 56.83,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.5,
+        "framesOver100ms": 1,
+        "maxIntervalMs": 511.8,
+        "inputEvents": 40,
+        "toNextFrameMedianMs": 19.8,
+        "toNextFrameP95ms": 23.3,
+        "heapMiB": {
+          "peak": 68.89,
+          "afterExplicitGC": 28.77
+        },
+        "checkpoints": 90,
+        "lastCounts": [
+          573,
+          87,
+          66
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          480.47
+        ],
+        "maxResourceError": 1.8667378753889352e-9
+      },
+      {
+        "device": "phone",
+        "speed": 1,
+        "viewportAndDpr": [
+          844,
+          390,
+          2
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 480.38,
+        "ticks": 2400,
+        "days": 60,
+        "averageRafHz": 57.05,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.6,
+        "framesOver100ms": 2,
+        "maxIntervalMs": 406.1,
+        "inputEvents": 40,
+        "toNextFrameMedianMs": 47.5,
+        "toNextFrameP95ms": 55.4,
+        "heapMiB": {
+          "peak": 48.78,
+          "afterExplicitGC": 23.08
+        },
+        "checkpoints": 12,
+        "lastCounts": [
+          453,
+          84,
+          72
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          480.38,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "maxResourceError": 2.4374458007514477e-10
+      },
+      {
+        "device": "phone",
+        "speed": 8,
+        "viewportAndDpr": [
+          844,
+          390,
+          2
+        ],
+        "driver": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "seconds": 480.34,
+        "ticks": 19206,
+        "days": 480.15,
+        "averageRafHz": 56.87,
+        "frameP95ms": 18.2,
+        "frameP99ms": 18.5,
+        "framesOver100ms": 1,
+        "maxIntervalMs": 356.2,
+        "inputEvents": 40,
+        "toNextFrameMedianMs": 45.8,
+        "toNextFrameP95ms": 58.1,
+        "heapMiB": {
+          "peak": 74.19,
+          "afterExplicitGC": 22.35
+        },
+        "checkpoints": 90,
+        "lastCounts": [
+          573,
+          87,
+          66
+        ],
+        "finalGpuObjects": [
+          14,
+          3
+        ],
+        "contextLosses": 0,
+        "glError": 0,
+        "capSeconds": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          480.34
+        ],
+        "maxResourceError": 1.8667378753889352e-9
+      }
+    ]
+  },
+  "cpuStress": {
+    "device": "phone",
+    "quality": "auto",
+    "viewportAndDpr": [
+      844,
+      390,
+      2
+    ],
+    "speed": 8,
+    "cpuLimit": 4,
+    "seconds": 126.8,
+    "days": 16.85,
+    "averageRafHz": 26.88,
+    "frameP95ms": 88.7,
+    "framesOver100ms": 135,
+    "inputEvents": 55,
+    "toNextFrameMedianMs": 105.4,
+    "toNextFrameP95ms": 407.4,
+    "capSeconds": [
+      0,
+      117.6,
+      1.18,
+      0,
+      0.85,
+      0,
+      0,
+      0,
+      7.17
+    ],
+    "checkpoints": 3,
+    "maxResourceError": 1.6632384358672425e-10
+  },
+  "phoneQuality": [
+    {
+      "device": "phone",
+      "quality": "auto",
+      "viewportAndDpr": [
+        844,
+        390,
+        2
+      ],
+      "speed": 1,
+      "cpuLimit": 4,
+      "seconds": 125.67,
+      "days": 15.63,
+      "averageRafHz": 55.04,
+      "frameP95ms": 18.2,
+      "framesOver100ms": 3,
+      "inputEvents": 59,
+      "toNextFrameMedianMs": 54.7,
+      "toNextFrameP95ms": 95.1,
+      "capSeconds": [
+        0,
+        125.67,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "checkpoints": 3,
+      "maxResourceError": 1.6439116734545678e-10
+    },
+    {
+      "device": "phone",
+      "quality": "auto",
+      "viewportAndDpr": [
+        844,
+        390,
+        2
+      ],
+      "speed": 8,
+      "cpuLimit": 4,
+      "seconds": 125.59,
+      "days": 124.15,
+      "averageRafHz": 50.44,
+      "frameP95ms": 35.3,
+      "framesOver100ms": 4,
+      "inputEvents": 58,
+      "toNextFrameMedianMs": 62.7,
+      "toNextFrameP95ms": 105.5,
+      "capSeconds": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        125.59
+      ],
+      "checkpoints": 24,
+      "maxResourceError": 3.922195901395753e-10
+    },
+    {
+      "device": "phone",
+      "quality": "fast",
+      "viewportAndDpr": [
+        844,
+        390,
+        2
+      ],
+      "speed": 1,
+      "cpuLimit": 4,
+      "seconds": 125.43,
+      "days": 15.63,
+      "averageRafHz": 55.45,
+      "frameP95ms": 18.2,
+      "framesOver100ms": 1,
+      "inputEvents": 59,
+      "toNextFrameMedianMs": 56.5,
+      "toNextFrameP95ms": 82.6,
+      "capSeconds": [
+        0,
+        125.43,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "checkpoints": 3,
+      "maxResourceError": 1.6473222785862163e-10
+    },
+    {
+      "device": "phone",
+      "quality": "fast",
+      "viewportAndDpr": [
+        844,
+        390,
+        2
+      ],
+      "speed": 8,
+      "cpuLimit": 4,
+      "seconds": 125.19,
+      "days": 124.7,
+      "averageRafHz": 52.38,
+      "frameP95ms": 35,
+      "framesOver100ms": 2,
+      "inputEvents": 59,
+      "toNextFrameMedianMs": 61.7,
+      "toNextFrameP95ms": 100.9,
+      "capSeconds": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        125.19
+      ],
+      "checkpoints": 24,
+      "maxResourceError": 3.936975190299563e-10
+    }
+  ]
+}

@@ -1,4 +1,13 @@
-const R=()=>w?.randomState==null?Math.random():((w.randomState=(Math.imul(1664525,w.randomState)+1013904223)>>>0)/4294967296),clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// Renderers and audio may request random IDs between any two updates.
+// Each globe owns the same stream used by paired experiments. A legacy
+// globe without a stored cursor can derive one from its terrain and day.
+function R(){
+ if(!w)return Math.random()
+ w.randomState??=(Math.floor((1+(w.seed||0))*1e7)^Math.round(w.day*40))>>>0
+ w.randomState=(Math.imul(1664525,w.randomState)+1013904223)>>>0
+ return w.randomState/4294967296
+}
+const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 let w
 function baseHeight(x,z){
  const shift=(w?.seed||0)
@@ -27,7 +36,8 @@ function sow(p,k){w.plants.push({x:p.x,z:p.z,k,b:k?2:1,id:++w.id})}
 function fresh(papers=[],lab=newLab(),type=0,populated=false){
  w={lab,type,id:0,day:0,soil:90,waste:5,funds:80,closed:false,win:false,streak:0,animals:[],plants:[],history:[],log:[],rain:0}
  Object.assign(w,{papers,edits:Array(41*41).fill(0),mode:0,pond:[],algae:32,waterArea:0})
- w.seed=R()*2-1
+ w.seed=Math.random()*2-1
+ w.randomState=Math.floor((1+w.seed)*2147483648)>>>0
  measureWater()
  if(populated){
  if(has('size'))expand()
@@ -61,6 +71,7 @@ function nearest(a,list,test,range){
  return best
 }
 function step(){
+ if(w.wait25?.phase==='choose')return 'decide'
  if(w.closed&&!w.win&&!w.study.control&&!w.trial193?.live&&typeof start193==="function")start193(true)
  const dt=.025,day=Math.floor(w.day)
  w.day=Math.round((w.day+dt)*40)/40
@@ -84,8 +95,15 @@ function step(){
  }
  if(w.closed&&!w.win&&!w.study.control){
  if(w.study.active)stepProject()
- let reason=problem()
+ const watching=w.wait25?.phase==='observe'
+ let reason=watching?'':problem()
  if(w.trial193?.live)sample193(!!reason)
+ if(reason&&pauseStudy25(reason,dt))return 'decide'
+ if(watching){
+  w.streak=Math.round((w.streak+dt)*40)/40
+  if(w.streak>=duration())return endStudy25('观察结束')
+  return
+ }
  if(reason){if(w.trial193?.live)finish193("中断",reason);closeProject();w.study.failure=reason;w.closed=false;w.streak=0;note('封闭中断 · '+reason);return 'fail'}
  let sample=stats();observe(sample)
  const review=w.study.active

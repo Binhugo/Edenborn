@@ -1,0 +1,147 @@
+@media (orientation:landscape){
+ body.tapPhone dialog[open]:has(#content[data-pocket-book]){height:var(--sheetH)}
+ body.tapPhone dialog[open] #content[data-pocket-book]{
+  display:grid;align-content:start;align-items:start;gap:6px 9px;
+  grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content
+ }
+ body.tapPhone #content[data-pocket-book] :is(button,input,select){min-width:0}
+ body.tapPhone #content[data-pocket-book] button{height:auto;padding:5px 9px;line-height:1.35;min-height:35px;border-radius:11px;white-space:normal}
+ body.tapPhone #content[data-pocket-book] .career{padding:5px 10px;margin:0;font-size:12px}
+ body.tapPhone #content[data-pocket-book] :is(h3,p,.box,.gTabs,.offerGrid){margin:0}
+ body.tapPhone #content[data-pocket-book] .box p{margin:4px 0;line-height:1.45}
+ body.tapPhone #content[data-pocket-book] .box:not(.gTabs) button{margin:3px 2px 0 0}
+ body.tapPhone #content[data-pocket-book] .gTabs{
+  position:sticky;top:0;display:flex;flex-direction:column;flex-wrap:nowrap;gap:5px;grid-row:1/span 4;grid-column:1;
+  background:#ebf2e7;padding:4px;border-radius:14px
+ }
+ body.tapPhone #content[data-pocket-book] .gTabs [data-book]{font-size:13px;padding:5px 2px;flex:none;background:transparent;color:#236156;white-space:nowrap}
+ body.tapPhone #content[data-pocket-book] .gTabs [data-book].chosen{background:#176352;color:#fff}
+ body.tapPhone dialog[open] #content[data-pocket-book]:has(.gTabs){grid-template-columns:78px minmax(0,1fr)}
+ body.tapPhone #content[data-pocket-book]:has(.gTabs)>:not(.gTabs){grid-column:2}
+ body.tapPhone #content[data-pocket-book="guide"] .gTabs{grid-row:1/span 2}
+ body.tapPhone #content[data-pocket-book="guide"]:has(.gTabs)>.edenPrivacy{grid-column:1;grid-row:2;align-self:end;padding:4px;font-size:12px}
+ body.tapPhone #content[data-pocket-book="guide"]:has(>.edenPrivacy) .gTabs{gap:4px}
+ body.tapPhone #content[data-pocket-book] .offerGrid{grid-template-columns:repeat(auto-fill,minmax(min(195px,100%),1fr));gap:6px;align-content:start}
+ body.tapPhone #content[data-pocket-book] .offerGrid .offer{min-width:0;line-height:1.35;gap:3px 7px;padding:8px;border-radius:12px}
+ body.tapPhone #content[data-pocket-book] .offerGrid .offer strong{font-size:13px}
+ body.tapPhone #content[data-pocket-book] .offerGrid .offer span{font-size:12px}
+ body.tapPhone #content[data-pocket-book] :is(.route209,.story209,.offerGrid,#guide209,.lb>div){overscroll-behavior:contain;scrollbar-width:thin;min-height:0}
+ /* Keep search and category filters in reach even at the end of the catalogue. */
+ body.tapPhone dialog[open] #content[data-pocket-book="atlas"]:has(.gTabs){
+  grid-template-rows:auto auto minmax(76px,1fr) auto;grid-auto-rows:auto;align-content:stretch;row-gap:5px
+ }
+ body.tapPhone #content[data-pocket-book="atlas"] .clRow{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:12px}
+ body.tapPhone #content[data-pocket-book="atlas"] .clRow :is(input,select){width:100%;height:34px;padding:3px 8px;font-size:13px}
+ body.tapPhone #content[data-pocket-book="atlas"]>p{font-size:11.5px;line-height:1.35;color:#57776b}
+ body.tapPhone #content[data-pocket-book="atlas"] .offerGrid,
+ body.tapPhone #content[data-pocket-book="collect"] .offerGrid{align-self:stretch;overflow:auto}
+ body.tapPhone #content[data-pocket-book] .offerGrid :is([data-species],.catchCard){
+  display:grid;grid-template-columns:clamp(48px,7vw,66px) minmax(0,1fr);align-items:center;align-content:center;overflow-wrap:anywhere;
+  padding:6px;min-height:70px;gap:2px 6px
+ }
+ body.tapPhone #content[data-pocket-book] .offer .plate{grid-area:1/1/span 3/2;width:100%;height:56px;object-fit:cover;margin:0}
+ body.tapPhone #content[data-pocket-book] [data-species] :is(small,b){font-size:11.5px;font-weight:500;color:#41685d}
+ body.tapPhone #content[data-pocket-book] [data-species] :is(span,i,em){display:none}
+ body.tapPhone #content[data-pocket-book] [data-species] strong{color:#12463e;font-size:13px}
+ body.tapPhone dialog[open] #content[data-pocket-book="model"]{grid-template-columns:34% minmax(0,1fr);gap:6px 12px}
+ body.tapPhone #content[data-pocket-book="model"] .fieldPage{display:contents}
+ body.tapPhone #content[data-pocket-book="model"] .fieldPage>:first-child{grid-column:1;grid-row:1/span 4;position:sticky;top:0}
+ body.tapPhone #content[data-pocket-book="model"] .fieldPage :is(p,h3){margin:3px 0;line-height:1.5}
+ body.tapPhone #content[data-pocket-book="model"] .fieldPage a{display:inline-block;line-height:33px}
+ body.tapPhone #content[data-pocket-book] #turnModel{display:block;max-height:calc(100dvh - 135px);width:100%;touch-action:none}
+ body.tapPhone #content[data-pocket-book] #turnModel+:is(small,center){display:block;text-align:center;font-size:0}
+ body.tapPhone #content[data-pocket-book] #turnModel+:is(small,center)::after{content:'滑动旋转 · 双指缩放';font-size:12px;line-height:24px;color:#42655d}
+ /* Each chapter uses a reading pane next to the current objective. */
+ body.tapPhone dialog[open] #content[data-pocket-book="guide"]:has(.gTabs){
+  grid-template-rows:auto minmax(152px,1fr);grid-auto-rows:auto;align-content:stretch
+ }
+ body.tapPhone #content[data-pocket-book] #guide209{align-self:stretch;overflow:auto}
+ body.tapPhone #content[data-pocket-book] #guide209:has(.route209,.story209):not(:has(.memo209)){
+  display:grid;grid-template-columns:minmax(0,35%) minmax(0,1fr);grid-template-rows:auto minmax(105px,1fr) auto;gap:6px 9px
+ }
+ body.tapPhone #content[data-pocket-book] #guide209 :is(.chap209,.bottom209){grid-column:1/-1;gap:4px;margin:0}
+ body.tapPhone #content[data-pocket-book] #guide209 button{padding:4px 7px;font-size:12px;min-height:34px}
+ body.tapPhone #content[data-pocket-book] #guide209 .lead209{flex-direction:column;align-items:stretch;justify-content:safe center;margin:0;gap:7px;padding:10px;overflow:auto}
+ body.tapPhone #content[data-pocket-book] #guide209 .lead209>*{flex-shrink:0;margin-block:auto}
+ body.tapPhone #content[data-pocket-book] #guide209 .lead209 h3{font-size:16px;margin:3px 0}
+ body.tapPhone #content[data-pocket-book] #guide209 :is(.lead209,.route209,.grid209) span{font-size:12px;line-height:1.45}
+ body.tapPhone #content[data-pocket-book] #guide209 :is(.route209,.story209){margin:0;overflow:auto}
+ body.tapPhone #content[data-pocket-book] #guide209 .route209>div{padding:5px;gap:6px}
+ body.tapPhone #content[data-pocket-book] #guide209 .route209 i{font-size:11px;width:23px;height:23px}
+ body.tapPhone #content[data-pocket-book] #guide209 .grid209{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ body.tapPhone #content[data-pocket-book] #guide209 .head209{margin:6px 0}
+ body.tapPhone #content[data-pocket-book] #guide209 .story209 p{margin:6px 0 10px}
+ body.tapPhone dialog[open] #content[data-pocket-book="saves"]:has(.gTabs){grid-template-columns:78px repeat(2,minmax(0,1fr))}
+ body.tapPhone #content[data-pocket-book="saves"]:has(.gTabs)>.box{grid-column:auto}
+ body.tapPhone #content[data-pocket-book="saves"]:has(.gTabs)>.career,
+ body.tapPhone #content[data-pocket-book="saves"]:has(.gTabs)>#album194,
+ body.tapPhone #content[data-pocket-book="saves"]:has(.gTabs)>.edenServices{grid-column:2/-1}
+ body.tapPhone #content[data-pocket-book="saves"] .box{align-self:stretch;font-size:12px}
+ body.tapPhone #content[data-pocket-book="saves"] .box button{font-size:12px;padding:5px 7px}
+ @media(min-width:805px){
+  body.tapPhone dialog[open] #content[data-pocket-book="saves"]:has(.gTabs):has(.edenServices){grid-template-columns:78px repeat(3,minmax(0,1fr))}
+  body.tapPhone #content[data-pocket-book="saves"]:has(.gTabs)>.box.edenServices{grid-column:auto}
+ }
+ body.tapPhone #content[data-pocket-book="album"]>p{display:flex;align-items:center;gap:12px;justify-content:space-between}
+ body.tapPhone #content[data-pocket-book="album"]>p button{flex:none;width:auto;margin:0}
+ body.tapPhone #content #shots194{display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.tapPhone #content #shots194 img.photo194{width:100%;max-height:90px;object-fit:contain}
+ body.tapPhone dialog[open] #content[data-pocket-book="photo"]{grid-template-columns:52% minmax(0,1fr);align-content:center}
+ body.tapPhone #content[data-pocket-book="photo"]>img{grid-area:1/1/span 5/2;align-self:center;width:100%;max-height:calc(100dvh - 110px);object-fit:contain}
+ body.tapPhone #content[data-pocket-book="photo"]>input{width:100%;height:35px}
+ body.tapPhone #content[data-pocket-book="photo"]>a{display:block;line-height:34px;text-align:center}
+ /* One search row. Index and article scroll independently. */
+ body.tapPhone dialog[open]:has(#lib209){padding:7px 12px 10px;overflow:hidden;width:var(--sheetW)}
+ body.tapPhone dialog[open]:has(#lib209) h2,body.tapPhone dialog[open]:has(#lib209) #actions{margin-block:0}
+ body.tapPhone dialog[open] #content[data-pocket-book="wiki"]{grid-template-rows:minmax(0,1fr);align-items:stretch;align-content:stretch;touch-action:auto}
+ body.tapPhone #content #lib209{min-height:0;display:grid;grid-template-columns:24% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px}
+ body.tapPhone #content #lib209 .ls input{height:35px;padding:0 8px;font-size:13px}
+ body.tapPhone #content #lib209 #lib209tabs{flex-wrap:nowrap;margin:0!important;gap:4px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;white-space:nowrap}
+ body.tapPhone #content #lib209 #lib209tabs button{flex:none;padding:4px 8px;font-size:12px}
+ @media(max-width:750px){
+  body.tapPhone #content #lib209 #lib209tabs{gap:2px}
+  body.tapPhone #content #lib209 #lib209tabs button{padding-inline:4px}
+ }
+ body.tapPhone #content #lib209 .lb{grid-column:1/-1;display:grid;grid-template-columns:26% minmax(0,1fr);height:auto;gap:6px;margin:0;min-height:0}
+ body.tapPhone #content #lib209 .ll{display:block;padding:0 3px 0 0}
+ body.tapPhone #content #lib209 .ll button{width:100%;max-width:none;font-size:13px;padding:5px 8px;min-height:42px;gap:4px}
+ body.tapPhone #content #lib209 .ll button small{font-size:11.5px;white-space:normal}
+ body.tapPhone #content #lib209 .lr{padding:8px 12px;border-radius:13px}
+ body.tapPhone #content #lib209 .lr h3{font-size:16px}
+ body.tapPhone #content #lib209 .lr :is(p,li,ol,.la,.lt){font-size:13px;line-height:1.5;margin:5px 0}
+ body.tapPhone #content #lib209 .lm{grid-template-columns:33% minmax(0,1fr);gap:9px}
+ body.tapPhone #content #lib209 #turnModel{max-height:125px}
+ /* Collect and place. Separate the sale target from the drop target. */
+ body.tapPhone dialog[open] #content[data-pocket-book="collect"]{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);align-content:stretch;align-items:center}
+ body.tapPhone #content[data-pocket-book="collect"] .offerGrid{grid-column:1/-1}
+ body.tapPhone #content[data-pocket-book] #netChoices{display:flex;gap:5px;margin:0}
+ body.tapPhone #content[data-pocket-book] .catchCard input{top:6px;right:7px;width:18px;height:18px;box-shadow:none;margin:0}
+ body.tapPhone #content[data-pocket-book] .catchCard b{padding-right:23px;min-height:20px}
+ body.tapPhone dialog[open] #content[data-pocket-book="stock"]{grid-template-columns:minmax(135px,26%) minmax(0,1fr);align-items:center}
+ body.tapPhone #content[data-pocket-book="stock"] .career{justify-content:center}
+ body.tapPhone #content:is([data-pocket-book="stock"],[data-pocket-book="collect"])>p{font-size:12px;line-height:1.42;margin:0}
+ body.tapPhone #content[data-pocket-book] .crate{grid-column:1/-1;grid-template-columns:56px minmax(72px,1fr) minmax(145px,1.65fr) minmax(110px,auto);gap:8px;padding:5px 0}
+ body.tapPhone #content[data-pocket-book] .crate div{min-width:0;line-height:1.4}
+ body.tapPhone #content[data-pocket-book] .crate .plate{width:100%;height:54px;object-fit:cover}
+ body.tapPhone #content[data-pocket-book] .crateIntro strong{font-size:14px}
+ body.tapPhone #content[data-pocket-book] .crate .stockPicker{padding:4px 7px}
+ body.tapPhone #content[data-pocket-book] .stockPicker input[type=number]{width:65px;height:33px}
+ body.tapPhone #content[data-pocket-book] .stockPicker input[type=range]{margin:0;height:28px}
+ body.tapPhone #content[data-pocket-book] .stockActions button{padding:4px 8px}
+ @media (min-width:750px){
+  body.tapPhone #content[data-pocket-book] .crate{grid-template-columns:60px minmax(90px,1fr) minmax(218px,1.65fr) minmax(190px,auto)}
+  body.tapPhone #content[data-pocket-book] .crate .stockPicker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}
+  body.tapPhone #content[data-pocket-book] .stockActions{flex-direction:row;gap:11px}
+  body.tapPhone #content[data-pocket-book] .stockActions button{min-height:40px}
+ }
+ @media(max-height:380px){
+  body.tapPhone #content[data-pocket-book] #guide209 .lead209{justify-content:flex-start;padding:5px;gap:3px;line-height:1.25}
+  body.tapPhone #content[data-pocket-book] #guide209 .lead209 h3{font-size:15px;margin:1px 0}
+  body.tapPhone #content[data-pocket-book] #guide209 .tag209{display:none}
+  body.tapPhone #content[data-pocket-book="guide"]:has(>.edenPrivacy) .gTabs button{min-height:33px}
+ }
+ @media(max-height:311px){
+  body.tapPhone #content[data-pocket-book="guide"]:has(.gTabs)>.edenPrivacy{grid-column:2;grid-row:auto}
+  body.tapPhone dialog[open] #content[data-pocket-book="photo"]{align-content:start}
+ }
+}

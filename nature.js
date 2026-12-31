@@ -2,6 +2,7 @@
 // geometry allocation. All globes share one wind field and a small pool of rings.
 const nature205=(()=>{
  const quiet=matchMedia('(prefers-reduced-motion: reduce)')
+ let reduced=quiet.matches
  const time={value:0},day={value:1},wind={value:0},sunBeam={value:0},water={value:0}
  const robot={value:new T.Vector4(80,80,0,0)},touch={value:new T.Vector4(80,80,0,0)}
  const rings=Array.from({length:8},()=>new T.Vector4(80,80,-10,0))
@@ -148,7 +149,7 @@ const nature205=(()=>{
   waves.material.opacity=.39+.1*murk+.14*clamp(depth,0,1)
   motes.position.set(swim.x,0,swim.z)
   motes.material.opacity=.17+.36*intensity
-  particles.setDrawRange(0,quality==='fast'?120:450)
+  particles.setDrawRange(0,quality==='fast'?120:[450,275,160][adaptive25.detail])
  }
  function ring(x,z,size=.6){
   if(!water.value)return
@@ -169,6 +170,7 @@ const nature205=(()=>{
   if(isAquatic(p))ring(x,z)
  }
  function tick(t,sunlight){
+  reduced=quiet.matches
   const now=performance.now()/1000,delta=clamp(now-last,0,.075),lakeOn=hasLake()
   wallDelta=delta;last=now;light=day.value=sunlight
   if(lastGlobe!==w||lastGround!==ground){
@@ -177,18 +179,18 @@ const nature205=(()=>{
    brushAt=-20;rx=swim.x;rz=swim.z
   }
   elapsed+=delta;time.value=elapsed
-  const fast=quality==='fast'||autoScale<.72,wet=waterView&&lakeOn&&inWater(swim.x,swim.z)
-  wind.value=quiet.matches?.011:(w.env.storm?.156:w.env.rainfall?.113:.075)
-  sunBeam.value=!lakeOn||fast&&!waterView?0:(quiet.matches?.28:1)*sunlight*(1-.009*w.garden.haze)*(1-.64*(w.env.bloom||0))
-  water.value=lakeOn&&!quiet.matches&&(!fast||waterView)?1:0
+  const fast=quality==='fast'||adaptive25.detail>=1||autoScale<.72,wet=waterView&&lakeOn&&inWater(swim.x,swim.z)
+  wind.value=reduced?.011:(w.env.storm?.156:w.env.rainfall?.113:.075)
+  sunBeam.value=!lakeOn||fast&&!waterView?0:(reduced?.28:1)*sunlight*(1-.009*w.garden.haze)*(1-.64*(w.env.bloom||0))
+  water.value=lakeOn&&!reduced&&(!fast||waterView)?1:0
   if(waterView){
    const distance=Math.hypot(swim.x-rx,swim.z-rz)
    const movement=distance>.30||delta===0?0:clamp(distance/delta,0,1.5)
    pace+=(movement-pace)*(1-Math.exp(-delta*9))
-   robot.value.set(swim.x,swim.z,quiet.matches?.08:.55+.48*pace,0)
+   robot.value.set(swim.x,swim.z,reduced?.08:.55+.48*pace,0)
    const age=elapsed-brushAt
    const contact=Math.max(0,age-.09)
-   touch.value.z=contact<1.55?(quiet.matches?.08:.88)*Math.exp(-contact*3.4)*Math.sin(contact*10.6):0
+   touch.value.z=contact<1.55?(reduced?.08:.88)*Math.exp(-contact*3.4)*Math.sin(contact*10.6):0
    if(wet&&!wasWet)ring(swim.x,swim.z,1)
    else if(wet&&swim.y>-.1&&pace>.06)wake(robot,swim.x,swim.z,.68)
   }else{
@@ -202,6 +204,6 @@ const nature205=(()=>{
  }
  return {tick,anchor,bed,dive,ring,wake,brush,root,rings,
   get elapsed(){return elapsed},get delta(){return wallDelta},get pace(){return pace},
-  get daylight(){return light},get reduced(){return quiet.matches},
-  get reaching(){return waterView&&!quiet.matches?Math.sin(Math.PI*clamp((elapsed-brushAt)/.68,0,1)):0}}
+  get daylight(){return light},get reduced(){return reduced},
+  get reaching(){return waterView&&!reduced?Math.sin(Math.PI*clamp((elapsed-brushAt)/.68,0,1)):0}}
 })()
